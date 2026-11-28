@@ -66,7 +66,7 @@ public class Config {
 
     public static final String defaultDNSServer = "1.1.1.1";
     // App Config
-    public static final String githubLink = "https://github.com/rhn-1k/QubeVM/releases";
+    public static final String githubLink = "https://github.com/rhn-1k/QubeVM";
     public static final String guidesLink = "https://qubevm.vercel.app/docs/index.html";
     public static final String CpuLink = "https://qubevm.vercel.app/docs/board.html";
     public static final String toolsLink = "https://qubevm.vercel.app/docs/advanced.html";
@@ -101,7 +101,7 @@ public class Config {
     public static boolean syncFilesOnClose = true;
 
     public enum Arch {
-        x86, x86_64, arm, arm64, ppc, ppc64, sparc, m68k, hppa
+        x86, x86_64, arm, aarch64, ppc, ppc64, sparc, m68k, hppa
     }
 
     //Enable if you build with KVM support, needes android-21 platform

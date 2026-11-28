@@ -48,7 +48,7 @@ public class SpinnerAdapter extends ArrayAdapter<String> {
         View view = super.getDropDownView(position, convertView, parent);
         if (position >= index) {
             TextView textView = (TextView) view.findViewById(R.id.customSpinnerDropDownItem);
-            String textStr = FileUtils.convertFilePath(textView.getText() + "", position);
+            String textStr = FileUtils.convertFilePath(textView.getText() + "");
             textView.setText(textStr);
         }
         return view;
@@ -59,7 +59,7 @@ public class SpinnerAdapter extends ArrayAdapter<String> {
         View view = super.getView(position, convertView, parent);
         if (position >= index) {
             TextView textView = (TextView) view.findViewById(R.id.customSpinnerItem);
-            String textStr = FileUtils.convertFilePath(textView.getText() + "", position);
+            String textStr = FileUtils.convertFilePath(textView.getText() + "");
             textView.setText(textStr);
         }
         return view;

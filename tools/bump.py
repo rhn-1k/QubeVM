@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # Copyright (C) Rhn 2026
-# A simple script to bump the version for QubeVM apk bundles
+# Bump the QubeVM Android app version.
 # Example: python3 update.py 1.1.1
 
 import re
@@ -25,19 +25,16 @@ major, minor, patch = (int(p) for p in parts)
 # raw 00000 format
 version_code = major * 10000 + minor * 100 + patch
 
-manifests = sorted(ROOT.glob("qube-android-*/src/main/AndroidManifest.xml"))
-if not manifests:
+manifest = ROOT / "qube-android-app/src/main/AndroidManifest.xml"
+if not manifest.exists():
     print("No AndroidManifest found. Are you inside QubeVM directory?")
     sys.exit(1)
-first = manifests[0].read_text()
-old_code = int(re.search(r'android:versionCode="(\d+)"', first).group(1))
-old_name = re.search(r'android:versionName="([^"]*)"', first).group(1).split("-")[0]
-
-for manifest in manifests:
-    text = manifest.read_text()
-    text = re.sub(r'android:versionCode="\d+"', f'android:versionCode="{version_code}"', text)
-    text = re.sub(r'android:versionName="([^"]*)"', lambda m: f'android:versionName="{version}{m.group(1)[len(m.group(1).split("-")[0]):]}"', text)
-    manifest.write_text(text)
+text = manifest.read_text()
+old_code = int(re.search(r'android:versionCode="(\d+)"', text).group(1))
+old_name = re.search(r'android:versionName="([^"]*)"', text).group(1).split("-")[0]
+text = re.sub(r'android:versionCode="\d+"', f'android:versionCode="{version_code}"', text)
+text = re.sub(r'android:versionName="([^"]*)"', lambda m: f'android:versionName="{version}{m.group(1)[len(m.group(1).split("-")[0]):]}"', text)
+manifest.write_text(text)
 
 # update VERSION also so it can send notification to users
 if VERSION_FILE.exists():
@@ -48,4 +45,4 @@ if VERSION_FILE.exists():
 else:
     print(f"No {VERSION_FILE} file found, this can break the software update feature")
 
-print(f"Bumped bundles from {old_name} ({old_code}) to {version} ({version_code})")
+print(f"Bumped APK from {old_name} ({old_code}) to {version} ({version_code})")

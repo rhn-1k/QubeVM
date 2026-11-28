@@ -93,7 +93,7 @@ class VMExecutor extends MachineExecutor {
                 return "libqemu-system-x86_64.so";
             case arm:
                 return "libqemu-system-arm.so";
-            case arm64:
+            case aarch64:
                 return "libqemu-system-aarch64.so";
             case ppc:
                 return "libqemu-system-ppc.so";
@@ -153,7 +153,7 @@ class VMExecutor extends MachineExecutor {
 
         String mouse = getMachine().getMouse();
         // Arm has no ps2 keyboard, so it needs usb-kbd, which in turn needs a usb controller
-        if (QubeApplication.arch == Config.Arch.arm || QubeApplication.arch == Config.Arch.arm64) {
+        if (QubeApplication.arch == Config.Arch.arm || QubeApplication.arch == Config.Arch.aarch64) {
             paramsList.add("-device");
             paramsList.add("qemu-xhci");
             paramsList.add("-usb");
@@ -537,7 +537,7 @@ class VMExecutor extends MachineExecutor {
             case x86_64:
                 return vars ? Config.UEFI_X86_VARS : Config.UEFI_X86_CODE;
             case arm:
-            case arm64:
+            case aarch64:
                 return vars ? Config.UEFI_ARM_VARS : Config.UEFI_ARM_CODE;
             default:
                 throw new IllegalStateException("Bundled UEFI is unavailable for architecture: "
@@ -547,7 +547,7 @@ class VMExecutor extends MachineExecutor {
 
     private String getBootDevice() {
 
-        if (QubeApplication.arch == Config.Arch.arm || QubeApplication.arch == Config.Arch.arm64) {
+        if (QubeApplication.arch == Config.Arch.arm || QubeApplication.arch == Config.Arch.aarch64) {
             return null;
         } else if (getMachine().getBootDevice().equals("Default")) {
             return null;

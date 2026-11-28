@@ -1,11 +1,11 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
-    android:versionCode="70105"
-    android:versionName="7.1.5-sparc">
+    android:versionCode="70106"
+    android:versionName="7.1.6">
 
     <application android:label="@string/app_name">
         <activity
-            android:name="com.qubevm.sparc.QubeEmuActivity"
+            android:name="com.qubevm.main.QubeEmuActivity"
             android:configChanges="mcc|mnc|locale|touchscreen|keyboard|keyboardHidden|navigation|screenLayout|fontScale|uiMode|orientation|screenSize|smallestScreenSize"
             android:exported="true"
             android:label="@string/app_short_name"

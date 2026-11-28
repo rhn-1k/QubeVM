@@ -47,6 +47,9 @@ public final class Dispatcher implements ViewListener {
             case ENABLE_VENUS:
                 machine.setEnableVenus(convertBoolean(property, value) ? 1 : 0);
                 break;
+            case ARCH:
+                machine.setArch(convertString(property, value));
+                break;
             case CPU:
                 machine.setCpu(convertString(property, value));
                 break;

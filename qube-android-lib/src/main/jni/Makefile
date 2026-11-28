@@ -35,12 +35,7 @@ CREATE_OBJDIR=mkdir -p $(NDK_PROJECT_PATH)/obj/local/$(APP_ABI)/
 CREATE_LIBSDIR=mkdir -p $(NDK_PROJECT_PATH)/libs/$(APP_ABI_DIR)/
 DEL_LIBSDIR=rm -rf $(NDK_PROJECT_PATH)/libs/* \
 	$(NDK_PROJECT_PATH)/jniLibs/* \
-	$(QUBE_APP_X86)/jniLibs/* \
-	$(QUBE_APP_ARM)/jniLibs/* \
-	$(QUBE_APP_PPC)/jniLibs/* \
-	$(QUBE_APP_SPARC)/jniLibs/* \
-	$(QUBE_APP_M68K)/jniLibs/* \
-	$(QUBE_APP_HPPA)/jniLibs/*
+	$(QUBE_APP)/jniLibs/*
 
 GLIB_BUILD_DIR=$(QUBE_JNI_ROOT)/glib/build
 GLIB_CROSS_FILE=$(QUBE_JNI_ROOT)/glib-android-cross.ini
@@ -119,38 +114,11 @@ REMOVE_GDBSERVER=rm -f ../libs/$(APP_ABI_DIR)/gdbserver
 SYNC_LIBS=rsync -av --exclude libqemu-system-* ../libs/* ../jniLibs/
 
 QUBE_PRJ_ROOT=../../../..
-QUBE_APP_X86=$(QUBE_PRJ_ROOT)/qube-android-x86/src/main
-QUBE_APP_ARM=$(QUBE_PRJ_ROOT)/qube-android-arm/src/main
-QUBE_APP_PPC=$(QUBE_PRJ_ROOT)/qube-android-ppc/src/main
-QUBE_APP_SPARC=$(QUBE_PRJ_ROOT)/qube-android-sparc/src/main
-QUBE_APP_M68K=$(QUBE_PRJ_ROOT)/qube-android-m68k/src/main
-QUBE_APP_HPPA=$(QUBE_PRJ_ROOT)/qube-android-hppa/src/main
-
-SYNC_LIBS_X86=rsync -av --include='libqemu-system-x86*.so' \
+QUBE_APP=$(QUBE_PRJ_ROOT)/qube-android-app/src/main
+SYNC_GUEST_LIBS=rsync -av --include='libqemu-system-*.so' \
     --include='gdbserver' --include='gdb.setup' \
     --include='*/' --exclude='*' \
-    ../libs/ $(QUBE_APP_X86)/jniLibs/
-SYNC_LIBS_ARM=rsync -av --include='libqemu-system-arm*.so' \
-    --include='libqemu-system-aarch64*.so' \
-    --include='gdbserver' --include='gdb.setup' \
-    --include='*/' --exclude='*' \
-    ../libs/ $(QUBE_APP_ARM)/jniLibs/
-SYNC_LIBS_PPC=rsync -av --include='libqemu-system-ppc*.so' \
-    --include='gdbserver' --include='gdb.setup' \
-    --include='*/' --exclude='*' \
-    ../libs/ $(QUBE_APP_PPC)/jniLibs/
-SYNC_LIBS_SPARC=rsync -av --include='libqemu-system-sparc*.so' \
-    --include='gdbserver' --include='gdb.setup' \
-    --include='*/' --exclude='*' \
-    ../libs/ $(QUBE_APP_SPARC)/jniLibs/
-SYNC_LIBS_M68K=rsync -av --include='libqemu-system-m68k.so' \
-    --include='gdbserver' --include='gdb.setup' \
-    --include='*/' --exclude='*' \
-    ../libs/ $(QUBE_APP_M68K)/jniLibs/
-SYNC_LIBS_HPPA=rsync -av --include='libqemu-system-hppa.so' \
-    --include='gdbserver' --include='gdb.setup' \
-    --include='*/' --exclude='*' \
-    ../libs/ $(QUBE_APP_HPPA)/jniLibs/
+    ../libs/ $(QUBE_APP)/jniLibs/
 
 COPY_ROMS=-mkdir -p ../assets/roms && cp -rf ./qemu/pc-bios/*.rom \
 ./qemu/pc-bios/*.bin \
@@ -167,18 +135,8 @@ COPY_KEYMAPS=cp -rf ./qemu/pc-bios/keymaps ../assets/roms/
 COPY_QEMU_VERSION=cp -f ./qemu/VERSION ../assets/QEMU_VERSION
 COPY_RESOLV_CONF=mkdir -p ../assets/roms/etc/ && printf "nameserver 1.1.1.1\n\n" > ../assets/roms/etc/resolv.conf
 
-COPY_ASSETS_X86=mkdir -p ../../../../qube-android-x86/src/main/assets/ && \
-    cp -rf ../assets/* ../../../../qube-android-x86/src/main/assets/
-COPY_ASSETS_ARM=mkdir -p ../../../../qube-android-arm/src/main/assets/ && \
-    cp -rf ../assets/* ../../../../qube-android-arm/src/main/assets/
-COPY_ASSETS_PPC=mkdir -p ../../../../qube-android-ppc/src/main/assets/ && \
-    cp -rf ../assets/* ../../../../qube-android-ppc/src/main/assets/
-COPY_ASSETS_SPARC=mkdir -p ../../../../qube-android-sparc/src/main/assets/ && \
-    cp -rf ../assets/* ../../../../qube-android-sparc/src/main/assets/
-COPY_ASSETS_M68K=mkdir -p ../../../../qube-android-m68k/src/main/assets/ && \
-    cp -rf ../assets/* ../../../../qube-android-m68k/src/main/assets/
-COPY_ASSETS_HPPA=mkdir -p ../../../../qube-android-hppa/src/main/assets/ && \
-    cp -rf ../assets/* ../../../../qube-android-hppa/src/main/assets/
+COPY_ASSETS=mkdir -p ../../../../qube-android-app/src/main/assets/ && \
+    cp -rf ../assets/* ../../../../qube-android-app/src/main/assets/
 
 #RENAME_TUNCTL=mv -f $(NDK_PROJECT_PATH)/libs/$(APP_ABI)/tunctl \
 	$(NDK_PROJECT_PATH)/libs/$(APP_ABI)/libtunctl.so
@@ -410,7 +368,7 @@ config-virgl: ndk gen-virgl-cross epoxy
 		-Dcheck-gl-errors=false \
 		-Dvenus=$(USE_VENUS) \
 		-Dvulkan-dload=true \
-		-Drender-server-mode=thread \
+		-Drender-server-worker=thread \
 		-Dc_args="$(ARCH_CFLAGS) -I$(NDK_INCLUDE) \
 		$(NDK_SYSROOT_INC) $(NDK_SYSROOT_ARCH_INC) \
 		-I$(SYSROOT)/usr/include $(SYS_ROOT) \
@@ -445,12 +403,7 @@ clean-qemu:
 	-cd $(QUBE_JNI_ROOT)/qemu && $(MAKE) clean
 	-rm $(NDK_PROJECT_PATH)/obj/local/arm64-v8a/libqemu-system-x86_64.a
 	-rm -rf ../assets/roms/*
-	-rm -rf $(QUBE_APP_X86)/assets/roms/*
-	-rm -rf $(QUBE_APP_ARM)/assets/roms/*
-	-rm -rf $(QUBE_APP_PPC)/assets/roms/*
-	-rm -rf $(QUBE_APP_SPARC)/assets/roms/*
-	-rm -rf $(QUBE_APP_M68K)/assets/roms/*
-	-rm -rf $(QUBE_APP_HPPA)/assets/roms/*
+	-rm -rf $(QUBE_APP)/assets/roms/*
 
 config-deps: ndk config-ffi config-glib config-pixman config-epoxy epoxy config-virgl
 deps: ndk ffi glib pixman epoxy virglrenderer
@@ -485,18 +438,8 @@ install-common:
 
 install:
 	make install-common
-	$(SYNC_LIBS_X86)
-	$(COPY_ASSETS_X86)
-	$(SYNC_LIBS_ARM)
-	$(COPY_ASSETS_ARM)
-	$(SYNC_LIBS_PPC)
-	$(COPY_ASSETS_PPC)
-	$(SYNC_LIBS_SPARC)
-	$(COPY_ASSETS_SPARC)
-	$(SYNC_LIBS_M68K)
-	$(COPY_ASSETS_M68K)
-	$(SYNC_LIBS_HPPA)
-	$(COPY_ASSETS_HPPA)
+	$(SYNC_GUEST_LIBS)
+	$(COPY_ASSETS)
 
 qube:
 	make ndk

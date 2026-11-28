@@ -151,8 +151,8 @@ public class QubeQGEActivity extends AppCompatActivity
             if (requestCode == Config.OPEN_IMAGE_FILE_ASF_REQUEST_CODE) {
                 file = FileUtils.getFileUriFromIntent(this, data, true);
             } else {
-                drives.fileType = FileUtils.getFileTypeFromIntent(this, data);
-                file = FileUtils.getFilePathFromIntent(this, data);
+                drives.fileType = FileUtils.getFileTypeFromIntent(data);
+                file = FileUtils.getFilePathFromIntent(data);
             }
             if (drives != null && file != null)
                 drives.setDriveAttr(drives.fileType, file);
@@ -161,7 +161,7 @@ public class QubeQGEActivity extends AppCompatActivity
             if (requestCode == Config.OPEN_LOG_FILE_DIR_ASF_REQUEST_CODE) {
                 file = FileUtils.getFileUriFromIntent(this, data, true);
             } else {
-                file = FileUtils.getDirPathFromIntent(this, data);
+                file = FileUtils.getDirPathFromIntent(data);
             }
             if (file != null) {
                 FileUtils.saveLogToFile(this, file);

@@ -90,11 +90,10 @@ public class Machine {
 
     public Machine(String name, boolean loadDefaults) {
         this.name = name;
-        if (loadDefaults)
+        if (loadDefaults) {
             setDefaults();
-            // using our var for all
-            hdaInterface = hdbInterface = hdcInterface = hddInterface = cdInterface = defaultInterfaceType;
         }
+    }
 
     public String getName() {
         return name;
@@ -129,11 +128,15 @@ public class Machine {
         return arch;
     }
 
-    void setArch(String arch) {
+    public void setArch(String arch) {
         if (this.arch == null || !this.arch.equals(arch)) {
             this.arch = arch;
             notifyChanged(MachineProperty.ARCH, arch);
         }
+    }
+
+    public void setArch(Config.Arch arch) {
+        setArch(arch.name());
     }
 
     public String getMachineType() {
@@ -685,39 +688,57 @@ public class Machine {
     }
 
     void setDefaults() {
-        if (QubeApplication.arch == Config.Arch.x86 || QubeApplication.arch == Config.Arch.x86_64) {
-            arch = "x86";
-            cpu = "Default";
-            machineType = "Default";
-        } else if (QubeApplication.arch == Config.Arch.arm || QubeApplication.arch == Config.Arch.arm64) {
-            arch = "ARM";
+        resetBoardDefaultsForArchChange();
+    }
+
+    public void resetBoardDefaultsForArchChange() {
+        setArch(QubeApplication.arch);
+        String machineType = "Default";
+        String cpu = "Default";
+        String interfaceType;
+        String vga;
+        String biosType = "Default";
+        String mouse;
+        if (QubeApplication.arch == Config.Arch.x86_64) {
+            interfaceType = "ide";
+            vga = "std";
+            mouse = "ps2";
+        } else if (QubeApplication.arch == Config.Arch.aarch64) {
             machineType = "virt";
-            cpu = "Default";
-            defaultInterfaceType = "virtio";
+            interfaceType = "virtio";
             vga = "ramfb";
             biosType = "UEFI";
             mouse = "usb-mouse";
-        } else if (QubeApplication.arch == Config.Arch.ppc || QubeApplication.arch == Config.Arch.ppc64) {
-            arch = "PPC";
-            machineType = "Default";
+        } else if (QubeApplication.arch == Config.Arch.ppc64) {
+            interfaceType = "ide";
+            vga = "std";
+            mouse = "ps2";
         } else if (QubeApplication.arch == Config.Arch.sparc) {
-            arch = "SPARC";
-            machineType = "Default";
-            defaultInterfaceType = "esp";
+            interfaceType = "esp";
             vga = "tcx";
             mouse = null;
         } else if (QubeApplication.arch == Config.Arch.m68k) {
-            arch = "m68k";
-            machineType = "Default";
-            defaultInterfaceType = "esp";
+            interfaceType = "esp";
             vga = "macfb";
             mouse = null;
         } else if (QubeApplication.arch == Config.Arch.hppa) {
-            arch = "hppa";
-            machineType = "Default";
-            defaultInterfaceType = "lsi53c895a";
+            interfaceType = "lsi53c895a";
+            vga = "std";
             mouse = null;
+        } else {
+            throw new IllegalStateException("Unsupported guest architecture: " + QubeApplication.arch);
         }
+        defaultInterfaceType = interfaceType;
+        setMachineType(machineType);
+        setCpu(cpu);
+        setBiosType(biosType);
+        setVga(vga);
+        setMouse(mouse);
+        setHdaInterface(interfaceType);
+        setHdbInterface(interfaceType);
+        setHdcInterface(interfaceType);
+        setHddInterface(interfaceType);
+        setCdInterface(interfaceType);
     }
 
     public String getSoundCard() {

@@ -41,7 +41,7 @@ public class ArchDefinitions {
                 networkCards.addAll(commonNetworkCards);
                 break;
             case arm:
-            case arm64:
+            case aarch64:
                 networkCards.addAll(commonNetworkCards);
                 networkCards.addAll(Arrays.asList(Installer.getAttrs(context, R.raw.arm_nic_cards)));
                 break;
@@ -65,7 +65,7 @@ public class ArchDefinitions {
     public static ArrayList<String> getVGAValues(Context context) {
         ArrayList<String> vgaValues = new ArrayList<>();
         if (QubeApplication.arch == Config.Arch.x86 || QubeApplication.arch == Config.Arch.x86_64
-                || QubeApplication.arch == Config.Arch.arm || QubeApplication.arch == Config.Arch.arm64
+                || QubeApplication.arch == Config.Arch.arm || QubeApplication.arch == Config.Arch.aarch64
                 || QubeApplication.arch == Config.Arch.ppc || QubeApplication.arch == Config.Arch.ppc64) {
             vgaValues.add("std");
         }
@@ -83,7 +83,7 @@ public class ArchDefinitions {
             vgaValues.add(GraphicsCapabilities.VIRTIO_VGA_GL);
         }
 
-        if (QubeApplication.arch == Config.Arch.arm || QubeApplication.arch == Config.Arch.arm64) {
+        if (QubeApplication.arch == Config.Arch.arm || QubeApplication.arch == Config.Arch.aarch64) {
             vgaValues.add("ramfb");
             vgaValues.add("virtio-gpu-pci");
             vgaValues.add(GraphicsCapabilities.VIRTIO_GPU_GL_DEVICE);
@@ -139,12 +139,12 @@ public class ArchDefinitions {
         arrList.add("usb-mouse");
         arrList.add("usb-tablet");
 
-        if (QubeApplication.arch == Config.Arch.x86 || QubeApplication.arch == Config.Arch.x86_64 || QubeApplication.arch == Config.Arch.arm || QubeApplication.arch == Config.Arch.arm64 || QubeApplication.arch == Config.Arch.ppc || QubeApplication.arch == Config.Arch.ppc64) {
+        if (QubeApplication.arch == Config.Arch.x86 || QubeApplication.arch == Config.Arch.x86_64 || QubeApplication.arch == Config.Arch.arm || QubeApplication.arch == Config.Arch.aarch64 || QubeApplication.arch == Config.Arch.ppc || QubeApplication.arch == Config.Arch.ppc64) {
             arrList.add("virtio-mouse-pci");
             arrList.add("virtio-tablet-pci");
         }
 
-        if (QubeApplication.arch == Config.Arch.arm || QubeApplication.arch == Config.Arch.arm64) {
+        if (QubeApplication.arch == Config.Arch.arm || QubeApplication.arch == Config.Arch.aarch64) {
             arrList.add("virtio-mouse-device");
             arrList.add("virtio-tablet-device");
         }
@@ -156,6 +156,43 @@ public class ArchDefinitions {
         ArrayList<String> arrList = new ArrayList<>();
         arrList.add("QGE");
         arrList.add("VNC");
+        return arrList;
+    }
+
+    public static Config.Arch parseStoredArch(String stored) {
+        if (stored == null) {
+            return null;
+        }
+        switch (stored) {
+            case "x86":
+                return Config.Arch.x86_64;
+            case "ARM":
+            case "arm":
+            case "arm64":
+            case "aarch64":
+                return Config.Arch.aarch64;
+            case "PPC":
+            case "ppc":
+                return Config.Arch.ppc64;
+            case "SPARC":
+                return Config.Arch.sparc;
+            default:
+                try {
+                    return Config.Arch.valueOf(stored);
+                } catch (IllegalArgumentException ex) {
+                    return null;
+                }
+        }
+    }
+
+    public static ArrayList<String> getArchitectureValues(Context context) {
+        ArrayList<String> arrList = new ArrayList<>();
+        arrList.add(Config.Arch.x86_64.name());
+        arrList.add(Config.Arch.aarch64.name());
+        arrList.add(Config.Arch.ppc64.name());
+        arrList.add(Config.Arch.sparc.name());
+        arrList.add(Config.Arch.m68k.name());
+        arrList.add(Config.Arch.hppa.name());
         return arrList;
     }
 
@@ -175,7 +212,7 @@ public class ArchDefinitions {
                 arrList.addAll(Arrays.asList(Installer.getAttrs(context, R.raw.x86_cpu)));
                 break;
             case arm:
-            case arm64:
+            case aarch64:
                 arrList.add("Default");
                 arrList.addAll(Arrays.asList(Installer.getAttrs(context, R.raw.arm_cpu)));
                 break;
@@ -198,7 +235,7 @@ public class ArchDefinitions {
                 break;
         }
 
-        if (QubeApplication.arch == Config.Arch.x86 || QubeApplication.arch == Config.Arch.x86_64 || QubeApplication.arch == Config.Arch.arm || QubeApplication.arch == Config.Arch.arm64)
+        if (QubeApplication.arch == Config.Arch.x86 || QubeApplication.arch == Config.Arch.x86_64 || QubeApplication.arch == Config.Arch.arm || QubeApplication.arch == Config.Arch.aarch64)
             arrList.add("host");
         return arrList;
     }
@@ -212,7 +249,7 @@ public class ArchDefinitions {
                 arrList.addAll(Arrays.asList(Installer.getAttrs(context, R.raw.x86_machine_types)));
                 break;
             case arm:
-            case arm64:
+            case aarch64:
                 arrList.addAll(Arrays.asList(Installer.getAttrs(context, R.raw.arm_machine_types)));
                 break;
             case ppc:

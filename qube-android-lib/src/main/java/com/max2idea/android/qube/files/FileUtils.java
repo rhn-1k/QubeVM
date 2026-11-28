@@ -19,6 +19,8 @@ import android.widget.ScrollView;
 import android.widget.TextView;
 
 import androidx.appcompat.app.AlertDialog;
+import androidx.core.app.ActivityCompat;
+import androidx.core.os.BundleCompat;
 import androidx.documentfile.provider.DocumentFile;
 
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
@@ -111,23 +113,8 @@ public class FileUtils {
         return filePath;
     }
 
-    /**
-     * Resolve a Shared Folder location to a real, on-disk filesystem path.
-     * <p>
-     * QEMU's "fat:rw:" virtual FAT driver needs to opendir/stat/mkstemp directly
-     * on the target folder. It cannot do this through a SAF content:// tree URI
-     * (only single-file fopen/open/stat are bridged to the content resolver in
-     * the native compat layer), so passing a content URI straight through
-     * causes QEMU to fail creating its temp file and abort the whole process.
-     * <p>
-     * Since this app already requests MANAGE_EXTERNAL_STORAGE / legacy storage
-     * access, most SAF tree URIs picked from a real, mounted storage volume can
-     * be mapped back to a real absolute path that QEMU can use directly.
-     *
-     * @return a real, writable directory path, or null if the folder can't be
-     * resolved to one (in which case the caller should skip Shared Folder
-     * instead of crashing QEMU).
-     */
+    // Resolve SAF tree URI to a real writable path for QEMU (it can't use content://)
+    // Returns null if unresolvable, caller should skip instead of crashing
     public static String getRealPathForSharedFolder(Context context, String folderPath) {
         if (folderPath == null || folderPath.trim().isEmpty())
             return null;
@@ -157,7 +144,7 @@ public class FileUtils {
 
             String basePath;
             if ("primary".equalsIgnoreCase(volumeId)) {
-                basePath = Environment.getExternalStorageDirectory().getAbsolutePath();
+                basePath = getPrimaryExternalStorageRoot(context);
             } else {
                 basePath = findStorageVolumeRoot(context, volumeId);
             }
@@ -175,6 +162,18 @@ public class FileUtils {
         }
 
         return null;
+    }
+
+    // Return the primary shared-storage root
+    private static String getPrimaryExternalStorageRoot(Context context) {
+        File externalFilesDir = context.getExternalFilesDir(null);
+        if (externalFilesDir == null)
+            return null;
+
+        String path = externalFilesDir.getAbsolutePath();
+        String appDataMarker = "/Android/data/";
+        int markerIndex = path.indexOf(appDataMarker);
+        return markerIndex > 0 ? path.substring(0, markerIndex) : null;
     }
 
     /** Like getRealPathForSharedFolder but for single document URIs. Returns null if unresolvable. */
@@ -208,7 +207,7 @@ public class FileUtils {
 
             String basePath;
             if ("primary".equalsIgnoreCase(volumeId)) {
-                basePath = Environment.getExternalStorageDirectory().getAbsolutePath();
+                basePath = getPrimaryExternalStorageRoot(context);
             } else {
                 basePath = findStorageVolumeRoot(context, volumeId);
             }
@@ -256,21 +255,13 @@ public class FileUtils {
         return null;
     }
 
-    // Convert a drive image path (plain filesystem or SAF content://) into a
-    // form that QEMU can open.
-    // path so the native compat layer can handle it directly (or fallback
-    // to the real path if needed).
+    // Convert a drive image path into a form QEMU can open
     public static String getQemuFilePath(String imagePath) {
         if (imagePath == null || imagePath.equals("None") || imagePath.trim().isEmpty())
             return null;
 
-        // Already a plain filesystem path – use the standard encode so the
-        // native compat layer handles it correctly.
-        if (!imagePath.startsWith("content://") && !imagePath.startsWith("/content//"))
-            return encodeDocumentFilePath(imagePath);
-
-        // SAF content:// URI: return encoded path
-        Log.d(TAG, "getQemuFilePath: returning encoded path for SAF uri: " + imagePath);
+        if (imagePath.startsWith("content://") || imagePath.startsWith("/content//"))
+            Log.d(TAG, "getQemuFilePath: returning encoded path for SAF uri: " + imagePath);
         return encodeDocumentFilePath(imagePath);
     }
 
@@ -294,33 +285,12 @@ public class FileUtils {
 
     }
 
-    public static InputStream getStreamFromFilePath(String filePath) throws FileNotFoundException {
-        if (filePath.startsWith("content://")) {
-            Uri uri = Uri.parse(filePath);
-            String mode = "rw";
-            ParcelFileDescriptor pfd = QubeApplication.getInstance().getContentResolver().openFileDescriptor(uri, mode);
-            return new FileInputStream(pfd.getFileDescriptor());
-        } else {
-            return new FileInputStream(filePath);
-        }
-    }
-
-    public static void closeFileDescriptor(String filePath) throws IOException {
-        if (filePath.startsWith("content://")) {
-            Uri uri = Uri.parse(filePath);
-            String mode = "rw";
-            ParcelFileDescriptor pfd = QubeApplication.getInstance().getContentResolver().openFileDescriptor(uri, mode);
-            pfd.close();
-        }
-    }
-
     public static String getFileContents(String filePath) {
         File file = new File(filePath);
         if (!file.exists())
             return "";
         StringBuilder builder = new StringBuilder("");
-        try {
-            FileInputStream stream = new FileInputStream(file);
+        try (FileInputStream stream = new FileInputStream(file)) {
             byte[] buff = new byte[32768];
             int bytesRead = 0;
             while ((bytesRead = stream.read(buff, 0, buff.length)) > 0) {
@@ -606,7 +576,6 @@ public class FileUtils {
 
         } catch (Exception ex) {
             ToastUtils.toastShort(activity, activity.getString(R.string.FailedSaveLogFile) + ": " + destFileF.getAbsolutePath() + ", " + activity.getString(R.string.Error)+ ": " + ex.getMessage());
-        } finally {
         }
         return filePath;
     }
@@ -617,7 +586,6 @@ public class FileUtils {
             return null;
 
         Uri uri = data.getData();
-        DocumentFile pickedFile = DocumentFile.fromSingleUri(activity, uri);
         String file = uri.toString();
         if (!file.contains("com.android.externalstorage.documents")) {
             showFileNotSupported(activity);
@@ -636,7 +604,7 @@ public class FileUtils {
         return file;
     }
 
-    public static String getDirPathFromIntent(Activity activity, Intent data) {
+    public static String getDirPathFromIntent(Intent data) {
         if (data == null)
             return null;
         Bundle b = data.getExtras();
@@ -645,7 +613,7 @@ public class FileUtils {
     }
 
 
-    public static String getFilePathFromIntent(Activity activity, Intent data) {
+    public static String getFilePathFromIntent(Intent data) {
         if (data == null)
             return null;
         Bundle b = data.getExtras();
@@ -653,17 +621,11 @@ public class FileUtils {
         return file;
     }
 
-    public static FileType getFileTypeFromIntent(Activity activity, Intent data) {
+    public static FileType getFileTypeFromIntent(Intent data) {
         if (data == null)
             return null;
         Bundle b = data.getExtras();
-        FileType fileType;
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            fileType = b.getSerializable("fileType", FileType.class);
-        } else {
-            fileType = (FileType) b.get("fileType");
-        }
-        return fileType;
+        return BundleCompat.getSerializable(b, "fileType", FileType.class);
     }
 
     public static void showFileNotSupported(Activity context) {
@@ -705,7 +667,7 @@ public class FileUtils {
         }).start();
     }
 
-    public static String convertFilePath(String text, int position) {
+    public static String convertFilePath(String text) {
         try {
             text = FileUtils.getFullPathFromDocumentFilePath(text);
         } catch (Exception ex) {
@@ -812,10 +774,7 @@ public class FileUtils {
         intent.putExtra(Intent.EXTRA_LOCAL_ONLY, true);
 
         if (!isFileTypeDirectory(fileType)) {
-            String[] fileMimeTypes = getFileMimeTypes(fileType);
-            if (fileMimeTypes != null && fileMimeTypes.length > 0) {
-                intent.setType(fileMimeTypes[0]);
-            }
+            intent.setType("*/*");
         }
 
         if (lastDir != null && lastDir.startsWith("content://")) {
@@ -823,7 +782,7 @@ public class FileUtils {
             intent.putExtra(DocumentsContract.EXTRA_INITIAL_URI, uri);
         }
 
-        context.startActivityForResult(intent, requestCode);
+        ActivityCompat.startActivityForResult(context, intent, requestCode, null);
     }
 
     private static boolean isFileTypeDirectory(FileType fileType) {
@@ -831,7 +790,4 @@ public class FileUtils {
                 || fileType == FileType.IMAGE_DIR || fileType == FileType.LOG_DIR);
     }
 
-    private static String[] getFileMimeTypes(FileType fileType) {
-        return new String[]{"*/*"};
-    }
 }

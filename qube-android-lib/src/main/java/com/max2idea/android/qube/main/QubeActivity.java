@@ -134,6 +134,7 @@ public class QubeActivity extends AppCompatActivity
     private EditText mExtraParams;
     private TextView mStatusText;
     private Spinner mMachine;
+    private Spinner mArchitecture;
     private Spinner mCPU;
     private Spinner mMachineType;
     private com.google.android.material.slider.Slider mCPUNum;
@@ -381,6 +382,18 @@ public class QubeActivity extends AppCompatActivity
 
 
     private void setupMiscOptions() {
+
+        mArchitecture.setOnItemSelectedListener(new OnItemSelectedListener() {
+            public void onItemSelected(AdapterView<?> parentView, View selectedItemView, int position, long id) {
+                if (getMachine() == null)
+                    return;
+                String archName = (String) ((ArrayAdapter<?>) mArchitecture.getAdapter()).getItem(position);
+                onArchitectureSelected(archName);
+            }
+
+            public void onNothingSelected(AdapterView<?> parentView) {
+            }
+        });
 
         mCPU.setOnItemSelectedListener(new OnItemSelectedListener() {
             public void onItemSelected(AdapterView<?> parentView, View selectedItemView, int position, long id) {
@@ -934,10 +947,72 @@ public class QubeActivity extends AppCompatActivity
 
     private void setArchOptions() {
         if (!machineLoaded) {
-            populateMachineType(getMachine().getMachineType());
-            populateCPUs(getMachine().getCpu());
-            populateNetDevices(getMachine().getNetworkCard());
+            populateArchitecture(getMachine().getArch());
+            refreshArchDependentSpinners();
         }
+    }
+
+    // Refresh options for the selected guest architecture
+    private void refreshArchDependentSpinners() {
+        setArchVisibility();
+        populateMachineType(getMachine().getMachineType());
+        populateCPUs(getMachine().getCpu());
+        populateNetDevices(getMachine().getNetworkCard());
+        populateVGA();
+        SpinnerAdapter.setDiskAdapterValue(mVGAConfig, getMachine().getVga());
+        populateMouse();
+        SpinnerAdapter.setDiskAdapterValue(mMouse, getMachine().getMouse());
+        populateSoundcardConfig();
+        SpinnerAdapter.setDiskAdapterValue(mSoundCard, getMachine().getSoundCard());
+        populateKeyboardLayout();
+        SpinnerAdapter.setDiskAdapterValue(mKeyboard, getMachine().getKeyboard());
+        // bios type depends on arch, resync spinner and rows to the new default
+        String biosType = getMachine().getBiosType();
+        if (biosType == null || biosType.trim().isEmpty())
+            biosType = "Default";
+        SpinnerAdapter.setDiskAdapterValue(mBiosType, biosType);
+        updateBiosTypeVisibility(biosType);
+        if ("UEFI".equalsIgnoreCase(biosType))
+            ensureDefaultUefiFirmware();
+        setCPUOptions();
+        updateSummary();
+    }
+
+    private void populateArchitecture(String archValue) {
+        ArrayList<String> arrList = ArchDefinitions.getArchitectureValues(this);
+        ArrayAdapter<String> archAdapter = new ArrayAdapter<>(this, R.layout.custom_spinner_item, arrList);
+        archAdapter.setDropDownViewResource(R.layout.custom_spinner_dropdown_item);
+        mArchitecture.setAdapter(archAdapter);
+        mArchitecture.invalidate();
+        Config.Arch resolved = ArchDefinitions.parseStoredArch(archValue);
+        String selection = (resolved != null ? resolved : QubeApplication.arch).name();
+        int pos = archAdapter.getPosition(selection);
+        mArchitecture.setSelection(Math.max(pos, 0));
+    }
+
+    private void onArchitectureSelected(String archName) {
+        if (getMachine() == null)
+            return;
+        final Config.Arch selectedArch = ArchDefinitions.parseStoredArch(archName);
+        if (selectedArch == null || selectedArch == QubeApplication.arch)
+            return;
+        QubeApplication.arch = selectedArch;
+        QubeApplication.applyArchQuirks();
+        Thread thread = new Thread(new Runnable() {
+            public void run() {
+                getMachine().resetBoardDefaultsForArchChange();
+                runOnUiThread(new Runnable() {
+                    public void run() {
+                        refreshArchDependentSpinners();
+                        // Refresh options for the selected architecture
+                        enableNonRemovableDeviceOptions(true);
+                        setCPUOptions();
+                    }
+                });
+            }
+        });
+        thread.setPriority(Thread.MIN_PRIORITY);
+        thread.start();
     }
 
     private void promptKVM() {
@@ -1125,7 +1200,7 @@ public class QubeActivity extends AppCompatActivity
                 case x86:
                 case x86_64:
                 case arm:
-                case arm64:
+                case aarch64:
                 case ppc:
                 case ppc64:
                     return new String[] { "vvfat", "virtio9p" };
@@ -1144,7 +1219,7 @@ public class QubeActivity extends AppCompatActivity
                         ? new String[] { "ide", "virtio", "ahci", "virtio-scsi-pci", "lsi53c895a", "piix3-ide", "piix4-ide" }
                         : new String[] { "ide", "virtio", "ahci", "nvme", "virtio-scsi-pci", "lsi53c895a", "piix3-ide", "piix4-ide" };
             case arm:
-            case arm64:
+            case aarch64:
                 return isCdrom
                         ? new String[] { "virtio", "ahci", "virtio-scsi-pci" }
                         : new String[] { "virtio", "ahci", "nvme", "virtio-scsi-pci" };
@@ -1575,6 +1650,7 @@ public class QubeActivity extends AppCompatActivity
 
     private void populateAttributesUI() {
         populateMachines(null);
+        populateArchitecture(QubeApplication.arch.name());
         populateMachineType(null);
         populateCPUs(null);
         populateCPUNum();
@@ -1844,6 +1920,7 @@ public class QubeActivity extends AppCompatActivity
         mMouse.setEnabled(Config.enableMouseOption && flag);
 
         // Enable everything except removable devices
+        mArchitecture.setEnabled(flag);
         mMachineType.setEnabled(flag);
         mCPU.setEnabled(flag);
         mCPUNum.setEnabled(flag);
@@ -2038,17 +2115,9 @@ public class QubeActivity extends AppCompatActivity
         mKeyboard = findViewById(R.id.keyboardval);
         mMouse = findViewById(R.id.mouseval);
 
-        // Mouse type is not available for some architectures, hide it
-        if (QubeApplication.arch == Config.Arch.hppa
-                || QubeApplication.arch == Config.Arch.sparc
-                || QubeApplication.arch == Config.Arch.m68k) {
-            View mouseRow = findViewById(R.id.mouse);
-            if (mouseRow != null)
-                mouseRow.setVisibility(View.GONE);
-        }
-
         //cpu/board
         mCPU = findViewById(R.id.cpuval);
+        mArchitecture = findViewById(R.id.architectureval);
         mMachineType = findViewById(R.id.machinetypeval);
         mCPUNum = findViewById(R.id.cpunumval);
         mCPUNumDisplay = findViewById(R.id.cpunumValueDisplay);
@@ -2085,12 +2154,6 @@ public class QubeActivity extends AppCompatActivity
         mFDB = findViewById(R.id.floppybimgval);
         mUSB = findViewById(R.id.usbimgval);
         mCDOptions = findViewById(R.id.cdromoptions);
-        if (!Config.enableEmulatedFloppy) {
-            LinearLayout mFDALayout = findViewById(R.id.floppyimgl);
-            mFDALayout.setVisibility(View.GONE);
-            LinearLayout mFDBLayout = findViewById(R.id.floppybimgl);
-            mFDBLayout.setVisibility(View.GONE);
-        }
         mCDenable = findViewById(R.id.cdromimgcheck);
         mFDAenable = findViewById(R.id.floppyimgcheck);
         mFDBenable = findViewById(R.id.floppybimgcheck);
@@ -2106,33 +2169,6 @@ public class QubeActivity extends AppCompatActivity
         mBiosCode = findViewById(R.id.bioscodeval);
         mBiosVars = findViewById(R.id.biosvarsval);
         mBootMenu = findViewById(R.id.bootmenuval);
-
-        // UEFI isn't available for some architectures
-        if (QubeApplication.arch != Config.Arch.x86
-                && QubeApplication.arch != Config.Arch.x86_64
-                && QubeApplication.arch != Config.Arch.arm
-                && QubeApplication.arch != Config.Arch.arm64) {
-            View biosTypeRow = findViewById(R.id.biostypel);
-            if (biosTypeRow != null)
-                biosTypeRow.setVisibility(View.GONE);
-        }
-
-        // Boot menu is x86 exclusive, hiding it from others
-        if (QubeApplication.arch != Config.Arch.x86
-                && QubeApplication.arch != Config.Arch.x86_64) {
-            View bootMenuLabel = findViewById(R.id.bootmenul);
-            if (bootMenuLabel != null)
-                bootMenuLabel.setVisibility(View.GONE);
-            if (mBootMenu != null)
-                mBootMenu.setVisibility(View.GONE);
-        }
-
-        // USB is not supported for m68k and hppa, hide it
-        if (QubeApplication.arch == Config.Arch.m68k || QubeApplication.arch == Config.Arch.hppa) {
-            View usbImgLayout = findViewById(R.id.usbimgl);
-            if (usbImgLayout != null)
-                usbImgLayout.setVisibility(View.GONE);
-        }
 
         //boot
         mBootDevices = findViewById(R.id.bootfromval);
@@ -2153,66 +2189,40 @@ public class QubeActivity extends AppCompatActivity
         mVenusHostMemRow = findViewById(R.id.venushostmeml);
         mUIInfo = findViewById(R.id.uiInfo);
 
-        // We hide the graphics section for m68k and hppa
-        // because each machine has it's own card
-        if (QubeApplication.arch == Config.Arch.m68k || QubeApplication.arch == Config.Arch.hppa) {
-            View graphicsSection = findViewById(R.id.graphicssectionl);
-            if (graphicsSection != null)
-                graphicsSection.setVisibility(View.GONE);
-        }
-
         mEnableVenus = findViewById(R.id.venusaccelval);
         mEnableVenusInfo = findViewById(R.id.venusaccelInfo);
-        View mVenusRow = findViewById(R.id.venusaccell);
-        // Venus is not available for some architectures, hide it
-        if (QubeApplication.arch == Config.Arch.hppa
-                || QubeApplication.arch == Config.Arch.ppc
-                || QubeApplication.arch == Config.Arch.ppc64
-                || QubeApplication.arch == Config.Arch.m68k) {
-            if (mVenusRow != null)
-                mVenusRow.setVisibility(View.GONE);
-            if (mVenusHostMemRow != null)
-                mVenusHostMemRow.setVisibility(View.GONE);
-        }
-
-        // if the Venus support was not compiled into this build, hide the whole option
-        if (!BuildConfig.USE_VENUS) {
-            if (mVenusRow != null)
-                mVenusRow.setVisibility(View.GONE);
-            if (mVenusHostMemRow != null)
-                mVenusHostMemRow.setVisibility(View.GONE);
-        } else {
-        // Starts disabled, called once a GL device is selected
-        mEnableVenus.setEnabled(false);
-        mEnableVenus.setAlpha(0.4f);
-        mVenusHostMem.setEnabled(false);
-        mVenusHostMem.setAlpha(0.4f);
-        mVenusHostMemDisplay.setAlpha(0.4f);
-        mEnableVenus.setOnCheckedChangeListener(new OnCheckedChangeListener() {
-            @Override
-            public void onCheckedChanged(CompoundButton buttonView, boolean isChecked) {
-                if (getMachine() == null)
-                    return;
-                notifyFieldChange(MachineProperty.ENABLE_VENUS, isChecked);
-                updateVenusHostMemEnabledState();
-            }
-        });
-
-        if (mEnableVenusInfo != null) {
-            mEnableVenusInfo.setOnClickListener(new OnClickListener() {
+        if (BuildConfig.USE_VENUS) {
+            // Starts disabled, called once a GL device is selected
+            mEnableVenus.setEnabled(false);
+            mEnableVenus.setAlpha(0.4f);
+            mVenusHostMem.setEnabled(false);
+            mVenusHostMem.setAlpha(0.4f);
+            mVenusHostMemDisplay.setAlpha(0.4f);
+            mEnableVenus.setOnCheckedChangeListener(new OnCheckedChangeListener() {
                 @Override
-                public void onClick(View v) {
-                    CharSequence message = Html.fromHtml(getString(R.string.venusInfoMessage), Html.FROM_HTML_MODE_LEGACY);
-                    new MaterialAlertDialogBuilder(QubeActivity.this)
-                            .setTitle(R.string.venusInfoTitle)
-                            .setIcon(R.drawable.desktop_windows_24px)
-                            .setMessage(message)
-                            .setCancelable(false)
-                            .setPositiveButton(android.R.string.ok, null)
-                            .show();
+                public void onCheckedChanged(CompoundButton buttonView, boolean isChecked) {
+                    if (getMachine() == null)
+                        return;
+                    notifyFieldChange(MachineProperty.ENABLE_VENUS, isChecked);
+                    updateVenusHostMemEnabledState();
                 }
             });
-        }
+
+            if (mEnableVenusInfo != null) {
+                mEnableVenusInfo.setOnClickListener(new OnClickListener() {
+                    @Override
+                    public void onClick(View v) {
+                        CharSequence message = Html.fromHtml(getString(R.string.venusInfoMessage), Html.FROM_HTML_MODE_LEGACY);
+                        new MaterialAlertDialogBuilder(QubeActivity.this)
+                                .setTitle(R.string.venusInfoTitle)
+                                .setIcon(R.drawable.desktop_windows_24px)
+                                .setMessage(message)
+                                .setCancelable(false)
+                                .setPositiveButton(android.R.string.ok, null)
+                                .show();
+                    }
+                });
+            }
         }
 
         //share server
@@ -2248,7 +2258,7 @@ public class QubeActivity extends AppCompatActivity
 
         mHighPrio = findViewById(R.id.highprioval);
 
-        disableFeatures();
+        setArchVisibility();
         enableRemovableDeviceOptions(false);
         enableNonRemovableDeviceOptions(false);
     }
@@ -2303,25 +2313,91 @@ public class QubeActivity extends AppCompatActivity
         builder.show();
     }
 
-    private void disableFeatures() {
-        LinearLayout mAudioSectionLayout = findViewById(R.id.audiosectionl);
-        if (!Config.enableQGESound) {
-            mAudioSectionLayout.setVisibility(View.GONE);
+    // Show only options supported by the selected architecture
+    private void setArchVisibility() {
+        // Mouse type is not available for some architectures, hide it
+        if (QubeApplication.arch == Config.Arch.hppa
+                || QubeApplication.arch == Config.Arch.sparc
+                || QubeApplication.arch == Config.Arch.m68k) {
+            setRowVisibility(R.id.mouse, View.GONE);
+        } else {
+            setRowVisibility(R.id.mouse, View.VISIBLE);
         }
 
-        LinearLayout mDisableTSCLayout = findViewById(R.id.tscl);
-        LinearLayout mDisableACPILayout = findViewById(R.id.acpil);
-        LinearLayout mDisableHPETLayout = findViewById(R.id.hpetl);
-        LinearLayout mEnableKVMLayout = findViewById(R.id.kvml);
-
-        if (QubeApplication.arch != Config.Arch.x86 && QubeApplication.arch != Config.Arch.x86_64) {
-            mDisableTSCLayout.setVisibility(View.GONE);
-            mDisableACPILayout.setVisibility(View.GONE);
-            mDisableHPETLayout.setVisibility(View.GONE);
+        if (Config.enableEmulatedFloppy) {
+            setRowVisibility(R.id.floppyimgl, View.VISIBLE);
+            setRowVisibility(R.id.floppybimgl, View.VISIBLE);
+        } else {
+            setRowVisibility(R.id.floppyimgl, View.GONE);
+            setRowVisibility(R.id.floppybimgl, View.GONE);
         }
-        if (QubeApplication.arch != Config.Arch.x86 && QubeApplication.arch != Config.Arch.x86_64
-                && QubeApplication.arch != Config.Arch.arm && QubeApplication.arch != Config.Arch.arm64) {
-            mEnableKVMLayout.setVisibility(View.GONE);
+
+        // UEFI isn't available for some architectures
+        if (QubeApplication.arch == Config.Arch.x86 || QubeApplication.arch == Config.Arch.x86_64
+                || QubeApplication.arch == Config.Arch.arm || QubeApplication.arch == Config.Arch.aarch64) {
+            setRowVisibility(R.id.biostypel, View.VISIBLE);
+        } else {
+            setRowVisibility(R.id.biostypel, View.GONE);
+        }
+
+        // Boot menu is x86 exclusive, hiding it from others
+        if (QubeApplication.arch == Config.Arch.x86 || QubeApplication.arch == Config.Arch.x86_64) {
+            setRowVisibility(R.id.bootmenul, View.VISIBLE);
+            setRowVisibility(R.id.tscl, View.VISIBLE);
+            setRowVisibility(R.id.acpil, View.VISIBLE);
+            setRowVisibility(R.id.hpetl, View.VISIBLE);
+        } else {
+            setRowVisibility(R.id.bootmenul, View.GONE);
+            setRowVisibility(R.id.tscl, View.GONE);
+            setRowVisibility(R.id.acpil, View.GONE);
+            setRowVisibility(R.id.hpetl, View.GONE);
+            // boot menu is not supported here, clear it so it's not passed to VMExecutor
+            if (mBootMenu.isChecked()) {
+                mBootMenu.setChecked(false);
+                notifyFieldChange(MachineProperty.BOOT_MENU, false);
+            }
+        }
+
+        // USB is not supported for m68k and hppa, hide it
+        if (QubeApplication.arch == Config.Arch.m68k || QubeApplication.arch == Config.Arch.hppa) {
+            setRowVisibility(R.id.usbimgl, View.GONE);
+        } else {
+            setRowVisibility(R.id.usbimgl, View.VISIBLE);
+        }
+
+        // We hide the graphics section for m68k and hppa
+        // because each machine has it's own card
+        if (QubeApplication.arch == Config.Arch.m68k || QubeApplication.arch == Config.Arch.hppa) {
+            setRowVisibility(R.id.graphicssectionl, View.GONE);
+        } else {
+            setRowVisibility(R.id.graphicssectionl, View.VISIBLE);
+        }
+
+        // Venus is not available for some architectures, hide it
+        // if the Venus support was not compiled into this build, hide the whole option
+        if (!BuildConfig.USE_VENUS || QubeApplication.arch == Config.Arch.hppa
+                || QubeApplication.arch == Config.Arch.ppc || QubeApplication.arch == Config.Arch.ppc64
+                || QubeApplication.arch == Config.Arch.m68k) {
+            setRowVisibility(R.id.venusaccell, View.GONE);
+            setRowVisibility(R.id.venushostmeml, View.GONE);
+        } else {
+            setRowVisibility(R.id.venusaccell, View.VISIBLE);
+            setRowVisibility(R.id.venushostmeml, View.VISIBLE);
+        }
+
+        if (Config.enableQGESound) {
+            setRowVisibility(R.id.audiosectionl, View.VISIBLE);
+        } else {
+            setRowVisibility(R.id.audiosectionl, View.GONE);
+        }
+
+        setRowVisibility(R.id.kvml, View.VISIBLE);
+    }
+
+    private void setRowVisibility(int viewId, int visibility) {
+        View view = findViewById(viewId);
+        if (view != null) {
+            view.setVisibility(visibility);
         }
     }
 
@@ -2736,9 +2812,13 @@ public class QubeActivity extends AppCompatActivity
     }
 
     private void loadMachineUI() {
-        populateMachineType(getMachine().getMachineType());
-        populateCPUs(getMachine().getCpu());
-        populateNetDevices(getMachine().getNetworkCard());
+        Config.Arch loadedArch = ArchDefinitions.parseStoredArch(getMachine().getArch());
+        if (loadedArch != null) {
+            QubeApplication.arch = loadedArch;
+            QubeApplication.applyArchQuirks();
+        }
+        populateArchitecture(getMachine().getArch());
+        refreshArchDependentSpinners();
         int cpuNumValue = getMachine().getCpuNum();
         if (cpuNumValue < 1) cpuNumValue = 1;
         if (cpuNumValue > Config.MAX_CPU_NUM) cpuNumValue = Config.MAX_CPU_NUM;
@@ -2804,7 +2884,6 @@ public class QubeActivity extends AppCompatActivity
         // Advanced
         SpinnerAdapter.setDiskAdapterValue(mBootDevices, getMachine().getBootDevice());
         SpinnerAdapter.setDiskAdapterValue(mNetConfig, getMachine().getNetwork());
-        SpinnerAdapter.setDiskAdapterValue(mVGAConfig, getMachine().getVga());
         int videoMemory = getMachine().getVideoMemory();
         if (videoMemory < Config.VIDEO_MEMORY_STEP) videoMemory = Config.VIDEO_MEMORY_STEP;
         if (videoMemory > Config.VIDEO_MEMORY_MAX) videoMemory = Config.VIDEO_MEMORY_MAX;
@@ -2814,11 +2893,8 @@ public class QubeActivity extends AppCompatActivity
         if (venusHostMem > Config.VENUS_HOST_MEMORY_MAX) venusHostMem = Config.VENUS_HOST_MEMORY_MAX;
         mVenusHostMem.setValue(venusHostMem);
         mVenusHostMemDisplay.setText(venusHostMem + "M");
-        SpinnerAdapter.setDiskAdapterValue(mSoundCard, getMachine().getSoundCard());
         SpinnerAdapter.setDiskAdapterValue(mUI, getMachine().getRenderer() == 1 ? "VNC" : "QGE");
         updateHostShareServerVisibility(getMachine().getRenderer() == 1);
-        SpinnerAdapter.setDiskAdapterValue(mMouse, getMachine().getMouse());
-        SpinnerAdapter.setDiskAdapterValue(mKeyboard, getMachine().getKeyboard());
 
         // motherboard settings
         mDisableACPI.setChecked(getMachine().getDisableAcpi() == 1);
@@ -3033,8 +3109,8 @@ public class QubeActivity extends AppCompatActivity
             if (requestCode == Config.OPEN_IMAGE_FILE_ASF_REQUEST_CODE) {
                 file = FileUtils.getFileUriFromIntent(this, data, true);
             } else {
-                browseFileType = FileUtils.getFileTypeFromIntent(this, data);
-                file = FileUtils.getFilePathFromIntent(this, data);
+                browseFileType = FileUtils.getFileTypeFromIntent(data);
+                file = FileUtils.getFilePathFromIntent(data);
             }
             if (file != null)
                 updateDrive(browseFileType, file);
@@ -3043,7 +3119,7 @@ public class QubeActivity extends AppCompatActivity
             if (requestCode == Config.OPEN_IMAGE_DIR_ASF_REQUEST_CODE) {
                 imageDir = FileUtils.getFileUriFromIntent(this, data, true);
             } else {
-                imageDir = FileUtils.getDirPathFromIntent(this, data);
+                imageDir = FileUtils.getDirPathFromIntent(data);
             }
             if (imageDir != null)
                 QubeSettingsManager.setImagesDir(this, imageDir);
@@ -3053,8 +3129,8 @@ public class QubeActivity extends AppCompatActivity
             if (requestCode == Config.OPEN_SHARED_DIR_ASF_REQUEST_CODE) {
                 file = FileUtils.getFileUriFromIntent(this, data, true);
             } else {
-                browseFileType = FileUtils.getFileTypeFromIntent(this, data);
-                file = FileUtils.getDirPathFromIntent(this, data);
+                browseFileType = FileUtils.getFileTypeFromIntent(data);
+                file = FileUtils.getDirPathFromIntent(data);
             }
             if (file != null) {
                 updateDrive(browseFileType, file);
@@ -3065,7 +3141,7 @@ public class QubeActivity extends AppCompatActivity
             if (requestCode == Config.OPEN_LOG_FILE_DIR_ASF_REQUEST_CODE) {
                 file = FileUtils.getFileUriFromIntent(this, data, true);
             } else {
-                file = FileUtils.getDirPathFromIntent(this, data);
+                file = FileUtils.getDirPathFromIntent(data);
             }
             if (file != null) {
                 FileUtils.saveLogToFile(QubeActivity.this, file);

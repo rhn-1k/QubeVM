@@ -1,3 +1,11 @@
+* QubeVM v7.1.6
+- Merged all supported guest architectures into one app
+- Updated the app icon, sections icons
+- Improved disk path handling to be compatible with modern Android storage providers
+- Fixed hppa disk detection by using built-in lsi53c895a controller
+- Misc VirGL fixes for Android
+
+
 * QubeVM v7.1.5
 - Added screen magnification for QGE
 - Added changelog to update notifications

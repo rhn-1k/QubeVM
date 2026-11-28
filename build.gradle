@@ -38,14 +38,10 @@ task clean(type: Delete) {
 apply plugin: 'idea'
 idea {
   module {
-//Exclude C source code from indexing
+    //Exclude C source code from indexing
     excludeDirs.add(file('qube-android-lib/src/main/jni'))
     excludeDirs.add(file('qube-android-lib/build'))
-    excludeDirs.add(file('qube-android-arm/build'))
-    excludeDirs.add(file('qube-android-ppc/build'))
-    excludeDirs.add(file('qube-android-sparc/build'))
-    excludeDirs.add(file('qube-android-x86/build'))	
-    excludeDirs.add(file('qube-android-m68k/build'))
+    excludeDirs.add(file('qube-android-app/build'))
     excludeDirs.add(file('gradle'))	
   }
 }

@@ -54,6 +54,39 @@
         android:padding="10dp">
 
         <LinearLayout
+            android:id="@+id/architecturel"
+            android:layout_width="fill_parent"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <ImageView
+                android:layout_width="48dp"
+                android:layout_height="48dp"
+                android:layout_gravity="center_vertical"
+                android:paddingRight="5dp"
+                android:src="@drawable/architecture_24px" />
+
+            <TextView
+                android:id="@+id/architectureStr"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="center_vertical"
+                android:text="@string/architecture_label"
+                android:textSize="15sp" />
+
+            <Spinner
+                android:id="@+id/architectureval"
+                android:layout_width="fill_parent"
+                android:layout_height="wrap_content"
+                android:layout_gravity="center_vertical"
+                android:gravity="right"
+                android:singleLine="true"
+                android:text=""
+                android:textSize="15sp" />
+        </LinearLayout>
+
+        <LinearLayout
             android:id="@+id/machinetypel"
             android:layout_width="fill_parent"
             android:layout_height="wrap_content"
@@ -137,7 +170,7 @@
                     android:layout_height="48dp"
                     android:layout_gravity="center_vertical"
                     android:paddingRight="5dp"
-                    android:src="@drawable/developer_board_24px" />
+                    android:src="@drawable/cores_24px" />
 
                 <TextView
                     android:id="@+id/cpunumStr"

@@ -22,7 +22,7 @@ import java.io.File;
 
 public class QubeApplication extends Application {
     private static final String TAG = "QubeApplication";
-    public static Config.Arch arch = Config.Arch.x86;
+    public static Config.Arch arch = Config.Arch.x86_64;
     private static Context instance;
     private static String qemuVersionString;
     private static int qemuVersion;
@@ -102,20 +102,43 @@ public class QubeApplication extends Application {
         return userId;
     }
 
-    public static boolean isHost64Bit() {
-        return Build.SUPPORTED_64_BIT_ABIS != null && Build.SUPPORTED_64_BIT_ABIS.length > 0;
-    }
-
     public static boolean isHostX86_64() {
         return contains(Build.SUPPORTED_64_BIT_ABIS, "x86_64");
     }
 
-    public static boolean isHostX86() {
-        return contains(Build.SUPPORTED_32_BIT_ABIS, "x86");
-    }
-
     public static boolean isHostArmv8() {
         return contains(Build.SUPPORTED_64_BIT_ABIS, "arm64-v8a");
+    }
+
+    public static void applyArchQuirks() {
+        Config.enableKVM = false;
+        Config.enableMTTCG = true;
+        Config.enableQGESound = true;
+        Config.enableEmulatedFloppy = true;
+        switch (arch) {
+            case x86_64:
+                Config.enableKVM = isHostX86_64();
+                break;
+            case aarch64:
+                Config.enableKVM = isHostArmv8();
+                Config.enableEmulatedFloppy = false;
+                break;
+            case sparc:
+                // XXX: sparc emulators are not mttcg capable (yet)
+                // XXX: audio isn't available in sparc arch (yet)
+                Config.enableMTTCG = false;
+                Config.enableQGESound = false;
+                break;
+            case m68k:
+                // XXX: m68k emulators are not mttcg capable (yet)
+                // XXX: it looks like audio isn't stable for m68k
+                Config.enableMTTCG = false;
+                Config.enableQGESound = false;
+                break;
+            case hppa:
+                Config.enableMTTCG = false;
+                break;
+        }
     }
 
     private static boolean contains(String[] values, String target) {
@@ -143,7 +166,24 @@ public class QubeApplication extends Application {
     }
 
     public static String getMachineDir() {
-        return getBasefileDir() + Config.machineFolder;
+        return getBasefileDir() + Config.machineFolder + getArchMachineSubfolder();
+    }
+
+    private static String getArchMachineSubfolder() {
+        switch (arch) {
+            case aarch64:
+                return "other/arm_machines/";
+            case ppc64:
+                return "other/ppc_machines/";
+            case sparc:
+                return "other/sparc_machines/";
+            case m68k:
+                return "other/m68k_machines/";
+            case hppa:
+                return "other/hppa_machines/";
+            default:
+                return "";
+        }
     }
 
     public static String getLocalQMPSocketPath() {

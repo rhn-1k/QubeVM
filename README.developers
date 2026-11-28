@@ -145,9 +145,9 @@ https://github.com/rhn-1k/QubeVM
     The rest of the configuration is for specifying the right QEMU version: USE_QEMU_VERSION=11.1.3
     the host architecture (android device): BUILD_HOST
     and the emulator guest architecture: BUILD_GUEST
+    Each APK remains specific to BUILD_HOST and contains the guest backends listed in BUILD_GUEST
     
-    b. From Android Studio import BOTH the Android library qube-android-lib AND the module for the guest
-        architecture you need (x86,arm,ppc,sparc,m68k) ie qube-android-x86.
+    b. Import the qube-android-lib library and qube-android-app app modules.
         
     c. Build the native libraries:
         # Make sure you're still under the jni directory:
@@ -157,14 +157,14 @@ https://github.com/rhn-1k/QubeVM
         # For example:
             export USE_QEMU_VERSION=11.1.3
             export BUILD_HOST=<EABI>
-            export BUILD_GUEST=<GUEST_ARCH>
+            export BUILD_GUEST=x86_64-softmmu,aarch64-softmmu,ppc64-softmmu,sparc-softmmu,m68k-softmmu,hppa-softmmu
             export NDK_TOOLCHAIN_VERSION=clang
             export NDK_DEBUG=<ENABLE_DEBUG>
 
         where:
             EABI is the Android device type (host arch): arm64-v8a, x86_64
             NOTE: the x86_64 host is NOT supported yet, it may fail or gives a corrupted binary, wait for official support
-            GUEST_ARCH is the Emulator type: x86_64-softmmu,aarch64-softmmu,ppc64-softmmu,sparc-softmmu,m68k-softmmu
+            BUILD_GUEST lists the guest backends to include in the APK.
             ENABLE_DEBUG is 1 (optional)
 
         # To start the build type on your terminal:
@@ -174,36 +174,27 @@ https://github.com/rhn-1k/QubeVM
         If you want to remove ALL previously compiled native objects and libraries:
         make clean
 
-        If you're building apk for multiple host architectures you need to do in between builds:
+        If you build for another host architecture, clean between host builds:
         make distclean
 
-        If you're building apk for multiple guest architectures you can specify them with commas:
-        BUILD_GUEST=x86_64-softmmu,aarch64-softmmu
-
         Examples:
-        1) To build QubeVM x86 Emulator for ARM64 phones type:
+        1) To build QubeVM Emulator for ARM64 hosts:
             export USE_QEMU_VERSION=11.1.3
             export BUILD_HOST=arm64-v8a
-            export BUILD_GUEST=x86_64-softmmu
+            export BUILD_GUEST=x86_64-softmmu,aarch64-softmmu,ppc64-softmmu,sparc-softmmu,m68k-softmmu,hppa-softmmu
             make qube
 
-        2) To build QubeVM ARM Emulator for ARM64 phones type:
+        2) To build QubeVM Emulator for x86_64 hosts:
             export USE_QEMU_VERSION=11.1.3
-            export BUILD_HOST=arm64-v8a
-            export BUILD_GUEST=aarch64-softmmu
+            export BUILD_HOST=x86_64
+            export BUILD_GUEST=x86_64-softmmu,aarch64-softmmu,ppc64-softmmu,sparc-softmmu,m68k-softmmu,hppa-softmmu
             make qube
 
-        3) To build QubeVM ARM Emulator for ARM64 phones for debugging type:
+        3) To build QubeVM Emulator for debugging:
             export NDK_DEBUG=1
             export USE_QEMU_VERSION=11.1.3
-            export BUILD_HOST=arm64-v8a
+            export BUILD_HOST=arm64-v8a or x86_64
             export BUILD_GUEST=aarch64-softmmu
-            make qube
-
-        4) To build multiple QubeVM emulators for ARM64 phones type:
-            export USE_QEMU_VERSION=11.1.3
-            export BUILD_HOST=arm64-v8a
-            export BUILD_GUEST=x86_64-softmmu,aarch64-softmmu
             make qube
 
 		For more options see android-qube-config.mak
@@ -212,7 +203,7 @@ https://github.com/rhn-1k/QubeVM
         the native build and the apk:
             export USE_VENUS=true
             make qube
-            ./gradlew assembleRelease -PuseVenus=true
+            ./gradlew qube-android-app:assembleRelease -PuseVenus=true
 
         Important:
         -PuseVenus only toggles the Venus option in the app's UI. It doesn't
@@ -222,7 +213,6 @@ https://github.com/rhn-1k/QubeVM
         So you should disable Venus if you're planning to build QEMU 7.2.22
 	
        You should now have the following libraries in these 2 folders:
-
        qube-android-lib/src/main/jniLibs/<EABI>/
          libqube.so
          libcompat-musl.so
@@ -231,20 +221,15 @@ https://github.com/rhn-1k/QubeVM
          libpixman-1.so
          libepoxy.so
          libvirglrenderer.so
-      qube-android-<GUEST_ARCH>/src/main/jniLibs/<EABI>/
+      qube-android-app/src/main/jniLibs/<EABI>/
          libqemu-system-xxx.so
 
-        Note:
-            When you build the apk in Android Studio it will contain the libraries from both
-            folders so you don't need to copy files manually.
-
-    d. Build the Android apk for the corresponding guest using Android Studio.
-        Make sure the *.so libraries are zipped in the final .apk
+    d. Build the single multi-guest APK for this host architecture. It includes every backend listed in BUILD_GUEST
         
     e. To build from the command line instead of Android Studio:
         export ANDROID_SDK_ROOT=~/Android/Sdk
     	gradle wrapper
-        ./gradlew assembleRelease -PuseVenus=true/false
+        ./gradlew :qube-android-app:assembleRelease -PuseVenus=true/false
 
     f. If you want to build the debugging version:
         Set variables in Config.java:
@@ -337,7 +322,7 @@ See qube-android-lib/src/main/assets/CHANGELOG for release notes
 ===============================================================================
 11. License
 
-QubeVM Emulator is released under GPL v3 License.
+QubeVM Emulator is released under GPLv3 License.
 Some icons under /res are from the Material 3 Project
 See file COPYING under root directory
 and LICENSE under qube-android-lib/src/main/assets

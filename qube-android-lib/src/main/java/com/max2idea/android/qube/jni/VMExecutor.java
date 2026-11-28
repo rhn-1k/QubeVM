@@ -628,9 +628,10 @@ class VMExecutor extends MachineExecutor {
             if ("lsi53c895a".equals(hdInterface)) {
                 String driveId = "hd" + index;
                 addNoneDrive(paramsList, driveId, "disk", imagePath, cache);
-                addLsiScsiController(paramsList);
+                if (QubeApplication.arch != Config.Arch.hppa)
+                    addLsiScsiController(paramsList);
                 paramsList.add("-device");
-                paramsList.add("scsi-hd,drive=" + driveId + ",bus=" + LSI_SCSI_ID + ".0,scsi-id=" + (index + 1));
+                paramsList.add("scsi-hd,drive=" + driveId + lsiBusOpt() + ",scsi-id=" + (index + 1));
                 return;
             }
             if ("esp".equals(hdInterface)) {
@@ -679,6 +680,11 @@ class VMExecutor extends MachineExecutor {
     // omit bus= so QEMU attaches to the machine only SCSI bus (scsi.0)
     private static String espBusOpt() {
         return QubeApplication.arch == Config.Arch.sparc ? "" : ",bus=esp.0";
+    }
+
+    // hppa has a built-in lsi53c895a, so omit bus= there
+    private static String lsiBusOpt() {
+        return QubeApplication.arch == Config.Arch.hppa ? "" : ",bus=" + LSI_SCSI_ID + ".0";
     }
 
     private static final String AHCI_ID = "qubeahci";
@@ -801,9 +807,10 @@ class VMExecutor extends MachineExecutor {
                 paramsList.add("scsi-cd,drive=" + cdDeviceName + ",bus=" + VIRTIO_SCSI_ID + ".0,scsi-id=0");
             } else if ("lsi53c895a".equals(cdInterface)) {
                 addNoneDrive(paramsList, cdDeviceName, "cdrom", cdImagePath, null);
-                addLsiScsiController(paramsList);
+                if (QubeApplication.arch != Config.Arch.hppa)
+                    addLsiScsiController(paramsList);
                 paramsList.add("-device");
-                paramsList.add("scsi-cd,drive=" + cdDeviceName + ",bus=" + LSI_SCSI_ID + ".0,scsi-id=0");
+                paramsList.add("scsi-cd,drive=" + cdDeviceName + lsiBusOpt() + ",scsi-id=0");
             } else if ("esp".equals(cdInterface)) {
                 // built-in ESP, attach directly to its SCSI bus
                 addNoneDrive(paramsList, cdDeviceName, "cdrom", cdImagePath, null);

@@ -69,7 +69,7 @@ For a detailed information, check the [Docs](https://qubevm.vercel.app/docs)
 
 ## License
 This project is licensed under the **GNU General Public License v3.0**
-See [COPYING](COPYING) for more info
+See [COPYING](COPYING) for more details
 
 ## Credits
 
@@ -84,4 +84,4 @@ QubeVM is a forked and improved version of the [Limbo PC Emulator](https://githu
 - [libslirp](https://gitlab.freedesktop.org/slirp/libslirp)
 
 QubeVM also includes code from:
-- [avnc](https://github.com/gujjwal00/avnc) The ported virtual keys code
+- [avnc](https://github.com/gujjwal00/avnc) Ported virtual keys code

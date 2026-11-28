@@ -29,7 +29,7 @@ QubeVM currently supports **QEMU 11.1.3 and 7.2.22**, compiled natively for Andr
 
 **Host** is your device running the guest operating system
 
-Guest architectures: x86, ARM, PowerPC, SPARC, m68k
+Guest architectures: x86, ARM, PowerPC, SPARC, m68k, hppa
 
 Host architectures: ARM64 and x86_64
 
@@ -84,4 +84,4 @@ QubeVM is a forked and improved version of the [Limbo PC Emulator](https://githu
 - [libslirp](https://gitlab.freedesktop.org/slirp/libslirp)
 
 QubeVM also includes code from:
-- [avnc](https://github.com/gujjwal00/avnc) Virtual keys
+- [avnc](https://github.com/gujjwal00/avnc) The ported virtual keys code

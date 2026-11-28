@@ -11,11 +11,10 @@ diff -ru --no-dereference pristine/meson.build final/meson.build
  
  warnings = [
     '-Werror=enum-int-mismatch',
-@@ -86,7 +89,16 @@
+@@ -86,4 +86,13 @@
  gbm_dep = not_found
  thread_dep = dependency('threads')
- with_vrend = get_option('vrend')
--epoxy_dep = dependency('epoxy', version: '>= 1.5.4', required: with_vrend)
+-epoxy_dep = dependency('epoxy', version: '>= 1.5.4')
 +if with_host_android
 +  # QUBE: pkg-config is unreliable in the NDK sysroot, epoxy is
 +  # supplied directly via -I/-L (see Makefile config-virgl target).
@@ -24,11 +23,9 @@ diff -ru --no-dereference pristine/meson.build final/meson.build
 +    link_args: ['-lepoxy'],
 +    version: '1.5.10')
 +else
-+  epoxy_dep = dependency('epoxy', version: '>= 1.5.4', required: with_vrend)
++  epoxy_dep = dependency('epoxy', version: '>= 1.5.4')
 +endif
  m_dep = cc.find_library('m', required : false)
- dl_dep = not_found
- if not with_host_windows and not with_host_darwin
 @@ -307,8 +319,10 @@
  have_glx = false
  
@@ -53,17 +50,14 @@ diff -ru --no-dereference pristine/meson.build final/meson.build
        glx_dep = dependency('x11', required: require_glx)
        have_glx = glx_dep.found()
        conf_data.set('HAVE_EPOXY_GLX_H', 1)
-@@ -489,7 +505,9 @@
- endif
- 
+@@ -432,4 +432,6 @@
  subdir('src')
--if with_vrend and not with_host_windows
-+if with_vrend and not with_host_windows and not with_host_android
+-if not with_host_windows
++if not with_host_windows and not with_host_android
 +   # QUBE: vtest isn't needed for QEMU, and it links against a
 +   # legacy GCC toolchain path that doesn't exist in NDK r23+.
     subdir('vtest')
  endif
- 
 diff -ru --no-dereference pristine/src/mesa/util/os_misc.c final/src/mesa/util/os_misc.c
 --- pristine/src/mesa/util/os_misc.c	2026-09-17 03:18:37.008288913 +0000
 +++ final/src/mesa/util/os_misc.c	2026-09-17 03:18:37.017685697 +0000

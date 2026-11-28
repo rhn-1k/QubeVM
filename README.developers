@@ -84,8 +84,10 @@ https://github.com/rhn-1k/QubeVM
     unzip libepoxy-1.5.10.zip
     mv libepoxy-1.5.10 libepoxy
 
-    ##### GET virglrenderer (required for Hardware Acceleration, tracks upstream master)
-    git clone https://gitlab.freedesktop.org/virgl/virglrenderer.git virglrenderer
+    ##### GET virglrenderer (required for Hardware Acceleration)
+    wget https://gitlab.freedesktop.org/virgl/virglrenderer/-/archive/virglrenderer-1.3.0/virglrenderer-virglrenderer-1.3.0.tar.gz
+    tar -xzf virglrenderer-virglrenderer-1.3.0.tar.gz
+    mv virglrenderer-virglrenderer-1.3.0 virglrenderer
 
     Now you should have this directory structure:
     jni/

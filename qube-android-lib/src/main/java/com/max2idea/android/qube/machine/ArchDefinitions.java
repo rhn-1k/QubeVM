@@ -187,12 +187,16 @@ public class ArchDefinitions {
 
     public static ArrayList<String> getArchitectureValues(Context context) {
         ArrayList<String> arrList = new ArrayList<>();
-        arrList.add(Config.Arch.x86_64.name());
-        arrList.add(Config.Arch.aarch64.name());
-        arrList.add(Config.Arch.ppc64.name());
-        arrList.add(Config.Arch.sparc.name());
-        arrList.add(Config.Arch.m68k.name());
-        arrList.add(Config.Arch.hppa.name());
+        String nativeLibDir = context.getApplicationInfo().nativeLibraryDir;
+        java.io.File libDir = new java.io.File(nativeLibDir);
+
+        // Load the QEMU guest architectures based on the libs directory
+        // because it's more solid
+        for (Config.Arch arch : Config.Arch.values()) {
+            java.io.File lib = new java.io.File(libDir, "libqemu-system-" + arch.name() + ".so");
+            if (lib.exists())
+                arrList.add(arch.name());
+        }
         return arrList;
     }
 

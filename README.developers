@@ -190,7 +190,19 @@ https://github.com/rhn-1k/QubeVM
             export BUILD_GUEST=x86_64-softmmu,aarch64-softmmu,ppc64-softmmu,sparc-softmmu,m68k-softmmu,hppa-softmmu
             make qube
 
-        3) To build QubeVM Emulator for debugging:
+        3) To build QubeVM Emulator with a single guest:
+            export USE_QEMU_VERSION=11.1.3
+            export BUILD_HOST=arm64-v8a or x86_64
+            export BUILD_GUEST=aarch64-softmmu
+            make qube
+
+        4) To build QubeVM Emulator with a couple of guests:
+            export USE_QEMU_VERSION=11.1.3
+            export BUILD_HOST=arm64-v8a or x86_64
+            export BUILD_GUEST=x86_64-softmmu,aarch64-softmmu
+            make qube
+
+        5) To build QubeVM Emulator for debugging:
             export NDK_DEBUG=1
             export USE_QEMU_VERSION=11.1.3
             export BUILD_HOST=arm64-v8a or x86_64

@@ -28,7 +28,7 @@ ARCH_CFLAGS += -ffunction-sections -funwind-tables -no-canonical-prefixes -fomit
 
 ARCH_CFLAGS += -DANDROID
 ARCH_CFLAGS += -DGL_GLEXT_PROTOTYPES
-ARCH_CFLAGS += -Wa,--noexecstack -Wformat -Werror=format-security  -Wno-format-security
+ARCH_CFLAGS += -Wformat -Werror=format-security  -Wno-format-security
 ARCH_LD_CFLAGS += -Wl,-z,noexecstack -Wl,-z,relro -Wl,-z,now -Wl,--warn-shared-textrel -Wl,--fatal-warnings
 
 ################## OPTIMIZATION

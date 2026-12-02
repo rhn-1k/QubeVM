@@ -4,7 +4,7 @@
 
 <h1 align="center">QubeVM</h1>
 
-A QEMU-based virtual machine emulator and virtualizer for Android devices
+<p align="center">A QEMU-based emulator and virtualizer for Android</p>
 
 <p align="center">
   <a href="https://discord.gg/dZbQeakC6Y"><img src="https://img.shields.io/badge/Discord-5865F2?logo=discord&logoColor=ffffff&style=flat" alt="Discord"></a>

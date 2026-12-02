@@ -1711,9 +1711,8 @@ public class QubeActivity extends AppCompatActivity
     // on first launch only
     private void autoDetectAndSaveRefreshRate() {
         if (QubeSettingsManager.hasRefreshRatePref(this)) {
-            return; // already set (e.g. restored from backup), don't override
+            return; // already set, don't override
         }
-        final int[] supportedHz = {30, 60, 75, 90, 120, 144, 165};
         runOnUiThread(new Runnable() {
             @Override
             public void run() {
@@ -1726,8 +1725,8 @@ public class QubeActivity extends AppCompatActivity
                         }
                     }
                 }
-                int chosen = supportedHz[0];
-                for (int hz : supportedHz) {
+                int chosen = Config.SUPPORTED_REFRESH_RATES[0];
+                for (int hz : Config.SUPPORTED_REFRESH_RATES) {
                     if (hz <= maxRefreshRate + 0.5f) {
                         chosen = hz;
                     }

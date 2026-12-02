@@ -51,12 +51,16 @@ public class Config {
     public static final int VENUS_HOST_MEMORY_STEP = 32;
     public static final int VENUS_HOST_MEMORY_MAX = 2048;
 
+    // Default refresh rate values for Qube Graphics Engine
+    public static final int[] SUPPORTED_REFRESH_RATES = {30, 60, 75, 90, 120, 144, 165};
+
     // delay
     public static int mouseButtonDelay = 100;
 
     // Animation timings (ms)
     // Section collapse speed duration
     public static final long SECTION_TOGGLE_MS = 250;
+
     // Fade duration for enable/disable state of spinners/switches
     public static final long FADE_IN_MS = 150;
     public static final long FADE_OUT_MS = 180;

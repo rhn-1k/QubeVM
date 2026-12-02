@@ -19,12 +19,10 @@ import androidx.appcompat.app.AlertDialog;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.qube.emu.lib.R;
 import com.max2idea.android.qube.files.FileUtils;
-import com.max2idea.android.qube.machine.Machine;
 import com.max2idea.android.qube.machine.MachineAction;
 import com.max2idea.android.qube.network.NetworkUtils;
 
 import java.io.IOException;
-import java.util.ArrayList;
 
 public final class QubeActivityCommon {
     private QubeActivityCommon() {
@@ -95,15 +93,13 @@ public final class QubeActivityCommon {
                     .setIcon(R.drawable.error_24px)
                     .setView(scrollView)
                     .setPositiveButton(android.R.string.ok, null)
+                    .setCancelable(false)
                     .create();
-            dialog.setCanceledOnTouchOutside(true);
             dialog.show();
         });
     }
 
     public static void promptTap(final Activity activity, final String userId) {
-        DialogInterface.OnClickListener okListener = (dialog, which) -> {
-        };
         DialogInterface.OnClickListener helpListener = (dialog, which) ->
                 goToURL(activity, Config.NetworkLink);
         activity.runOnUiThread(() -> {
@@ -118,7 +114,7 @@ public final class QubeActivityCommon {
                     .setTitle(activity.getString(R.string.TapDeviceFound))
                     .setIcon(R.drawable.settings_ethernet_24px)
                     .setView(scrollView)
-                    .setPositiveButton(activity.getString(android.R.string.ok), okListener)
+                    .setPositiveButton(activity.getString(android.R.string.ok), null)
                     .setNeutralButton(activity.getString(R.string.help), helpListener)
                     .create();
             dialog.setCanceledOnTouchOutside(false);
@@ -133,8 +129,6 @@ public final class QubeActivityCommon {
     }
 
     public static void onNetworkUser(final Activity activity) {
-        DialogInterface.OnClickListener okListener = (dialog, which) -> {
-        };
         DialogInterface.OnClickListener helpListener = (dialog, which) ->
                 goToURL(activity, Config.NetworkLink);
         activity.runOnUiThread(() -> {
@@ -148,7 +142,7 @@ public final class QubeActivityCommon {
                     .setTitle(activity.getString(R.string.network))
                     .setIcon(R.drawable.settings_ethernet_24px)
                     .setView(scrollView)
-                    .setPositiveButton(activity.getString(android.R.string.ok), okListener)
+                    .setPositiveButton(activity.getString(android.R.string.ok), null)
                     .setNeutralButton(activity.getString(R.string.faq), helpListener)
                     .create();
             dialog.setCanceledOnTouchOutside(false);

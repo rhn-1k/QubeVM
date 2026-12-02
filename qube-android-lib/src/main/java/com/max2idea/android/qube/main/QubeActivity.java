@@ -88,6 +88,7 @@ import com.max2idea.android.qube.updates.UpdateChecker;
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.IOException;
+import java.io.RandomAccessFile;
 import java.util.ArrayList;
 import java.util.Hashtable;
 import java.util.concurrent.ExecutorService;
@@ -296,11 +297,22 @@ public class QubeActivity extends AppCompatActivity
 
     private void onTap() {
         String userid = QubeApplication.getUserId(this);
-        if (!(new File("/dev/net/tun")).exists()) {
+        if (!canOpenTun()) {
             QubeActivityCommon.tapNotSupported(this, userid);
+            // Selecting User networking if not supported
+            mNetConfig.setSelection(1);
             return;
         }
         QubeActivityCommon.promptTap(this, userid);
+    }
+
+    // Check if tun is actually accessible
+    private boolean canOpenTun() {
+        try (RandomAccessFile f = new RandomAccessFile("/dev/net/tun", "rw")) {
+            return true;
+        } catch (IOException e) {
+            return false;
+        }
     }
 
     public void setUserPressed(boolean pressed) {

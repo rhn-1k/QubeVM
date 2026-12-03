@@ -113,7 +113,7 @@ https://github.com/rhn-1k/QubeVM
     ### Apply glib patch for QubeVM:
     cd ./qube-android-lib/src/main/jni/glib/
     patch -p1 < ../patches/glib-2.90.1.patch
-    # note: if you're planning to build QEMU 7.2.22 use this instead:
+    # Note: if you're planning to build QEMU 7.2.22 use this instead:
     patch -p1 < ../patches/glib-2.90.1-qemu7.patch
 
     ### Apply libslirp patches for QubeVM:
@@ -123,6 +123,18 @@ https://github.com/rhn-1k/QubeVM
     ### Apply virglrenderer patch for QubeVM (Hardware Acceleration):
     cd ./qube-android-lib/src/main/jni/virglrenderer/
     patch -p1 < ../patches/virglrenderer-1.3.0-android-egl.patch
+
+    ### Bump to a newer QEMU version:
+    # Patch releases may not change anything our patch touches, so you can just rename to the new version:
+    python3 tools/qbump.py <old version> <new version>
+
+    Notes:
+    You can also bump manually by renaming the version folders/files and replacing the version
+    inside them, but this script is recommended since it does all of that for you
+    You could also use --dry-run to preview the changes
+
+    A new version can still include changes that break the patch, so apply the patch
+    on the new source and update the patches to fix any issues
 
     ### Other QEMU versions:
     # If you want to build QubeVM build with other QEMU versions, create your own patch like this:

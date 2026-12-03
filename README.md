@@ -55,7 +55,7 @@ Qube supports two display modes:
 
 ## Network Support
 
-- **User (SLIRP)**, guest sits behind a virtual router. No root needed
+QubeVM supports the network access through the `User (Slirp)` mode and you can emulate a bunch of network cards
 
 ## KVM Support
 
@@ -64,11 +64,10 @@ Not available by default, stock Android does not expose `/dev/kvm` to apps, so T
 Users running a **custom kernel** with KVM enabled can use KVM acceleration instead of TCG for matching host/guest architectures.
 
 ## Docs
-For a detailed information, check the [Docs](https://qubevm.vercel.app/docs)
+For a detailed information and guides, check the [Docs](https://qubevm.vercel.app/docs)
 
 ## License
-This project is licensed under the **GNU General Public License v3.0**
-See [COPYING](COPYING) for more details
+This project is licensed under the **GNU General Public License v3.0**. See [COPYING](COPYING) for more details
 
 ## Credits
 

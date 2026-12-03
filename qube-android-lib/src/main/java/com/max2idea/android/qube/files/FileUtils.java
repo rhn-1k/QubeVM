@@ -257,7 +257,7 @@ public class FileUtils {
 
     // Convert a drive image path into a form QEMU can open
     public static String getQemuFilePath(String imagePath) {
-        if (imagePath == null || imagePath.equals("None") || imagePath.trim().isEmpty())
+        if (imagePath == null || imagePath.equals(Config.NONE) || imagePath.trim().isEmpty())
             return null;
 
         if (imagePath.startsWith("content://") || imagePath.startsWith("/content//"))

@@ -16,6 +16,8 @@ import android.os.Bundle;
 import android.os.Environment;
 import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.appcompat.app.AppCompatDelegate;
+import androidx.core.os.LocaleListCompat;
 import androidx.preference.Preference;
 import androidx.preference.PreferenceFragmentCompat;
 import androidx.preference.PreferenceManager;
@@ -223,11 +225,14 @@ public class QubeSettingsManager extends AppCompatActivity {
         Intent data = new Intent();
         setResult(Config.SETTINGS_RETURN_CODE, data);
 
-        settingsFragment = new SettingsFragment();
-        getSupportFragmentManager()
-                .beginTransaction()
-                .replace(R.id.settings_container, settingsFragment)
-                .commit();
+        // after recreate() the old fragment is restored with its scroll position, don't replace it
+        if (savedInstanceState == null) {
+            settingsFragment = new SettingsFragment();
+            getSupportFragmentManager()
+                    .beginTransaction()
+                    .replace(R.id.settings_container, settingsFragment)
+                    .commit();
+        }
     }
 
     private void setupEdgeToEdgeToolbar() {
@@ -240,11 +245,25 @@ public class QubeSettingsManager extends AppCompatActivity {
         ThemeUtils.recreateIfThemeChanged(this, newConfig);
     }
 
-    public void onPreferencesCreated() {
+    public void onPreferencesCreated(SettingsFragment fragment) {
+        // a restored fragment gets here from super.onCreate(), so keep the field set from here
+        settingsFragment = fragment;
+
         Preference clearDirHistory = settingsFragment.findPreference("clearDirHistory");
         if (clearDirHistory != null) {
             clearDirHistory.setOnPreferenceClickListener(preference -> {
                 promptClearDirHistory(QubeSettingsManager.this);
+                return true;
+            });
+        }
+
+        // App language
+        Preference appLanguage = settingsFragment.findPreference("appLanguage");
+        if (appLanguage != null) {
+            String language = LanguageDialog.getCurrentLanguage(this);
+            appLanguage.setSummary(LanguageDialog.getDisplayName(language));
+            appLanguage.setOnPreferenceClickListener(preference -> {
+                new LanguageDialog(this, language, selected -> AppCompatDelegate.setApplicationLocales(LocaleListCompat.forLanguageTags(selected))).show();
                 return true;
             });
         }
@@ -264,11 +283,15 @@ public class QubeSettingsManager extends AppCompatActivity {
         public void onCreatePreferences(Bundle savedInstanceState, String rootKey) {
             setPreferencesFromResource(R.xml.settings, rootKey);
 
-            if (Config.enableSoftwareUpdates)
-                mergePreferencesFromResource(R.xml.software_updates);
+            // update software category based on the flag
+            if (!Config.enableSoftwareUpdates) {
+                Preference updates = findPreference("SoftwareUpdate");
+                if (updates != null)
+                    getPreferenceScreen().removePreference(updates);
+            }
 
             if (getActivity() instanceof QubeSettingsManager) {
-                ((QubeSettingsManager) getActivity()).onPreferencesCreated();
+                ((QubeSettingsManager) getActivity()).onPreferencesCreated(this);
             }
         }
 
@@ -310,20 +333,6 @@ public class QubeSettingsManager extends AppCompatActivity {
             }
 
             builder.show();
-        }
-
-        // addPreferencesFromResource() replaces the current PreferenceScreen rather than
-        // merging into it, so extra XML files are inflated separately and their top-level
-        // categories moved into the main screen instead.
-        private void mergePreferencesFromResource(int resId) {
-            androidx.preference.PreferenceScreen extraScreen =
-                    getPreferenceManager().inflateFromResource(requireContext(), resId, null);
-            androidx.preference.PreferenceScreen mainScreen = getPreferenceScreen();
-            while (extraScreen.getPreferenceCount() > 0) {
-                androidx.preference.Preference pref = extraScreen.getPreference(0);
-                extraScreen.removePreference(pref);
-                mainScreen.addPreference(pref);
-            }
         }
     }
 

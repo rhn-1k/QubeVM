@@ -88,7 +88,6 @@ import com.max2idea.android.qube.updates.UpdateChecker;
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.IOException;
-import java.io.RandomAccessFile;
 import java.util.ArrayList;
 import java.util.Hashtable;
 import java.util.concurrent.ExecutorService;
@@ -295,26 +294,6 @@ public class QubeActivity extends AppCompatActivity
             });
         }
 
-    private void onTap() {
-        String userid = QubeApplication.getUserId(this);
-        if (!canOpenTun()) {
-            QubeActivityCommon.tapNotSupported(this, userid);
-            // Selecting User networking if not supported
-            mNetConfig.setSelection(1);
-            return;
-        }
-        QubeActivityCommon.promptTap(this, userid);
-    }
-
-    // Check if tun is actually accessible
-    private boolean canOpenTun() {
-        try (RandomAccessFile f = new RandomAccessFile("/dev/net/tun", "rw")) {
-            return true;
-        } catch (IOException e) {
-            return false;
-        }
-    }
-
     public void setUserPressed(boolean pressed) {
         if (pressed) {
             setupMiscOptions();
@@ -411,7 +390,7 @@ public class QubeActivity extends AppCompatActivity
             public void onItemSelected(AdapterView<?> parentView, View selectedItemView, int position, long id) {
                 if (getMachine() == null)
                     return;
-                String cpu = (String) ((ArrayAdapter<?>) mCPU.getAdapter()).getItem(position);
+                String cpu = SpinnerAdapter.getStoredValue(mCPU, (String) ((ArrayAdapter<?>) mCPU.getAdapter()).getItem(position));
                 notifyFieldChange(MachineProperty.CPU, cpu);
             }
 
@@ -423,7 +402,7 @@ public class QubeActivity extends AppCompatActivity
             public void onItemSelected(AdapterView<?> parentView, View selectedItemView, int position, long id) {
                 if (getMachine() == null)
                     return;
-                String machineType = (String) ((ArrayAdapter<?>) mMachineType.getAdapter()).getItem(position);
+                String machineType = SpinnerAdapter.getStoredValue(mMachineType, (String) ((ArrayAdapter<?>) mMachineType.getAdapter()).getItem(position));
                 notifyFieldChange(MachineProperty.MACHINETYPE, machineType);
             }
 
@@ -447,8 +426,8 @@ public class QubeActivity extends AppCompatActivity
                     stopHostShareServerIfRunning();
                 }
                 if (ui.equals("VNC")) {
-                    SpinnerAdapter.setDiskAdapterValue(mSoundCard, "None");
-                    notifyFieldChange(MachineProperty.SOUNDCARD, "None");
+                    SpinnerAdapter.setDiskAdapterValue(mSoundCard, Config.NONE);
+                    notifyFieldChange(MachineProperty.SOUNDCARD, Config.NONE);
                     updateSoundCardEnabledState(false);
                 } else if (Config.enableQGESound) {
                     updateSoundCardEnabledState(true);
@@ -511,7 +490,7 @@ public class QubeActivity extends AppCompatActivity
             public void onItemSelected(AdapterView<?> parentView, View selectedItemView, int position, long id) {
                 if (getMachine() == null)
                     return;
-                String biosType = (String) ((ArrayAdapter<?>) mBiosType.getAdapter()).getItem(position);
+                String biosType = SpinnerAdapter.getStoredValue(mBiosType, (String) ((ArrayAdapter<?>) mBiosType.getAdapter()).getItem(position));
                 notifyFieldChange(MachineProperty.BIOS_TYPE, biosType);
                 updateBiosTypeVisibility(biosType);
                 if ("UEFI".equalsIgnoreCase(biosType))
@@ -570,7 +549,7 @@ public class QubeActivity extends AppCompatActivity
                 if (getMachine() == null)
                     return;
 
-                String bootDev = (String) ((ArrayAdapter<?>) mBootDevices.getAdapter()).getItem(position);
+                String bootDev = SpinnerAdapter.getStoredValue(mBootDevices, (String) ((ArrayAdapter<?>) mBootDevices.getAdapter()).getItem(position));
                 notifyFieldChange(MachineProperty.BOOT_CONFIG, bootDev);
             }
 
@@ -583,7 +562,7 @@ public class QubeActivity extends AppCompatActivity
                 if (getMachine() == null)
                     return;
 
-                String netcfg = (String) ((ArrayAdapter<?>) mNetConfig.getAdapter()).getItem(position);
+                String netcfg = SpinnerAdapter.getStoredValue(mNetConfig, (String) ((ArrayAdapter<?>) mNetConfig.getAdapter()).getItem(position));
                 notifyFieldChange(MachineProperty.NETCONFIG, netcfg);
                 if (position > 0
                         && MachineController.getInstance().getCurrStatus() != MachineStatus.Running) {
@@ -596,11 +575,6 @@ public class QubeActivity extends AppCompatActivity
                     mHOSTFWD.setEnabled(false);
                 }
 
-                if (netcfg.equals("TAP")) {
-                    onTap();
-                } else if (netcfg.equals("User")) {
-                    QubeActivityCommon.onNetworkUser(QubeActivity.this);
-                }
             }
 
             public void onNothingSelected(AdapterView<?> parentView) {
@@ -627,7 +601,7 @@ public class QubeActivity extends AppCompatActivity
             public void onItemSelected(AdapterView<?> parentView, View selectedItemView, int position, long id) {
                 if (getMachine() == null)
                     return;
-                String vgacfg = (String) ((ArrayAdapter<?>) mVGAConfig.getAdapter()).getItem(position);
+                String vgacfg = SpinnerAdapter.getStoredValue(mVGAConfig, (String) ((ArrayAdapter<?>) mVGAConfig.getAdapter()).getItem(position));
                 notifyFieldChange(MachineProperty.VGA, vgacfg);
                 mUI.setEnabled(!Machine.isNoGraphic(vgacfg)
                         && !MachineController.getInstance().isRunning());
@@ -702,7 +676,7 @@ public class QubeActivity extends AppCompatActivity
             public void onItemSelected(AdapterView<?> parentView, View selectedItemView, int position, long id) {
                 if (getMachine() == null)
                     return;
-                String sndcfg = (String) ((ArrayAdapter<?>) mSoundCard.getAdapter()).getItem(position);
+                String sndcfg = SpinnerAdapter.getStoredValue(mSoundCard, (String) ((ArrayAdapter<?>) mSoundCard.getAdapter()).getItem(position));
                 notifyFieldChange(MachineProperty.SOUNDCARD, sndcfg);
             }
 
@@ -901,7 +875,7 @@ public class QubeActivity extends AppCompatActivity
                     return;
                 String value = (String) ((ArrayAdapter<?>) spinner.getAdapter()).getItem(position);
                 if (position == 0) {
-                    notifyFieldChange(property, "Default");
+                    notifyFieldChange(property, Config.DEFAULT);
                 } else if (position == 1) {
                     browseFileType = fileType;
                     FileUtils.browse(QubeActivity.this, browseFileType, Config.OPEN_IMAGE_FILE_REQUEST_CODE);
@@ -921,12 +895,12 @@ public class QubeActivity extends AppCompatActivity
             return;
 
         if (isUnsetUefiFirmware(getMachine().getBiosCode())) {
-            notifyFieldChange(MachineProperty.BIOS_CODE, "Default");
-            seMachineDriveValue(FileType.BIOS_CODE, "Default");
+            notifyFieldChange(MachineProperty.BIOS_CODE, Config.DEFAULT);
+            seMachineDriveValue(FileType.BIOS_CODE, Config.DEFAULT);
         }
         if (isUnsetUefiFirmware(getMachine().getBiosVars())) {
-            notifyFieldChange(MachineProperty.BIOS_VARS, "Default");
-            seMachineDriveValue(FileType.BIOS_VARS, "Default");
+            notifyFieldChange(MachineProperty.BIOS_VARS, Config.DEFAULT);
+            seMachineDriveValue(FileType.BIOS_VARS, Config.DEFAULT);
         }
     }
 
@@ -981,7 +955,7 @@ public class QubeActivity extends AppCompatActivity
         // bios type depends on arch, resync spinner and rows to the new default
         String biosType = getMachine().getBiosType();
         if (biosType == null || biosType.trim().isEmpty())
-            biosType = "Default";
+            biosType = Config.DEFAULT;
         SpinnerAdapter.setDiskAdapterValue(mBiosType, biosType);
         updateBiosTypeVisibility(biosType);
         if ("UEFI".equalsIgnoreCase(biosType))
@@ -2588,8 +2562,8 @@ public class QubeActivity extends AppCompatActivity
         if (clear || getMachine() == null || mMachine.getSelectedItemPosition() < 2)
             mCPUSectionSummary.setText("");
         else {
-            String text = getString(R.string.summary_machine_type) + ": " + getMachine().getMachineType()
-                    + ", " + getString(R.string.summary_cpu) + ": " + getMachine().getCpu()
+            String text = getString(R.string.summary_machine_type) + ": " + SpinnerAdapter.getDisplayValue(mMachineType, getMachine().getMachineType())
+                    + ", " + getString(R.string.summary_cpu) + ": " + SpinnerAdapter.getDisplayValue(mCPU, getMachine().getCpu())
                     + ", " + getMachine().getCpuNum() + " " + (getMachine().getCpuNum() > 1 ? getString(R.string.summary_cpu_plural) : getString(R.string.summary_cpu))
                     + ", " + getMachine().getMemory() + " " + getString(R.string.summary_mb);
             if (mEnableMTTCG.isChecked())
@@ -2621,7 +2595,7 @@ public class QubeActivity extends AppCompatActivity
                         getString(R.string.SharedFolder), false);
 
             if (text == null || text.equals("'"))
-                text = getString(R.string.summary_none);
+                text = getString(R.string.none);
             mStorageSectionSummary.setText(text);
         }
     }
@@ -2639,7 +2613,7 @@ public class QubeActivity extends AppCompatActivity
 
 
             if (text == null || text.equals(""))
-                text = getString(R.string.summary_none);
+                text = getString(R.string.none);
 
             mRemovableStorageSectionSummary.setText(text);
         }
@@ -2649,7 +2623,7 @@ public class QubeActivity extends AppCompatActivity
         if (clear || getMachine() == null || mMachine.getSelectedItemPosition() < 2)
             mBootSectionSummary.setText("");
         else {
-            String text = getString(R.string.summary_boot_from) + ": " + getMachine().getBootDevice();
+            String text = getString(R.string.summary_boot_from) + ": " + SpinnerAdapter.getDisplayValue(mBootDevices, getMachine().getBootDevice());
             text = appendDriveFilename(getMachine().getKernel(), text, getString(R.string.summary_kernel), false);
             text = appendDriveFilename(getMachine().getInitRd(), text, getString(R.string.summary_initrd), false);
             text = appendDriveFilename(getMachine().getAppend(), text, getString(R.string.summary_append), false);
@@ -2665,16 +2639,14 @@ public class QubeActivity extends AppCompatActivity
 
         String biosType = getMachine().getBiosType();
         if (biosType == null || biosType.trim().isEmpty())
-            biosType = "Default";
+            biosType = Config.DEFAULT;
         View biosTypeRow = findViewById(R.id.biostypel);
         String text = biosTypeRow != null && biosTypeRow.getVisibility() == View.VISIBLE
-                ? getString(R.string.bios_type_label) + ": " + biosType
+                ? getString(R.string.bios_type_label) + ": " + SpinnerAdapter.getDisplayValue(mBiosType, biosType)
                 : null;
         if ("UEFI".equalsIgnoreCase(biosType)) {
-            text = appendDriveFilename(getMachine().getBiosCode(), text,
-                    getString(R.string.bios_code_label), false);
-            text = appendDriveFilename(getMachine().getBiosVars(), text,
-                    getString(R.string.bios_vars_label), false);
+            text = appendDriveFilename(SpinnerAdapter.getDisplayValue(mBiosCode, getMachine().getBiosCode()), text, getString(R.string.bios_code_label), false);
+            text = appendDriveFilename(SpinnerAdapter.getDisplayValue(mBiosVars, getMachine().getBiosVars()), text, getString(R.string.bios_vars_label), false);
         } else {
             text = appendDriveFilename(getMachine().getBios(), text,
                     getString(R.string.bios_label), false);
@@ -2688,9 +2660,9 @@ public class QubeActivity extends AppCompatActivity
 
         String file = null;
         if (driveFile != null) {
-            if ((driveFile.equals("") || driveFile.equals("None")) && allowEmptyDrive) {
-                file = drive + ": Empty";
-            } else if (!driveFile.equals("") && !driveFile.equals("None"))
+            if ((driveFile.equals("") || driveFile.equals(Config.NONE)) && allowEmptyDrive) {
+                file = drive + ": " + SpinnerAdapter.getDisplayValue(mMachine, Config.EMPTY);
+            } else if (!driveFile.equals("") && !driveFile.equals(Config.NONE))
                 file = drive + ": " + FileUtils.getFilenameFromPath(driveFile);
         }
         if (text == null && file != null)
@@ -2726,7 +2698,7 @@ public class QubeActivity extends AppCompatActivity
             mAudioSectionSummary.setText("");
         else {
             String soundCard = getMachine().getSoundCard();
-            String text = getString(R.string.AudioCard) + ": " + (soundCard != null ? soundCard : getString(R.string.summary_none));
+            String text = getString(R.string.AudioCard) + ": " + (soundCard != null ? soundCard : getString(R.string.none));
             mAudioSectionSummary.setText(text);
         }
     }
@@ -2737,10 +2709,10 @@ public class QubeActivity extends AppCompatActivity
             mNetworkSectionSummary.setText("");
         else {
             String netCfg = getMachine().getNetwork();
-            String text = getString(R.string.Network) + ": " + (netCfg != null ? netCfg : getString(R.string.summary_none));
-            if (netCfg != null && !netCfg.equals("None")) {
+            String text = getString(R.string.Network) + ": " + (netCfg != null ? netCfg : getString(R.string.none));
+            if (netCfg != null && !netCfg.equals(Config.NONE)) {
                 String nicCard = getMachine().getNetworkCard();
-                text += ", " + getString(R.string.NicCard) + ": " + (nicCard != null ? nicCard : getString(R.string.summary_none));
+                text += ", " + getString(R.string.NicCard) + ": " + (nicCard != null ? nicCard : getString(R.string.none));
                 text += ", " + getString(R.string.DNSServer) + ": " + mDNS.getText();
                 String hostFWD = getMachine().getHostFwd();
                 if (hostFWD != null && !hostFWD.equals(""))
@@ -2844,7 +2816,7 @@ public class QubeActivity extends AppCompatActivity
         seMachineDriveValue(FileType.INITRD, getMachine().getInitRd());
         String biosType = getMachine().getBiosType();
         if (biosType == null || biosType.trim().isEmpty())
-            biosType = "Default";
+            biosType = Config.DEFAULT;
         SpinnerAdapter.setDiskAdapterValue(mBiosType, biosType);
         populateDiskAdapter(mBios, FileType.BIOS, false, getMachine().getBios());
         if ("UEFI".equalsIgnoreCase(biosType))
@@ -2901,6 +2873,7 @@ public class QubeActivity extends AppCompatActivity
         mVideoMemory.setValue(videoMemory);
         mVideoMemoryDisplay.setText(videoMemory + "M");
         int venusHostMem = getMachine().getVenusHostMem();
+        if (venusHostMem < Config.VENUS_HOST_MEMORY_STEP) venusHostMem = Config.VENUS_HOST_MEMORY_STEP;
         if (venusHostMem > Config.VENUS_HOST_MEMORY_MAX) venusHostMem = Config.VENUS_HOST_MEMORY_MAX;
         mVenusHostMem.setValue(venusHostMem);
         mVenusHostMemDisplay.setText(venusHostMem + "M");
@@ -3257,7 +3230,7 @@ public class QubeActivity extends AppCompatActivity
     }
 
     private void populateVenusHostMem() {
-        mVenusHostMem.setValueFrom(0);
+        mVenusHostMem.setValueFrom(Config.VENUS_HOST_MEMORY_STEP);
         mVenusHostMem.setValueTo(Config.VENUS_HOST_MEMORY_MAX);
         mVenusHostMem.setStepSize(Config.VENUS_HOST_MEMORY_STEP);
         mVenusHostMem.setValue(Config.VENUS_HOST_MEMORY_STEP);
@@ -3265,17 +3238,17 @@ public class QubeActivity extends AppCompatActivity
     }
 
     private void populateBiosType() {
-        String[] biosTypes = {"Default", "UEFI"};
+        String[] biosTypes = {getString(R.string.default_option), "UEFI"};
         ArrayAdapter<String> biosTypeAdapter = new ArrayAdapter<>(this, R.layout.custom_spinner_item, biosTypes);
         biosTypeAdapter.setDropDownViewResource(R.layout.custom_spinner_dropdown_item);
         mBiosType.setAdapter(biosTypeAdapter);
         mBiosType.invalidate();
-        updateBiosTypeVisibility("Default");
+        updateBiosTypeVisibility(Config.DEFAULT);
     }
 
     private void populateBootDevices() {
         ArrayList<String> bootDevicesList = new ArrayList<>();
-        bootDevicesList.add("Default");
+        bootDevicesList.add(getString(R.string.default_option));
         bootDevicesList.add("CDROM");
         bootDevicesList.add("Hard Disk");
         if (Config.enableEmulatedFloppy)
@@ -3291,7 +3264,7 @@ public class QubeActivity extends AppCompatActivity
     }
 
     private void populateNet() {
-        String[] arraySpinner = {"None", "User", "TAP"};
+        String[] arraySpinner = {getString(R.string.none), "User"};
         ArrayAdapter<String> netAdapter = new ArrayAdapter<>(this, R.layout.custom_spinner_item, arraySpinner);
         netAdapter.setDropDownViewResource(R.layout.custom_spinner_dropdown_item);
         mNetConfig.setAdapter(netAdapter);
@@ -3310,7 +3283,7 @@ public class QubeActivity extends AppCompatActivity
         if (mVGAConfig == null || mVGAConfig.getSelectedItem() == null) {
             return null;
         }
-        return (String) mVGAConfig.getSelectedItem();
+        return SpinnerAdapter.getStoredValue(mVGAConfig, (String) mVGAConfig.getSelectedItem());
     }
 
     private void enforceQGEForVirgl() {
@@ -3339,7 +3312,7 @@ public class QubeActivity extends AppCompatActivity
 
     private void populateSoundcardConfig() {
         ArrayList<String> soundCards = new ArrayList<>();
-        soundCards.add("None");
+        soundCards.add(getString(R.string.none));
         soundCards.addAll(ArchDefinitions.getSoundcards(this));
         ArrayAdapter<String> sndAdapter = new ArrayAdapter<>(this, R.layout.custom_spinner_item, soundCards);
         sndAdapter.setDropDownViewResource(R.layout.custom_spinner_dropdown_item);
@@ -3354,9 +3327,13 @@ public class QubeActivity extends AppCompatActivity
         mNetworkCard.setAdapter(nicCfgAdapter);
         mNetworkCard.invalidate();
 
-        int pos = nicCfgAdapter.getPosition(nic != null ? nic : Machine.DEFAULT_NETWORK_CARD);
+        int pos = nicCfgAdapter.getPosition(nic);
         if (pos >= 0) {
             mNetworkCard.setSelection(pos);
+        } else if (!networkCards.isEmpty()) {
+            // stored card not valid for this arch, use the first one
+            mNetworkCard.setSelection(0);
+            notifyFieldChange(MachineProperty.NICCONFIG, networkCards.get(0));
         }
     }
 
@@ -3394,7 +3371,7 @@ public class QubeActivity extends AppCompatActivity
         cpuAdapter.setDropDownViewResource(R.layout.custom_spinner_dropdown_item);
         mCPU.setAdapter(cpuAdapter);
         mCPU.invalidate();
-        int pos = cpuAdapter.getPosition(cpu);
+        int pos = cpuAdapter.getPosition(SpinnerAdapter.getDisplayValue(mCPU, cpu));
         if (pos >= 0) {
             mCPU.setSelection(pos);
         }
@@ -3408,7 +3385,7 @@ public class QubeActivity extends AppCompatActivity
         mMachineType.setAdapter(machineTypeAdapter);
 
         mMachineType.invalidate();
-        int pos = machineTypeAdapter.getPosition(machineType);
+        int pos = machineTypeAdapter.getPosition(SpinnerAdapter.getDisplayValue(mMachineType, machineType));
         mMachineType.setSelection(Math.max(pos, 0));
 
     }
@@ -3431,15 +3408,15 @@ public class QubeActivity extends AppCompatActivity
                 ArrayList<String> oldHDs = MachineFilePaths.getRecentFilePaths(fileType);
                 final ArrayList<String> arraySpinner = new ArrayList<>();
                 final boolean uefiFirmware = fileType == FileType.BIOS_CODE || fileType == FileType.BIOS_VARS;
-                arraySpinner.add(uefiFirmware ? "Default" : "None");
+                arraySpinner.add(uefiFirmware ? getString(R.string.default_option) : getString(R.string.none));
                 if (createOption)
                     arraySpinner.add("New");
                 arraySpinner.add(getString(R.string.open));
                 final int index = arraySpinner.size();
                 if (oldHDs != null) {
                     for (String file : oldHDs) {
-                        if (file != null && !(uefiFirmware && ("None".equalsIgnoreCase(file)
-                                || "Default".equalsIgnoreCase(file)))) {
+                        if (file != null && !(uefiFirmware && (Config.NONE.equalsIgnoreCase(file)
+                                || Config.DEFAULT.equalsIgnoreCase(file)))) {
                             arraySpinner.add(file);
                         }
                     }

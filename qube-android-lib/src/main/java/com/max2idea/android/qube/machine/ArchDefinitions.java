@@ -36,9 +36,9 @@ public class ArchDefinitions {
         switch (QubeApplication.arch) {
             case x86:
             case x86_64:
+                networkCards.addAll(commonNetworkCards);
                 networkCards.add("e1000e");
                 networkCards.add("ne2k_isa");
-                networkCards.addAll(commonNetworkCards);
                 break;
             case arm:
             case aarch64:
@@ -125,6 +125,9 @@ public class ArchDefinitions {
             throw new IllegalStateException(e);
         }
         Collections.sort(arrList);
+        // default layout first so the spinner starts on it
+        if (arrList.remove(Config.defaultKeyboardLayout))
+            arrList.add(0, Config.defaultKeyboardLayout);
         return arrList;
     }
 
@@ -187,14 +190,12 @@ public class ArchDefinitions {
 
     public static ArrayList<String> getArchitectureValues(Context context) {
         ArrayList<String> arrList = new ArrayList<>();
-        String nativeLibDir = context.getApplicationInfo().nativeLibraryDir;
-        java.io.File libDir = new java.io.File(nativeLibDir);
+        dalvik.system.BaseDexClassLoader loader = (dalvik.system.BaseDexClassLoader) context.getClassLoader();
 
         // Load the QEMU guest architectures based on the libs directory
         // because it's more solid
         for (Config.Arch arch : Config.Arch.values()) {
-            java.io.File lib = new java.io.File(libDir, "libqemu-system-" + arch.name() + ".so");
-            if (lib.exists())
+            if (loader.findLibrary("qemu-system-" + arch.name()) != null)
                 arrList.add(arch.name());
         }
         return arrList;
@@ -202,7 +203,7 @@ public class ArchDefinitions {
 
     public static ArrayList<String> getMachineValues(Context context) {
         ArrayList<String> machinesList = new ArrayList<>();
-        machinesList.add("None");
+        machinesList.add(context.getString(R.string.none));
         machinesList.add("New");
         return machinesList;
     }
@@ -212,29 +213,29 @@ public class ArchDefinitions {
         switch (QubeApplication.arch) {
             case x86:
             case x86_64:
-                arrList.add("Default");
+                arrList.add(context.getString(R.string.default_option));
                 arrList.addAll(Arrays.asList(Installer.getAttrs(context, R.raw.x86_cpu)));
                 break;
             case arm:
             case aarch64:
-                arrList.add("Default");
+                arrList.add(context.getString(R.string.default_option));
                 arrList.addAll(Arrays.asList(Installer.getAttrs(context, R.raw.arm_cpu)));
                 break;
             case ppc:
             case ppc64:
-                arrList.add("Default");
+                arrList.add(context.getString(R.string.default_option));
                 arrList.addAll(Arrays.asList(Installer.getAttrs(context, R.raw.ppc_cpu)));
                 break;
             case sparc:
-                arrList.add("Default");
+                arrList.add(context.getString(R.string.default_option));
                 arrList.addAll(Arrays.asList(Installer.getAttrs(context, R.raw.sparc_cpu)));
                 break;
             case m68k:
-                arrList.add("Default");
+                arrList.add(context.getString(R.string.default_option));
                 arrList.addAll(Arrays.asList(Installer.getAttrs(context, R.raw.m68k_cpu)));
                 break;
             case hppa:
-                arrList.add("Default");
+                arrList.add(context.getString(R.string.default_option));
                 arrList.addAll(Arrays.asList(Installer.getAttrs(context, R.raw.hppa_cpu)));
                 break;
         }
@@ -249,7 +250,7 @@ public class ArchDefinitions {
         switch (QubeApplication.arch) {
             case x86:
             case x86_64:
-                arrList.add("Default");
+                arrList.add(context.getString(R.string.default_option));
                 arrList.addAll(Arrays.asList(Installer.getAttrs(context, R.raw.x86_machine_types)));
                 break;
             case arm:
@@ -258,19 +259,19 @@ public class ArchDefinitions {
                 break;
             case ppc:
             case ppc64:
-                arrList.add("Default");
+                arrList.add(context.getString(R.string.default_option));
                 arrList.addAll(Arrays.asList(Installer.getAttrs(context, R.raw.ppc_machine_types)));
                 break;
             case sparc:
-                arrList.add("Default");
+                arrList.add(context.getString(R.string.default_option));
                 arrList.addAll(Arrays.asList(Installer.getAttrs(context, R.raw.sparc_machine_types)));
                 break;
             case m68k:
-                arrList.add("Default");
+                arrList.add(context.getString(R.string.default_option));
                 arrList.addAll(Arrays.asList(Installer.getAttrs(context, R.raw.m68k_machine_types)));
                 break;
             case hppa:
-                arrList.add("Default");
+                arrList.add(context.getString(R.string.default_option));
                 arrList.addAll(Arrays.asList(Installer.getAttrs(context, R.raw.hppa_machine_types)));
                 break;
         }

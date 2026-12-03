@@ -21,7 +21,7 @@ QubeVM currently supports **QEMU 11.1.3 and 7.2.22**, compiled natively for Andr
 - **Android 11+**
 - **2 GB RAM minimum** (more depending on guest OS)
 - **64-bit CPU** with a capable GPU, Adreno recommended over Mali if VirGL is used
-- **Root (optional)** needed for TAP networking and KVM
+- **Root (optional)** needed for KVM
 
 ## Supported CPU Architecture
 
@@ -55,7 +55,6 @@ Qube supports two display modes:
 
 ## Network Support
 
-- **TAP**, bridges the guest directly to the host's network stack with its own IP, like a real physical machine. Requires root (`/dev/net/tun`) and more setup steps
 - **User (SLIRP)**, guest sits behind a virtual router. No root needed
 
 ## KVM Support

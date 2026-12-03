@@ -6,7 +6,6 @@ package com.max2idea.android.qube.main;
 
 import android.app.Application;
 import android.content.Context;
-import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageInfo;
 import android.content.pm.PackageManager;
 import android.os.Build;
@@ -85,21 +84,6 @@ public class QubeApplication extends Application {
             ex.printStackTrace();
             ToastUtils.toastShort(context, "Could not load version information: " + ex);
         }
-    }
-
-    public static String getUserId(Context context) {
-        String userId = "None";
-        try {
-            Package packageObject = context.getClass().getPackage();
-            String packageName = packageObject != null && packageObject.getName() != null
-                    ? packageObject.getName() : context.getPackageName();
-            ApplicationInfo applicationInfo = context.getPackageManager().getApplicationInfo(
-                    packageName, PackageManager.GET_META_DATA);
-            userId = Integer.toString(applicationInfo.uid);
-        } catch (PackageManager.NameNotFoundException ex) {
-            ex.printStackTrace();
-        }
-        return userId;
     }
 
     public static boolean isHostX86_64() {

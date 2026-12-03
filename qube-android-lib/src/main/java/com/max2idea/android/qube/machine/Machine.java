@@ -25,7 +25,7 @@ public class Machine {
     private int renderer;
     private String arch;
     private String machineType;
-    private String cpu = "Default";
+    private String cpu = Config.DEFAULT;
     private int cpuNum = 1;
     private int memory = 64;
     private int tcgBuffer = 256;
@@ -65,18 +65,17 @@ public class Machine {
     private String usbImagePath;
     private String cdInterface = defaultInterfaceType;
     // Default Settings
-    private String bootDevice = "Default";
+    private String bootDevice = Config.DEFAULT;
     private String bios;
-    private String biosType = "Default";
+    private String biosType = Config.DEFAULT;
     private String biosCode;
     private String biosVars;
     private String kernel;
     private String initRd;
     private String append;
     // net
-    public static final String DEFAULT_NETWORK_CARD = "e1000";
     private String network = null;
-    private String networkCard = DEFAULT_NETWORK_CARD;
+    private String networkCard = "e1000";
     private String guestFwd;
     private String hostFwd;
     //display
@@ -693,11 +692,11 @@ public class Machine {
 
     public void resetBoardDefaultsForArchChange() {
         setArch(QubeApplication.arch);
-        String machineType = "Default";
-        String cpu = "Default";
+        String machineType = Config.DEFAULT;
+        String cpu = Config.DEFAULT;
         String interfaceType;
         String vga;
-        String biosType = "Default";
+        String biosType = Config.DEFAULT;
         String mouse;
         if (QubeApplication.arch == Config.Arch.x86_64) {
             interfaceType = "ide";

@@ -4,6 +4,7 @@ Copyright (C) Rhn 2026
  */
 package com.max2idea.android.qube.machine;
 
+import com.max2idea.android.qube.main.Config;
 import com.max2idea.android.qube.main.ViewListener;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -295,9 +296,9 @@ public final class Dispatcher implements ViewListener {
         Object[] params = (Object[]) value;
         MachineProperty driveName = (MachineProperty) params[0];
         String diskFileValue = (String) params[1];
-        if ("None".equals(diskFileValue) && isDriveEnabled(driveName)) {
+        if (Config.NONE.equals(diskFileValue) && isDriveEnabled(driveName)) {
             setDriveValue(driveName, "");
-        } else if ("None".equals(diskFileValue) || !isDriveEnabled(driveName)) {
+        } else if (Config.NONE.equals(diskFileValue) || !isDriveEnabled(driveName)) {
             setDriveValue(driveName, null);
         } else if (isDriveEnabled(driveName)) {
             setDriveValue(driveName, diskFileValue);

@@ -49,6 +49,15 @@
             android:configChanges="mcc|mnc|locale|touchscreen|keyboard|keyboardHidden|navigation|screenLayout|fontScale|uiMode|orientation|screenSize|smallestScreenSize"
             android:label="@string/pref_customize_virtual_keys"
             android:theme="@style/AppTheme.NoActionBar" />
+        <!-- keeps the chosen app language below Android 13 -->
+        <service
+            android:name="androidx.appcompat.app.AppLocalesMetadataHolderService"
+            android:enabled="false"
+            android:exported="false">
+            <meta-data
+                android:name="autoStoreLocales"
+                android:value="true" />
+        </service>
         <service
             android:name="com.max2idea.android.qube.machine.MachineService"
             android:enabled="true"

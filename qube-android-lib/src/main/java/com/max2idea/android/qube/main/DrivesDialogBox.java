@@ -148,7 +148,7 @@ public class DrivesDialogBox implements Machine.ChangeListener {
             public void run() {
                 ArrayList<String> oldHDs = MachineFilePaths.getRecentFilePaths(fileType);
                 final ArrayList<String> arraySpinner = new ArrayList<>();
-                arraySpinner.add("None");
+                arraySpinner.add(activity.getString(R.string.none));
                 if (createOption)
                     arraySpinner.add("New");
                 arraySpinner.add(activity.getString(R.string.open));

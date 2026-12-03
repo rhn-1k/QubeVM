@@ -74,7 +74,6 @@ public class Config {
     public static final String guidesLink = "https://qubevm.vercel.app/docs/index.html";
     public static final String CpuLink = "https://qubevm.vercel.app/docs/board.html";
     public static final String toolsLink = "https://qubevm.vercel.app/docs/advanced.html";
-    public static final String NetworkLink = "https://qubevm.vercel.app/docs/video-audio-network.html";
     public static final String versionLink = "https://raw.githubusercontent.com/rhn-1k/QubeVM/refs/heads/main/VERSION";
     public static final String newVersionLink = "https://github.com/rhn-1k/QubeVM/releases/tag/";
     public static final String changelogLink = "https://raw.githubusercontent.com/rhn-1k/QubeVM/refs/heads/main/qube-android-lib/src/main/assets/CHANGELOG";
@@ -177,5 +176,11 @@ public class Config {
     public static final String LOG_FATAL = "#F78181";
     public static final String LOG_WARN = "#81A3F7";
     public static final String LOG_DEBUG = "#B1FFD7";
+
+    // Sentinel values for machine fields. Value text unchanged on purpose
+    // so already stored machine configs keep matching.
+    public static final String DEFAULT = "Default";
+    public static final String NONE = "None";
+    public static final String EMPTY = "Empty";
 
 }

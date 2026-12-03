@@ -52,10 +52,6 @@
     <string name="desktopMode">Режим рабочего стола</string>
     <string name="highPriorityWarning">Внимание! Высокий приоритет может увеличить скорость эмуляции, но замедлит работу вашего телефона!</string>
     <string name="advancedTools">Дополнительные инструменты</string>
-    <string name="tapUserId">TAP User Id</string>
-    <string name="tapNotSupportInstructions">\"Ваше устройство не поддерживает TAP, используйте вместо этого сетевой режим \'User\' \"</string>
-    <string name="network">Сеть</string>
-    <string name="externalNetworkWarning">Внимание! Не рекомендуется включать внешнюю сеть для образов, которым вы не доверяете, или содержащих старые ОС. Если не используете сеть, выберите \'None\' перед запуском виртуальной машины.\n</string>
     <string name="faq">FAQ</string>
     <string name="open">Открыть</string>
     <string name="enableMTTCG">Включить MTTCG</string>
@@ -105,8 +101,6 @@
     <string name="version_unknown">Неизвестно</string>
     <string name="could_not_open_link">Нет приложения, которое может открыть эту ссылку.</string>
     <string name="Exit">Выход</string>
-    <string name="TapDeviceFound">Устройство TAP найдено</string>
-    <string name="tunDeviceWarning">Внимание! Убедитесь, что устройство /dev/net/tun имеет соответствующие права\nUser ID</string>
     <string name="SomethingWentWrong">Что-то пошло не так</string>
     <string name="UnknownErrorCause">ВМ неожиданно остановилась, точную причину определить не удалось.</string>
     <string name="AllowExternalVNCConnections">Разрешить внешние VNC-подключения</string>
@@ -187,6 +181,7 @@
     <string name="EnableQMPForChangingDrives">Включите QMP в настройках для смены съёмных дисков</string>
     <string name="PointerSpeed">Скорость указателя</string>
     <string name="PointerSpeedSummary">Скорость движения курсора в режиме тачпада/относительном режиме</string>
+    <string name="PointerSpeedDefault">1.0x (По умолчанию)</string>
     <string name="RefreshRate">Частота обновления ВМ</string>
     <string name="RefreshRateSummary">Частота обновления дисплея виртуальной машины, более высокие значения обеспечивают более плавную картинку, но используют больше ресурсов</string>
     <string name="mouseButtonDelay">Задержка клика мыши</string>
@@ -246,6 +241,7 @@
     <string name="floppy_a_label">Дискета A</string>
     <string name="floppy_b_label">Дискета B</string>
     <string name="usb_label">USB-накопитель</string>
+    <string name="empty">Пусто</string>
 
     <!-- BIOS section -->
     <string name="section_bios">BIOS</string>
@@ -328,7 +324,8 @@
     <string name="VirtualKeysRowCountSummary">Количество рядов для расположения виртуальных клавиш</string>
 
     <!-- Summaries -->
-    <string name="summary_none">Нет</string>
+    <string name="none">Нет</string>
+    <string name="default_option">По умолчанию</string>
     <string name="summary_machine_type">Тип машины</string>
     <string name="summary_cpu">CPU</string>
     <string name="summary_cpu_plural">CPU</string>
@@ -349,5 +346,19 @@
     <string name="keyboard_layout">Раскладка клавиатуры</string>
     <string name="keyboard_layout_search">Поиск раскладок</string>
     <string name="keyboard_layout_empty">Раскладки не найдены</string>
+    <string name="app_language">Язык приложения</string>
+
+    <!-- Settings -->
+    <string name="pref_category_language">Язык</string>
+    <string name="pref_category_graphics_engine">Графический движок Qube</string>
+    <string name="pref_fullscreen">Полный экран</string>
+    <string name="pref_fullscreen_summary">Показывать в полноэкранном режиме</string>
+    <string name="pref_category_updates">Обновления</string>
+    <string name="pref_category_files">Файлы</string>
+    <string name="pref_category_screen">Экран</string>
+    <string name="pref_category_qmp">QMP</string>
+    <string name="pref_category_vnc">VNC</string>
+    <string name="pref_category_virtual_keys">Виртуальные клавиши</string>
+    <string name="pref_category_disk">Диск</string>
 
 </resources>

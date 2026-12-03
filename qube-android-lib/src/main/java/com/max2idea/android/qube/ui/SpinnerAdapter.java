@@ -13,6 +13,7 @@ import android.widget.TextView;
 
 import com.qube.emu.lib.R;
 import com.max2idea.android.qube.files.FileUtils;
+import com.max2idea.android.qube.main.Config;
 
 import java.util.ArrayList;
 
@@ -73,11 +74,36 @@ public class SpinnerAdapter extends ArrayAdapter<String> {
         return -1;
     }
 
+    public static String getDisplayValue(Spinner spinner, String value) {
+        if (Config.DEFAULT.equals(value))
+            return spinner.getContext().getString(R.string.default_option);
+        if (Config.NONE.equals(value))
+            return spinner.getContext().getString(R.string.none);
+        if (Config.EMPTY.equals(value))
+            return spinner.getContext().getString(R.string.empty);
+        return value;
+    }
+
+    // Turn localized Default, None and Empty labels back into their original internal values
+    // This keeps the internal code working with the values it expects
+    public static String getStoredValue(Spinner spinner, String value) {
+        if (value == null)
+            return null;
+        if (spinner.getContext().getString(R.string.default_option).equals(value))
+            return Config.DEFAULT;
+        if (spinner.getContext().getString(R.string.none).equals(value))
+            return Config.NONE;
+        if (spinner.getContext().getString(R.string.empty).equals(value))
+            return Config.EMPTY;
+        return value;
+    }
+
     public static void setDiskAdapterValue(final Spinner spinner, final String value) {
         spinner.post(new Runnable() {
             public void run() {
                 if (value != null) {
-                    int pos = SpinnerAdapter.getPositionFromSpinner(spinner, value);
+                    int pos = SpinnerAdapter.getPositionFromSpinner(spinner,
+                            SpinnerAdapter.getDisplayValue(spinner, value));
                     spinner.setSelection(Math.max(pos, 0));
                 } else {
                     spinner.setSelection(0);

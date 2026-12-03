@@ -54,10 +54,6 @@
     <string name="desktopMode">Desktop Mode</string>
     <string name="highPriorityWarning">Warning! High Priority might increase emulation speed but will slow your phone down!</string>
     <string name="advancedTools">Advanced Tools</string>
-    <string name="tapUserId">TAP User Id</string>
-    <string name="tapNotSupportInstructions">\"Your device doesn\'t support TAP, use \'User\' network mode instead \"</string>
-    <string name="network">Network</string>
-    <string name="externalNetworkWarning">Warning! Enabling external network for images you don\'t trust or containing old OSes is not recommended. If not use network \'None\' before running the virtual machine.\n</string>
     <string name="faq">FAQ</string>
     <string name="open">Open</string>
     <string name="enableMTTCG">Enable MTTCG</string>
@@ -107,8 +103,6 @@
     <string name="version_unknown">Unknown</string>
     <string name="could_not_open_link">No app is available to open this link.</string>
     <string name="Exit">Exit</string>
-    <string name="TapDeviceFound">TAP Device found</string>
-    <string name="tunDeviceWarning">Warning! Make sure device /dev/net/tun has appropriate permissions\nUser ID</string>
     <!-- Summary for log errors -->
     <string name="SomethingWentWrong">Something went wrong</string>
     <string name="CopySummary">Copy</string>
@@ -251,6 +245,7 @@
     <string name="floppy_a_label">Floppy A</string>
     <string name="floppy_b_label">Floppy B</string>
     <string name="usb_label">USB Drive</string>
+    <string name="empty">Empty</string>
 
     <!-- BIOS section -->
     <string name="section_bios">BIOS</string>
@@ -333,7 +328,9 @@
     <string name="VirtualKeysRowCountSummary">Number of rows used to arrange virtual keys</string>
 
     <!-- Summaries -->
-    <string name="summary_none">None</string>
+    <string name="none">None</string>
+    <string name="default_option">Default</string>
+    <string name="PointerSpeedDefault">1.0x (Default)</string>
     <string name="summary_machine_type">Machine Type</string>
     <string name="summary_cpu">CPU</string>
     <string name="summary_cpu_plural">CPUs</string>
@@ -354,5 +351,19 @@
     <string name="keyboard_layout">Keyboard Layout</string>
     <string name="keyboard_layout_search">Search layouts</string>
     <string name="keyboard_layout_empty">No layouts found</string>
+    <string name="app_language">App Language</string>
+
+    <!-- Settings -->
+    <string name="pref_category_language">Language</string>
+    <string name="pref_category_graphics_engine">Qube Graphics Engine</string>
+    <string name="pref_fullscreen">Fullscreen</string>
+    <string name="pref_fullscreen_summary">Show Fullscreen</string>
+    <string name="pref_category_updates">Updates</string>
+    <string name="pref_category_files">Files</string>
+    <string name="pref_category_screen">Screen</string>
+    <string name="pref_category_qmp">QMP</string>
+    <string name="pref_category_vnc">VNC</string>
+    <string name="pref_category_virtual_keys">Virtual Keys</string>
+    <string name="pref_category_disk">Disk</string>
 
 </resources>

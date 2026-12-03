@@ -5,38 +5,34 @@ import android.content.res.Configuration;
 
 import java.util.WeakHashMap;
 
-/**
- * Activities in this app declare uiMode in android:configChanges, so the
- * system does not recreate them automatically when the light/dark theme
- * changes while they're open - it only calls onConfigurationChanged().
- * This class tracks the theme each activity was created with and recreates
- * it if that theme changes, so colors, the status bar, etc. pick it up.
- */
+// Recreates activities when the theme or language changes, they handle config changes themselves
 public class ThemeUtils {
 
     private static final WeakHashMap<Activity, Integer> sNightModeAtCreate = new WeakHashMap<>();
+    private static final WeakHashMap<Activity, String> sLanguageAtCreate = new WeakHashMap<>();
 
     private ThemeUtils() {
     }
 
-    /** Call once from the activity's onCreate, after super.onCreate(). */
+    // call once from onCreate, after super.onCreate()
     public static void trackNightMode(Activity activity) {
         sNightModeAtCreate.put(activity, nightMode(activity.getResources().getConfiguration()));
+        sLanguageAtCreate.put(activity, language(activity.getResources().getConfiguration()));
     }
 
-    /**
-     * Call from the activity's onConfigurationChanged(newConfig), after
-     * super.onConfigurationChanged(newConfig).
-     *
-     * @return true if the theme changed and activity.recreate() was called.
-     */
+    // call from onConfigurationChanged, true if the activity was recreated
     public static boolean recreateIfThemeChanged(Activity activity, Configuration newConfig) {
         Integer previous = sNightModeAtCreate.get(activity);
-        if (previous != null && previous != nightMode(newConfig)) {
+        String previousLanguage = sLanguageAtCreate.get(activity);
+        if ((previous != null && previous != nightMode(newConfig)) || (previousLanguage != null && !previousLanguage.equals(language(newConfig)))) {
             activity.recreate();
             return true;
         }
         return false;
+    }
+
+    private static String language(Configuration config) {
+        return config.getLocales().get(0).getLanguage();
     }
 
     private static int nightMode(Configuration config) {

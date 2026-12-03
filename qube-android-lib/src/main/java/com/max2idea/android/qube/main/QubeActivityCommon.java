@@ -6,7 +6,6 @@ package com.max2idea.android.qube.main;
 
 import android.app.Activity;
 import android.content.Context;
-import android.content.DialogInterface;
 import android.content.Intent;
 import android.net.Uri;
 import android.os.Handler;
@@ -81,73 +80,10 @@ public final class QubeActivityCommon {
         });
     }
 
-    public static void tapNotSupported(final Activity activity, final String userId) {
-        activity.runOnUiThread(() -> {
-            TextView textView = new TextView(activity);
-            textView.setPadding(20, 20, 20, 20);
-            textView.setText(activity.getString(R.string.tapNotSupportInstructions));
-            ScrollView scrollView = new ScrollView(activity);
-            scrollView.addView(textView);
-            AlertDialog dialog = new MaterialAlertDialogBuilder(activity)
-                    .setTitle(activity.getString(R.string.tapUserId) + ": " + (userId == null ? "" : userId))
-                    .setIcon(R.drawable.error_24px)
-                    .setView(scrollView)
-                    .setPositiveButton(android.R.string.ok, null)
-                    .setCancelable(false)
-                    .create();
-            dialog.show();
-        });
-    }
-
-    public static void promptTap(final Activity activity, final String userId) {
-        DialogInterface.OnClickListener helpListener = (dialog, which) ->
-                goToURL(activity, Config.NetworkLink);
-        activity.runOnUiThread(() -> {
-            TextView textView = new TextView(activity);
-            textView.setPadding(20, 20, 20, 20);
-            textView.setTextSize(16);
-            textView.setText(activity.getString(R.string.tunDeviceWarning) + ": "
-                    + (userId == null ? "" : userId) + "\n");
-            ScrollView scrollView = new ScrollView(activity);
-            scrollView.addView(textView);
-            AlertDialog dialog = new MaterialAlertDialogBuilder(activity)
-                    .setTitle(activity.getString(R.string.TapDeviceFound))
-                    .setIcon(R.drawable.settings_ethernet_24px)
-                    .setView(scrollView)
-                    .setPositiveButton(activity.getString(android.R.string.ok), null)
-                    .setNeutralButton(activity.getString(R.string.help), helpListener)
-                    .create();
-            dialog.setCanceledOnTouchOutside(false);
-            dialog.show();
-        });
-    }
-
     public static void goToURL(Context context, String url) {
         Intent intent = new Intent(Intent.ACTION_VIEW);
         intent.setData(Uri.parse(url));
         context.startActivity(intent);
-    }
-
-    public static void onNetworkUser(final Activity activity) {
-        DialogInterface.OnClickListener helpListener = (dialog, which) ->
-                goToURL(activity, Config.NetworkLink);
-        activity.runOnUiThread(() -> {
-            TextView textView = new TextView(activity);
-            textView.setPadding(20, 20, 20, 20);
-            textView.setTextSize(16);
-            textView.setText(activity.getString(R.string.externalNetworkWarning));
-            ScrollView scrollView = new ScrollView(activity);
-            scrollView.addView(textView);
-            AlertDialog dialog = new MaterialAlertDialogBuilder(activity)
-                    .setTitle(activity.getString(R.string.network))
-                    .setIcon(R.drawable.settings_ethernet_24px)
-                    .setView(scrollView)
-                    .setPositiveButton(activity.getString(android.R.string.ok), null)
-                    .setNeutralButton(activity.getString(R.string.faq), helpListener)
-                    .create();
-            dialog.setCanceledOnTouchOutside(false);
-            dialog.show();
-        });
     }
 
     public static void showChangelog(final Activity activity) {

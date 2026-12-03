@@ -47,7 +47,6 @@ class VMExecutor extends MachineExecutor {
     private static final String usbDeviceName = "usb-drive0";
     private static final String SHARED_FOLDER_FSDEV_ID = "sharedfolder0";
     private static final String SHARED_FOLDER_MOUNT_TAG = "hostshare";
-    private static final String DEFAULT_UEFI = "Default";
     //TODO: make this a proper singleton but the views should not be able to access it
     private static VMExecutor mInstance;
 
@@ -247,7 +246,7 @@ class VMExecutor extends MachineExecutor {
         }
 
         StringBuilder machineOpt = new StringBuilder();
-        if (getMachineType() != null && !getMachineType().equals("Default")) {
+        if (getMachineType() != null && !getMachineType().equals(Config.DEFAULT)) {
             machineOpt.append(getMachineType());
         }
         if (getMachine().getDisableAcpi() != 0) {
@@ -272,7 +271,7 @@ class VMExecutor extends MachineExecutor {
         //XXX: we disable tsc feature for x86 since some guests are kernel panicking
         // if the cpu has not specified by user we use the internal qemu32/64
         if (getMachine().getDisableTSC() == 1 && (QubeApplication.arch == Config.Arch.x86 || QubeApplication.arch == Config.Arch.x86_64)) {
-            if (cpu == null || cpu.equals("Default")) {
+            if (cpu == null || cpu.equals(Config.DEFAULT)) {
                 if (QubeApplication.arch == Config.Arch.x86)
                     cpu = "qemu32";
                 else if (QubeApplication.arch == Config.Arch.x86_64)
@@ -281,7 +280,7 @@ class VMExecutor extends MachineExecutor {
             cpu += ",-tsc";
         }
 
-        if (cpu != null && !cpu.equals("Default")) {
+        if (cpu != null && !cpu.equals(Config.DEFAULT)) {
             paramsList.add("-cpu");
             paramsList.add(cpu);
         }
@@ -329,12 +328,6 @@ class VMExecutor extends MachineExecutor {
             return;
         }
 
-        // TAP config
-        if (network.equals("tap")) {
-            paramsList.add("-netdev");
-            paramsList.add("tap,id=net0,ifname=tap0,script=no");
-        }
-
         // User config
         if (network.equals("user")) {
             String netdevParams = "user,id=net0";
@@ -370,23 +363,19 @@ class VMExecutor extends MachineExecutor {
     }
 
     private String getNicCard() {
-        if (getMachine().getNetwork() == null || getMachine().getNetwork().equals("None")) {
+        if (getMachine().getNetwork() == null || getMachine().getNetwork().equals(Config.NONE)) {
             return null;
         } else if (getMachine().getNetwork().equals("User")) {
-            return getMachine().getNetworkCard();
-        } else if (getMachine().getNetwork().equals("TAP")) {
             return getMachine().getNetworkCard();
         }
         return null;
     }
 
     private String getNetCfg() {
-        if (getMachine().getNetwork() == null || getMachine().getNetwork().equals("None")) {
+        if (getMachine().getNetwork() == null || getMachine().getNetwork().equals(Config.NONE)) {
             return "none";
         } else if (getMachine().getNetwork().equals("User")) {
             return "user";
-        } else if (getMachine().getNetwork().equals("TAP")) {
-            return "tap";
         }
         return null;
     }
@@ -398,7 +387,7 @@ class VMExecutor extends MachineExecutor {
         }
         String vga = getMachine().getVga();
         if (vga != null) {
-            if (vga.equals("Default")) {
+            if (vga.equals(Config.DEFAULT)) {
                 //do nothing
             } else if (vga.equals("nographic")) {
                 paramsList.add("-nographic");
@@ -464,7 +453,7 @@ class VMExecutor extends MachineExecutor {
             addUefiFirmware(paramsList);
         } else {
             String bios = getDriveFilePath(getMachine().getBios());
-            if (bios != null && !bios.equals("None")) {
+            if (bios != null && !bios.equals(Config.NONE)) {
                 paramsList.add("-bios");
                 paramsList.add(bios);
             }
@@ -523,7 +512,7 @@ class VMExecutor extends MachineExecutor {
     // Resolve Default UEFI settings to the shared bundled Code/Vars files
     private String resolveUefiFirmware(String configuredPath, boolean vars) {
         if (configuredPath == null || configuredPath.trim().isEmpty()
-                || DEFAULT_UEFI.equalsIgnoreCase(configuredPath.trim())) {
+                || Config.DEFAULT.equalsIgnoreCase(configuredPath.trim())) {
             String bundledFilename = getBundledUefiFilename(vars);
             return new File(QubeApplication.getBasefileDir(), bundledFilename).getAbsolutePath();
         }
@@ -549,7 +538,7 @@ class VMExecutor extends MachineExecutor {
 
         if (QubeApplication.arch == Config.Arch.arm || QubeApplication.arch == Config.Arch.aarch64) {
             return null;
-        } else if (getMachine().getBootDevice().equals("Default")) {
+        } else if (getMachine().getBootDevice().equals(Config.DEFAULT)) {
             return null;
         } else if (getMachine().getBootDevice().equals("CDROM")) {
             return "d";
@@ -577,7 +566,7 @@ class VMExecutor extends MachineExecutor {
 
     public String getDriveFilePath(String driveFilePath) {
         if (driveFilePath == null || driveFilePath.trim().isEmpty()
-                || driveFilePath.equals("None"))
+                || driveFilePath.equals(Config.NONE))
             return null;
 
         String realPath = FileUtils.getRealPathForFile(QubeApplication.getInstance(), driveFilePath);

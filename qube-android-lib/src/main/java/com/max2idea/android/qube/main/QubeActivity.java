@@ -1772,7 +1772,7 @@ public class QubeActivity extends AppCompatActivity
             @Override
             public void run() {
                 try {
-                    QubeActivityCommon.promptLicense(QubeActivity.this, Config.APP_NAME + " " + QubeApplication.getQubeVersionString(), FileUtils.LoadFile(QubeActivity.this, "LICENSE", false));
+                    QubeActivityCommon.promptLicense(QubeActivity.this, QubeActivity.this.getString(R.string.app_name) + " " + QubeApplication.getQubeVersionString(), FileUtils.LoadFile(QubeActivity.this, "LICENSE", false));
                 } catch (IOException e) {
 
                     e.printStackTrace();

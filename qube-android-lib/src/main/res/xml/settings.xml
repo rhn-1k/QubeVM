@@ -1,11 +1,5 @@
 <PreferenceScreen xmlns:android="http://schemas.android.com/apk/res/android">
 
-    <PreferenceCategory android:title="@string/pref_category_language">
-        <Preference
-            android:key="appLanguage"
-            android:title="@string/app_language" />
-    </PreferenceCategory>
-
     <PreferenceCategory android:title="@string/pref_category_graphics_engine">
         <ListPreference
             android:defaultValue="60"
@@ -61,7 +55,10 @@
         android:title="@string/LogToStorage" />
     </PreferenceCategory>
 
-    <PreferenceCategory android:title="@string/pref_category_screen">
+    <PreferenceCategory android:title="@string/pref_category_ui">
+        <Preference
+            android:key="appLanguage"
+            android:title="@string/app_language" />
         <ListPreference
             android:defaultValue="0"
             android:entries="@array/orientationLabels"
@@ -136,7 +133,7 @@
 
     <PreferenceCategory android:title="@string/pref_category_disk">
         <ListPreference
-            android:defaultValue="@string/Default"
+            android:defaultValue="@string/DiskCacheDefault"
             android:entries="@array/diskCacheLabels"
             android:entryValues="@array/diskCacheValues"
             android:key="diskCachePref"

@@ -325,7 +325,7 @@ public class Logger {
         logFileSuffix = filePath;
         Context context = QubeApplication.getInstance();
         if (QubeSettingsManager.getLogToStorage(context)) {
-            File dir = new File(Environment.getExternalStorageDirectory(), Config.APP_NAME + "/logs");
+            File dir = new File(Environment.getExternalStorageDirectory(), context.getString(R.string.app_name) + "/logs");
             if ((dir.isDirectory() || dir.mkdirs()) && dir.canWrite()) {
                 Config.logFilePath = new File(dir, new File(filePath).getName()).getPath();
                 return;

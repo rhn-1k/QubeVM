@@ -1,4 +1,4 @@
-#### QEMU 11.1.3 version-specific options
+#### QEMU 11.1.4 version-specific options
 #### Based on actual ./configure --help output
 
 WARNING_FLAGS = -Wno-redundant-decls -Wno-unused-variable \

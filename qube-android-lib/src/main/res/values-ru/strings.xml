@@ -328,7 +328,7 @@
     <string name="default_option">По умолчанию</string>
     <string name="summary_machine_type">Тип машины</string>
     <string name="summary_cpu">CPU</string>
-    <string name="summary_cpu_plural">CPU</string>
+    <string name="summary_cpu_plural">CPUs</string>
     <string name="summary_mb">МБ</string>
     <string name="summary_hda">HDA</string>
     <string name="summary_hdb">HDB</string>
@@ -349,13 +349,12 @@
     <string name="app_language">Язык приложения</string>
 
     <!-- Settings -->
-    <string name="pref_category_language">Язык</string>
-    <string name="pref_category_graphics_engine">Графический движок Qube</string>
+    <string name="pref_category_graphics_engine">Qube Graphics Engine</string>
     <string name="pref_fullscreen">Полный экран</string>
     <string name="pref_fullscreen_summary">Показывать в полноэкранном режиме</string>
     <string name="pref_category_updates">Обновления</string>
     <string name="pref_category_files">Файлы</string>
-    <string name="pref_category_screen">Экран</string>
+    <string name="pref_category_ui">Интерфейс</string>
     <string name="pref_category_qmp">QMP</string>
     <string name="pref_category_vnc">VNC</string>
     <string name="pref_category_virtual_keys">Виртуальные клавиши</string>

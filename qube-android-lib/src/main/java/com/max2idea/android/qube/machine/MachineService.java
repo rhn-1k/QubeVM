@@ -11,7 +11,6 @@ import android.app.PendingIntent;
 import android.app.Service;
 import android.content.Context;
 import android.content.Intent;
-import android.graphics.BitmapFactory;
 import android.net.wifi.WifiManager;
 import android.net.wifi.WifiManager.WifiLock;
 import android.os.Build;
@@ -165,9 +164,8 @@ public class MachineService extends Service {
         NotificationManager notifService = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
         notifService.createNotificationChannel(chan);
         builder = new NotificationCompat.Builder(service, Config.notificationChannelID);
-        mNotification = builder.setContentIntent(pi).setContentTitle(service.getPackageManager().getApplicationLabel(service.getApplicationInfo())).setContentText(text)
-                .setSmallIcon(R.drawable.qube)
-                .setLargeIcon(BitmapFactory.decodeResource(service.getResources(), R.drawable.qube)).build();
+        mNotification = builder.setContentIntent(pi).setContentTitle(service.getString(R.string.app_name)).setContentText(text)
+                .setSmallIcon(R.drawable.qube).build();
         mNotification.tickerText = text;
         mNotification.flags |= Notification.FLAG_ONGOING_EVENT;
         service.startForeground(notifID, mNotification);

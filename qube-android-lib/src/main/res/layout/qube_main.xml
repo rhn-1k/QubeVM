@@ -21,6 +21,7 @@
         android:paddingStart="8dp"
         android:paddingEnd="8dp"
         app:navigationIconTint="?attr/colorOnSurface"
+        app:title="@string/app_name"
         app:titleTextColor="?attr/colorOnSurface"
         style="@style/Widget.Material3.Toolbar" />
 </com.google.android.material.appbar.AppBarLayout>

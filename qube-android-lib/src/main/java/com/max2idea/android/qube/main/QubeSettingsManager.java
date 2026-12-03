@@ -202,7 +202,7 @@ public class QubeSettingsManager extends AppCompatActivity {
 
     public static String getDiskCache(Context context) {
         SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(context);
-        return prefs.getString("diskCachePref", context.getString(R.string.Default));
+        return prefs.getString("diskCachePref", context.getString(R.string.DiskCacheDefault));
     }
 
     @Override

@@ -14,7 +14,7 @@
 
 Emulates a full virtual machine on Android, allowing installation and execution of guest operating systems inside the app
 
-QubeVM currently supports **QEMU 11.1.3 and 7.2.22**, compiled natively for Android as a `.so` library without relying on third-party wrappers
+QubeVM currently supports **QEMU 11.1.4 and 7.2.22**, compiled natively for Android as a `.so` library without relying on third-party wrappers
 
 ## Requirements
 
@@ -55,7 +55,7 @@ Qube supports two display modes:
 
 ## Network Support
 
-QubeVM supports the network access through the `User (Slirp)` mode and you can emulate a bunch of network cards
+- **User (SLIRP)**, guest sits behind a virtual router. No root needed
 
 ## KVM Support
 
@@ -64,10 +64,11 @@ Not available by default, stock Android does not expose `/dev/kvm` to apps, so T
 Users running a **custom kernel** with KVM enabled can use KVM acceleration instead of TCG for matching host/guest architectures.
 
 ## Docs
-For a detailed information and guides, check the [Docs](https://qubevm.vercel.app/docs)
+For a detailed information, check the [Docs](https://qubevm.vercel.app/docs)
 
 ## License
-This project is licensed under the **GNU General Public License v3.0**. See [COPYING](COPYING) for more details
+This project is licensed under the **GNU General Public License v3.0**
+See [COPYING](COPYING) for more details
 
 ## Credits
 

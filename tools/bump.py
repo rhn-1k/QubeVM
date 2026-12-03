@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # Copyright (C) Rhn 2026
-# Bump the QubeVM Android app version
-# Example: python3 update.py major.minor.patch
+# Bump the QubeVM Android app version.
+# Example: python3 update.py 1.1.1
 
 import re
 import sys

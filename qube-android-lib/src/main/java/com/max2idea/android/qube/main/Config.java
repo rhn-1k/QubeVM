@@ -65,9 +65,6 @@ public class Config {
     public static final long FADE_IN_MS = 150;
     public static final long FADE_OUT_MS = 180;
 
-    // App config
-    public static final String APP_NAME = "QubeVM";
-
     public static final String defaultDNSServer = "1.1.1.1";
     // App Config
     public static final String githubLink = "https://github.com/rhn-1k/QubeVM";

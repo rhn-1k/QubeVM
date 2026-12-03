@@ -38,9 +38,6 @@ public final class AboutActivity extends AppCompatActivity {
                 .title(this, R.string.About)
                 .onNavigationClick(() -> getOnBackPressedDispatcher().onBackPressed()));
 
-        TextView appName = findViewById(R.id.about_name);
-        appName.setText(Config.APP_NAME);
-
         TextView version = findViewById(R.id.about_version);
         version.setText(getString(R.string.app_version_format, readVersionName()));
 
@@ -77,7 +74,6 @@ public final class AboutActivity extends AppCompatActivity {
 
     private void setupSomething() {
         android.view.View icon = findViewById(R.id.about_icon);
-        icon.setContentDescription(Config.APP_NAME);
         icon.setOnTouchListener((view, event) -> {
             switch (event.getActionMasked()) {
                 case MotionEvent.ACTION_DOWN:

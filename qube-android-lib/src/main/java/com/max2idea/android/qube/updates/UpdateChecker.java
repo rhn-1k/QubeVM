@@ -72,7 +72,8 @@ public class UpdateChecker {
 
     private static String getChangelogForVersion(String changelog, String versionName) {
         String[] lines = changelog.split("\\R");
-        String versionHeader = Config.APP_NAME + " v" + versionName;
+        String appName = QubeApplication.getInstance().getString(R.string.app_name);
+        String versionHeader = appName + " v" + versionName;
         int start = -1;
 
         for (int i = 0; i < lines.length; i++) {
@@ -88,7 +89,7 @@ public class UpdateChecker {
 
         int end = start + 1;
         while (end < lines.length
-                && !lines[end].trim().startsWith("* " + Config.APP_NAME + " v")) {
+                && !lines[end].trim().startsWith("* " + appName + " v")) {
             end++;
         }
 

@@ -39,9 +39,8 @@ public class ToolbarUtils {
             ab.setDisplayHomeAsUpEnabled(cfg.homeAsUp);
             ab.setDisplayShowCustomEnabled(cfg.showCustom);
             ab.setDisplayShowTitleEnabled(cfg.showTitle);
-            ab.setTitle(cfg.title != null
-                    ? cfg.title
-                    : activity.getApplicationInfo().loadLabel(activity.getPackageManager()));
+            if (cfg.title != null)
+                ab.setTitle(cfg.title);
 
             if (cfg.hideIfMenuToolbarSettingOff
                     && !QubeSettingsManager.getAlwaysShowMenuToolbar(activity)) {

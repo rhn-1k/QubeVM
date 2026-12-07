@@ -720,10 +720,6 @@ public class Machine {
             interfaceType = "esp";
             vga = "macfb";
             mouse = null;
-        } else if (QubeApplication.arch == Config.Arch.hppa) {
-            interfaceType = "lsi53c895a";
-            vga = "std";
-            mouse = null;
         } else {
             throw new IllegalStateException("Unsupported guest architecture: " + QubeApplication.arch);
         }

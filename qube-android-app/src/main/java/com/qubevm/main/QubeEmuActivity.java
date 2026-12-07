@@ -35,9 +35,6 @@ public class QubeEmuActivity extends QubeActivity {
             case m68k:
                 System.loadLibrary("qemu-system-m68k");
                 break;
-            case hppa:
-                System.loadLibrary("qemu-system-hppa");
-                break;
             default:
                 throw new IllegalStateException("Unsupported guest architecture: " + QubeApplication.arch);
         }

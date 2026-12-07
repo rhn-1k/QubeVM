@@ -449,7 +449,7 @@ qube:
 	make qemu
 	make install
 
-EXPORT_GUEST_ALL=export BUILD_GUEST=x86_64-softmmu,aarch64-softmmu,ppc64-softmmu,sparc-softmmu,m68k-softmmu,hppa-softmmu
+EXPORT_GUEST_ALL=export BUILD_GUEST=x86_64-softmmu,aarch64-softmmu,ppc64-softmmu,sparc-softmmu,m68k-softmmu
 
 #most common combinations
 all:
@@ -479,7 +479,7 @@ clean:
 	
 help:
 	@echo " Usage: export BUILD_GUEST=<emu-arch>-softmmu && export BUILD_HOST=<eabi> && make qube"
-	@echo "  emu-arch (emulator): x86_64, aarch64, ppc64, sparc, m68k, hppa"
+	@echo "  emu-arch (emulator): x86_64, aarch64, ppc64, sparc, m68k"
 	@echo "  eabi (device): arm64-v8a, x86_64"
 	@echo "  optional: export NDK_DEBUG=1 for debuggable binaries"
 	@echo " example: export BUILD_GUEST=x86_64-softmmu && export BUILD_HOST=arm64-v8a && make qube"

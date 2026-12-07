@@ -55,9 +55,6 @@ public class ArchDefinitions {
             case m68k:
                 networkCards.addAll(Arrays.asList(Installer.getAttrs(context, R.raw.m68k_nic_cards)));
                 break;
-            case hppa:
-                networkCards.addAll(Arrays.asList(Installer.getAttrs(context, R.raw.hppa_nic_cards)));
-                break;
         }
         return networkCards;
     }
@@ -135,7 +132,7 @@ public class ArchDefinitions {
         ArrayList<String> arrList = new ArrayList<>();
 
         // Some architectures use their own models, so no mouse values for them
-        if (QubeApplication.arch == Config.Arch.sparc || QubeApplication.arch == Config.Arch.m68k || QubeApplication.arch == Config.Arch.hppa)
+        if (QubeApplication.arch == Config.Arch.sparc || QubeApplication.arch == Config.Arch.m68k)
             return arrList;
 
         arrList.add("ps2");
@@ -234,10 +231,6 @@ public class ArchDefinitions {
                 arrList.add(context.getString(R.string.default_option));
                 arrList.addAll(Arrays.asList(Installer.getAttrs(context, R.raw.m68k_cpu)));
                 break;
-            case hppa:
-                arrList.add(context.getString(R.string.default_option));
-                arrList.addAll(Arrays.asList(Installer.getAttrs(context, R.raw.hppa_cpu)));
-                break;
         }
 
         if (QubeApplication.arch == Config.Arch.x86 || QubeApplication.arch == Config.Arch.x86_64 || QubeApplication.arch == Config.Arch.arm || QubeApplication.arch == Config.Arch.aarch64)
@@ -269,10 +262,6 @@ public class ArchDefinitions {
             case m68k:
                 arrList.add(context.getString(R.string.default_option));
                 arrList.addAll(Arrays.asList(Installer.getAttrs(context, R.raw.m68k_machine_types)));
-                break;
-            case hppa:
-                arrList.add(context.getString(R.string.default_option));
-                arrList.addAll(Arrays.asList(Installer.getAttrs(context, R.raw.hppa_machine_types)));
                 break;
         }
         return arrList;

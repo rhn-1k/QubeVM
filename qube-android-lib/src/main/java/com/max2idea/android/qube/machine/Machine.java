@@ -681,9 +681,9 @@ public class Machine {
     }
 
     // nographic means headless, so no display, no QGE and no VNC
-    // m68k and hppa ignores the vga option so we ignore it
+    // m68k ignores the vga option so we ignore it
     public static boolean isNoGraphic(String vga) {
-        return "nographic".equals(vga) && QubeApplication.arch != Config.Arch.m68k && QubeApplication.arch != Config.Arch.hppa;
+        return "nographic".equals(vga) && QubeApplication.arch != Config.Arch.m68k;
     }
 
     void setDefaults() {

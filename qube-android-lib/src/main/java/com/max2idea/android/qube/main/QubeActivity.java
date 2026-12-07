@@ -1230,8 +1230,6 @@ public class QubeActivity extends AppCompatActivity
                 return new String[] { "esp" };
             case sparc:
                 return new String[] { "esp" };
-            case hppa:
-                return new String[] { "lsi53c895a" };
             // fallback if unknown
             default:
                 return new String[] { "ide" };
@@ -2645,9 +2643,7 @@ public class QubeActivity extends AppCompatActivity
     // Show only options supported by the selected architecture
     private void setArchVisibility() {
         // Mouse type is not available for some architectures, hide it
-        if (QubeApplication.arch == Config.Arch.hppa
-                || QubeApplication.arch == Config.Arch.sparc
-                || QubeApplication.arch == Config.Arch.m68k) {
+        if (QubeApplication.arch == Config.Arch.sparc || QubeApplication.arch == Config.Arch.m68k) {
             setRowVisibility(R.id.mouse, View.GONE);
         } else {
             setRowVisibility(R.id.mouse, View.VISIBLE);
@@ -2687,16 +2683,16 @@ public class QubeActivity extends AppCompatActivity
             }
         }
 
-        // USB is not supported for m68k and hppa, hide it
-        if (QubeApplication.arch == Config.Arch.m68k || QubeApplication.arch == Config.Arch.hppa) {
+        // USB is not supported for m68k, hide it
+        if (QubeApplication.arch == Config.Arch.m68k) {
             setRowVisibility(R.id.usbimgl, View.GONE);
         } else {
             setRowVisibility(R.id.usbimgl, View.VISIBLE);
         }
 
-        // We hide the graphics section for m68k and hppa
+        // We hide the graphics section for m68k
         // because each machine has it's own card
-        if (QubeApplication.arch == Config.Arch.m68k || QubeApplication.arch == Config.Arch.hppa) {
+        if (QubeApplication.arch == Config.Arch.m68k) {
             setRowVisibility(R.id.graphicssectionl, View.GONE);
         } else {
             setRowVisibility(R.id.graphicssectionl, View.VISIBLE);
@@ -2704,8 +2700,7 @@ public class QubeActivity extends AppCompatActivity
 
         // Venus is not available for some architectures, hide it
         // if the Venus support was not compiled into this build, hide the whole option
-        if (!BuildConfig.USE_VENUS || QubeApplication.arch == Config.Arch.hppa
-                || QubeApplication.arch == Config.Arch.ppc || QubeApplication.arch == Config.Arch.ppc64
+        if (!BuildConfig.USE_VENUS || QubeApplication.arch == Config.Arch.ppc || QubeApplication.arch == Config.Arch.ppc64
                 || QubeApplication.arch == Config.Arch.m68k) {
             setRowVisibility(R.id.venusaccell, View.GONE);
             setRowVisibility(R.id.venushostmeml, View.GONE);

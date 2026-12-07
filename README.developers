@@ -169,7 +169,7 @@ https://github.com/rhn-1k/QubeVM
         # For example:
             export USE_QEMU_VERSION=11.1.3
             export BUILD_HOST=<EABI>
-            export BUILD_GUEST=x86_64-softmmu,aarch64-softmmu,ppc64-softmmu,sparc-softmmu,m68k-softmmu,hppa-softmmu
+            export BUILD_GUEST=x86_64-softmmu,aarch64-softmmu,ppc64-softmmu,sparc-softmmu,m68k-softmmu
             export NDK_TOOLCHAIN_VERSION=clang
             export NDK_DEBUG=<ENABLE_DEBUG>
 
@@ -193,13 +193,13 @@ https://github.com/rhn-1k/QubeVM
         1) To build QubeVM Emulator for ARM64 hosts:
             export USE_QEMU_VERSION=11.1.3
             export BUILD_HOST=arm64-v8a
-            export BUILD_GUEST=x86_64-softmmu,aarch64-softmmu,ppc64-softmmu,sparc-softmmu,m68k-softmmu,hppa-softmmu
+            export BUILD_GUEST=x86_64-softmmu,aarch64-softmmu,ppc64-softmmu,sparc-softmmu,m68k-softmmu
             make qube
 
         2) To build QubeVM Emulator for x86_64 hosts:
             export USE_QEMU_VERSION=11.1.3
             export BUILD_HOST=x86_64
-            export BUILD_GUEST=x86_64-softmmu,aarch64-softmmu,ppc64-softmmu,sparc-softmmu,m68k-softmmu,hppa-softmmu
+            export BUILD_GUEST=x86_64-softmmu,aarch64-softmmu,ppc64-softmmu,sparc-softmmu,m68k-softmmu
             make qube
 
         3) To build QubeVM Emulator with a single guest:

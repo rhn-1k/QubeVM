@@ -119,9 +119,6 @@ public class QubeApplication extends Application {
                 Config.enableMTTCG = false;
                 Config.enableQGESound = false;
                 break;
-            case hppa:
-                Config.enableMTTCG = false;
-                break;
         }
     }
 
@@ -163,8 +160,6 @@ public class QubeApplication extends Application {
                 return "other/sparc_machines/";
             case m68k:
                 return "other/m68k_machines/";
-            case hppa:
-                return "other/hppa_machines/";
             default:
                 return "";
         }

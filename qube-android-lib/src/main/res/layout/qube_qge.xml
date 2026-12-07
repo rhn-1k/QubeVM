@@ -8,16 +8,18 @@
     android:background="#000000"
     android:keepScreenOn="true"
     android:orientation="vertical"
-    android:fitsSystemWindows="true">
+>
 
     <com.google.android.material.appbar.AppBarLayout
+        android:id="@+id/top_app_bar"
         android:layout_width="match_parent"
         android:layout_height="wrap_content">
 
         <com.google.android.material.appbar.MaterialToolbar
             android:id="@+id/toolbar"
             android:layout_width="match_parent"
-            android:layout_height="?attr/actionBarSize"
+            android:layout_height="wrap_content"
+            android:minHeight="?attr/actionBarSize"
             app:navigationIconTint="?attr/colorOnSurface"
             app:title="@string/app_name"
             app:titleTextColor="?attr/colorOnSurface"

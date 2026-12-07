@@ -5,21 +5,23 @@
     android:id="@+id/cpusectionl"
     android:layout_width="fill_parent"
     android:layout_height="wrap_content"
-    android:background="@drawable/border"
-    android:layout_marginBottom="6dp"
+    android:layout_marginBottom="4dp"
     android:gravity="center|center_vertical"
     android:orientation="vertical"
-    android:padding="15dp"
     tools:showIn="@layout/qube_main">
 
     <LinearLayout
         android:id="@+id/cpusectionheaderl"
         android:layout_width="match_parent"
-        android:layout_height="match_parent">
+        android:layout_height="match_parent"
+        android:gravity="center_vertical"
+        android:padding="15dp">
 
         <ImageView
-            android:layout_width="48dp"
-            android:layout_height="48dp"
+            android:layout_width="40dp"
+            android:layout_height="40dp"
+            android:layout_gravity="center_vertical"
+            android:padding="8dp"
             android:src="@drawable/developer_board_24px" />
 
         <TextView
@@ -35,14 +37,24 @@
 
         <TextView
             android:id="@+id/cpusectionsummaryStr"
-            android:layout_width="match_parent"
+            android:layout_width="0dp"
+            android:layout_weight="1"
+            android:layout_gravity="center_vertical"
             android:layout_height="wrap_content"
             android:gravity="right"
-            android:maxLines="3"
+            android:maxLines="5"
             android:minLines="2"
             android:padding="10dp"
             android:text=""
             android:textSize="12sp" />
+        <ImageView
+            android:layout_width="32dp"
+            android:layout_height="32dp"
+            android:layout_gravity="center_vertical"
+            android:layout_marginStart="6dp"
+            android:padding="4dp"
+            android:src="@drawable/keyboard_arrow_down_24px"
+            android:tag="m3_chevron" />
     </LinearLayout>
 
     <LinearLayout
@@ -51,7 +63,10 @@
         android:layout_height="wrap_content"
         android:layout_gravity="center_vertical"
         android:orientation="vertical"
-        android:padding="10dp">
+        android:paddingStart="25dp"
+        android:paddingTop="10dp"
+        android:paddingEnd="25dp"
+        android:paddingBottom="25dp">
 
         <LinearLayout
             android:id="@+id/architecturel"
@@ -310,11 +325,7 @@
                     android:layout_weight="1"
                     android:text="@string/enableMTTCG"
                     android:textSize="15sp"
-                    android:maxLines="1"
-                    android:autoSizeTextType="uniform"
-                    android:autoSizeMinTextSize="11sp"
-                    android:autoSizeMaxTextSize="15sp"
-                    android:autoSizeStepGranularity="1sp" />
+                    android:maxLines="2" />
 
                 <com.google.android.material.materialswitch.MaterialSwitch
                     android:id="@+id/enablemttcgval"
@@ -338,11 +349,7 @@
                     android:layout_weight="1"
                     android:text="@string/EnableKVM"
                     android:textSize="15sp"
-                    android:maxLines="1"
-                    android:autoSizeTextType="uniform"
-                    android:autoSizeMinTextSize="11sp"
-                    android:autoSizeMaxTextSize="15sp"
-                    android:autoSizeStepGranularity="1sp" />
+                    android:maxLines="2" />
 
                 <com.google.android.material.materialswitch.MaterialSwitch
                     android:id="@+id/enablekvmval"
@@ -373,11 +380,7 @@
                     android:layout_weight="1"
                     android:text="@string/disable_hpet_label"
                     android:textSize="15sp"
-                    android:maxLines="1"
-                    android:autoSizeTextType="uniform"
-                    android:autoSizeMinTextSize="11sp"
-                    android:autoSizeMaxTextSize="15sp"
-                    android:autoSizeStepGranularity="1sp" />
+                    android:maxLines="2" />
 
                 <com.google.android.material.materialswitch.MaterialSwitch
                     android:id="@+id/hpetval"
@@ -401,11 +404,7 @@
                     android:layout_weight="1"
                     android:text="@string/disable_tsc_label"
                     android:textSize="15sp"
-                    android:maxLines="1"
-                    android:autoSizeTextType="uniform"
-                    android:autoSizeMinTextSize="11sp"
-                    android:autoSizeMaxTextSize="15sp"
-                    android:autoSizeStepGranularity="1sp" />
+                    android:maxLines="2" />
 
                 <com.google.android.material.materialswitch.MaterialSwitch
                     android:id="@+id/tscval"
@@ -436,11 +435,7 @@
                     android:layout_weight="1"
                     android:text="@string/disable_acpi_label"
                     android:textSize="15sp"
-                    android:maxLines="1"
-                    android:autoSizeTextType="uniform"
-                    android:autoSizeMinTextSize="11sp"
-                    android:autoSizeMaxTextSize="15sp"
-                    android:autoSizeStepGranularity="1sp" />
+                    android:maxLines="2" />
 
                 <com.google.android.material.materialswitch.MaterialSwitch
                     android:id="@+id/acpival"

@@ -737,6 +737,11 @@ public class QubeQGEActivity extends AppCompatActivity
     }
 
     private void setupScreen() {
+        // Let the VM surface extend edge-to-edge into the display cutout instead of letterboxing
+        WindowManager.LayoutParams wlp = getWindow().getAttributes();
+        wlp.layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS;
+        getWindow().setAttributes(wlp);
+
         WindowInsetsControllerCompat controller = WindowCompat.getInsetsController(getWindow(), getWindow().getDecorView());
         controller.setSystemBarsBehavior(WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
         // if Fullscreen enabled, hide navbar and status bar, if not, hide status bar only
@@ -793,11 +798,17 @@ public class QubeQGEActivity extends AppCompatActivity
     }
 
     private void hookInsetsListener(View root) {
+        final View toolbar = findViewById(R.id.toolbar);
         ViewCompat.setOnApplyWindowInsetsListener(root, (v, insets) -> {
             Insets navBars = insets.getInsets(WindowInsetsCompat.Type.navigationBars());
+            Insets cutout = insets.getInsets(WindowInsetsCompat.Type.displayCutout());
             Insets imeInsets = insets.getInsets(WindowInsetsCompat.Type.ime());
 
-            v.setPadding(navBars.left, navBars.top, navBars.right, navBars.bottom);
+            // Pad MaterialToolbar (not AppBarLayout) so hiding the ActionBar collapses the cutout strip to 0px
+            if (toolbar != null) {
+                toolbar.setPadding(cutout.left, cutout.top, cutout.right, 0);
+            }
+            v.setPadding(navBars.left, 0, navBars.right, navBars.bottom);
             imeBottomInset = Math.max(0, imeInsets.bottom - navBars.bottom);
             applyKeyboardInset(imeBottomInset);
             updateToolbarForKeyboard(insets.isVisible(WindowInsetsCompat.Type.ime()));

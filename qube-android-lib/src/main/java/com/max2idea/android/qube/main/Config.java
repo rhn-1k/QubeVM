@@ -59,7 +59,7 @@ public class Config {
 
     // Animation timings (ms)
     // Section collapse speed duration
-    public static final long SECTION_TOGGLE_MS = 250;
+    public static final long SECTION_TOGGLE_MS = 350;
 
     // Fade duration for enable/disable state of spinners/switches
     public static final long FADE_IN_MS = 150;

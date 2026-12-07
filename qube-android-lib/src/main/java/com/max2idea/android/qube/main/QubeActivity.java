@@ -25,11 +25,18 @@ import android.view.MenuItem;
 import android.view.View;
 import android.view.Display;
 import android.view.View.OnClickListener;
-import android.transition.ChangeBounds;
-import android.transition.TransitionManager;
-import android.transition.TransitionSet;
 import android.view.ViewGroup;
-import android.view.animation.DecelerateInterpolator;
+import android.animation.ArgbEvaluator;
+import android.animation.ValueAnimator;
+import android.content.res.ColorStateList;
+import android.graphics.Color;
+import android.graphics.Rect;
+import android.graphics.drawable.RippleDrawable;
+import android.view.animation.OvershootInterpolator;
+import android.view.animation.PathInterpolator;
+import com.google.android.material.color.MaterialColors;
+import com.google.android.material.shape.MaterialShapeDrawable;
+import com.google.android.material.shape.ShapeAppearanceModel;
 import android.view.inputmethod.InputMethodManager;
 import android.widget.AdapterView;
 import android.widget.AdapterView.OnItemSelectedListener;
@@ -133,7 +140,11 @@ public class QubeActivity extends AppCompatActivity
     private EditText mAppend;
     private EditText mExtraParams;
     private TextView mStatusText;
+    private View mStatusChip;
     private Spinner mMachine;
+    private View mMachinePill;
+    private TextView mMachinePillName;
+    private ImageView mMachinePillChevron;
     private Spinner mArchitecture;
     private Spinner mCPU;
     private Spinner mMachineType;
@@ -277,9 +288,12 @@ public class QubeActivity extends AppCompatActivity
                     unlockRemovableDevices(false);
                     enableNonRemovableDeviceOptions(false);
                     mMachine.setEnabled(false);
+                    updateStatusLayout(true);
+                    updateMachinePill();
                     } else if (status_changed == MachineStatus.Ready || status_changed == MachineStatus.Stopped) {
                         mStatus.setImageResource(R.drawable.power_settings_new_24px);
                         mStatusText.setText(R.string.Stopped);
+                        updateStatusLayout(false);
                         if (getMachine() != null) {
                             unlockRemovableDevices(true);
                             enableRemovableDiskValues(true);
@@ -2067,17 +2081,344 @@ public class QubeActivity extends AppCompatActivity
         QubeActivityCommon.promptResetVM(this, viewListener);
     }
 
-    // Smooth collapse transition animation
-    public void toggleSectionVisibility(View view) {
-        final boolean expanding = view.getVisibility() != View.VISIBLE;
+    private static final PathInterpolator EMPHASIZED_DECEL = new PathInterpolator(0.05f, 0.7f, 0.1f, 1f);
 
-        TransitionSet transition = new TransitionSet()
-                .addTransition(new ChangeBounds())
-                .setDuration(Config.SECTION_TOGGLE_MS)
-                .setInterpolator(new DecelerateInterpolator());
-        TransitionManager.beginDelayedTransition(mFormContent, transition);
+    private static class SectionState {
+        final View header;
+        final boolean isFirst;
+        final boolean isLast;
+        boolean expanded;
+        ValueAnimator anim;
 
-        view.setVisibility(expanding ? View.VISIBLE : View.GONE);
+        SectionState(View header, boolean isFirst, boolean isLast) {
+            this.header = header;
+            this.isFirst = isFirst;
+            this.isLast = isLast;
+        }
+    }
+
+    // Seamless Material 3 Segmented vertical fold animation (single unified animator)
+    public void toggleSectionVisibility(final View view) {
+        final SectionState state = (SectionState) view.getTag();
+        if (state == null) return;
+        final ViewGroup card = (ViewGroup) view.getParent();
+
+        if (state.anim != null) {
+            state.anim.cancel();
+        }
+
+        // Flip explicit target state so rapid clicks always reverse cleanly
+        final boolean expanding = !state.expanded;
+        state.expanded = expanding;
+
+        // Measure full target height cleanly with WRAP_CONTENT
+        final ViewGroup.LayoutParams lp = view.getLayoutParams();
+        int currentHeight = view.getVisibility() == View.VISIBLE ? view.getHeight() : 0;
+        lp.height = ViewGroup.LayoutParams.WRAP_CONTENT;
+        view.setLayoutParams(lp);
+
+        final int clipWidth = card.getWidth() > 0 ? card.getWidth() : mFormContent.getWidth();
+        int widthSpec = View.MeasureSpec.makeMeasureSpec(clipWidth, View.MeasureSpec.EXACTLY);
+        int heightSpec = View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED);
+        view.measure(widthSpec, heightSpec);
+        final int fullHeight = Math.max(1, view.getMeasuredHeight());
+
+        float startProgress = view.getVisibility() == View.VISIBLE
+                ? Math.min(1f, Math.max(0f, (float) currentHeight / fullHeight))
+                : 0f;
+        float endProgress = expanding ? 1f : 0f;
+
+        lp.height = currentHeight;
+        view.setLayoutParams(lp);
+        if (expanding) {
+            view.setAlpha(1f);
+            view.setTranslationY(0f);
+            view.setVisibility(View.VISIBLE);
+        }
+
+        if (view instanceof ViewGroup) {
+            ((ViewGroup) view).setClipChildren(true);
+            ((ViewGroup) view).setClipToPadding(true);
+        }
+
+        updateHeader(state.header, state.isFirst, state.isLast, expanding);
+
+        final ViewGroup outer = getSectionOuterContainer(card);
+        final ViewGroup.MarginLayoutParams outerMlp = (ViewGroup.MarginLayoutParams) outer.getLayoutParams();
+        final int collapsedMargin = dp(4);
+        final int expandedMargin = state.isLast ? dp(4) : dp(10);
+
+        final MaterialShapeDrawable cardBg = (card.getBackground() instanceof MaterialShapeDrawable)
+                ? (MaterialShapeDrawable) card.getBackground()
+                : null;
+        final int fromSurface = MaterialColors.getColor(card, com.google.android.material.R.attr.colorSurfaceContainer);
+        final int toSurface = MaterialColors.getColor(card, com.google.android.material.R.attr.colorSurfaceContainerHigh);
+        final ArgbEvaluator argb = new ArgbEvaluator();
+        final int rCollapsed = dp(6);
+        final int rExpanded = dp(24);
+        final int stackOffset = dp(24);
+
+        long dur = Math.max(80L, Math.round(Config.SECTION_TOGGLE_MS * Math.abs(endProgress - startProgress)));
+        ValueAnimator progressAnim = ValueAnimator.ofFloat(startProgress, endProgress);
+        progressAnim.setDuration(dur);
+        progressAnim.setInterpolator(EMPHASIZED_DECEL);
+        // Clip strictly below paddingTop so rows/pills never bleed into the header while closing
+        final int clipTop = view.getPaddingTop();
+        final Rect clipRect = new Rect(0, clipTop, clipWidth, Math.max(clipTop, currentHeight));
+        view.setClipBounds(clipRect);
+
+        progressAnim.addUpdateListener(anim -> {
+            float p = (float) anim.getAnimatedValue();
+            int h = Math.round(fullHeight * p);
+
+            lp.height = h;
+            outerMlp.topMargin = 0;
+            outerMlp.bottomMargin = Math.round(collapsedMargin + (expandedMargin - collapsedMargin) * p);
+            view.requestLayout();
+
+            int w = view.getWidth() > 0 ? view.getWidth() : clipWidth;
+            clipRect.set(0, clipTop, w, Math.max(clipTop, h));
+            view.setClipBounds(clipRect);
+
+            if (cardBg != null) {
+                cardBg.setFillColor(ColorStateList.valueOf((int) argb.evaluate(p, fromSurface, toSurface)));
+                float innerR = rCollapsed + (rExpanded - rCollapsed) * p;
+                float top = state.isFirst ? rExpanded : innerR;
+                float bot = state.isLast ? rExpanded : innerR;
+                cardBg.setShapeAppearanceModel(cardBg.getShapeAppearanceModel().toBuilder()
+                        .setTopLeftCornerSize(top).setTopRightCornerSize(top)
+                        .setBottomLeftCornerSize(bot).setBottomRightCornerSize(bot)
+                        .build());
+            }
+
+            if (view instanceof ViewGroup) {
+                float remain = 1f - p;
+                ViewGroup vg = (ViewGroup) view;
+                int visibleIdx = 0;
+                for (int i = 0; i < vg.getChildCount(); i++) {
+                    View child = vg.getChildAt(i);
+                    if (child.getVisibility() == View.VISIBLE) {
+                        // Keep first visible row anchored (visibleIdx == 0) while lower rows tuck behind it
+                        child.setTranslationY(-stackOffset * visibleIdx * remain);
+                        visibleIdx++;
+                    }
+                }
+            }
+        });
+        progressAnim.addListener(new android.animation.AnimatorListenerAdapter() {
+            private boolean cancelled = false;
+
+            @Override
+            public void onAnimationCancel(android.animation.Animator animation) {
+                cancelled = true;
+            }
+
+            @Override
+            public void onAnimationEnd(android.animation.Animator animation) {
+                if (cancelled) return;
+                view.setClipBounds(null);
+                lp.height = ViewGroup.LayoutParams.WRAP_CONTENT;
+                view.setLayoutParams(lp);
+                if (view instanceof ViewGroup) {
+                    ViewGroup vg = (ViewGroup) view;
+                    for (int i = 0; i < vg.getChildCount(); i++) {
+                        vg.getChildAt(i).setTranslationY(0f);
+                    }
+                }
+                if (!expanding) {
+                    view.setVisibility(View.GONE);
+                }
+                state.anim = null;
+            }
+        });
+        state.anim = progressAnim;
+        progressAnim.start();
+    }
+
+    private ViewGroup getSectionOuterContainer(ViewGroup card) {
+        if (card.getParent() instanceof ViewGroup && ((ViewGroup) card.getParent()).getId() != R.id.form_content) {
+            return (ViewGroup) card.getParent();
+        }
+        return card;
+    }
+    private void initSection(View header, View details, boolean isFirst, boolean isLast) {
+        ViewGroup card = (ViewGroup) details.getParent();
+        card.setClipChildren(true);
+        card.setClipToPadding(true);
+        card.setClipToOutline(true);
+
+        int surface = MaterialColors.getColor(card, com.google.android.material.R.attr.colorSurfaceContainer);
+        MaterialShapeDrawable cardBg = new MaterialShapeDrawable(buildSegmentedShape(isFirst, isLast, false));
+        cardBg.setFillColor(ColorStateList.valueOf(surface));
+        card.setBackground(cardBg);
+
+        setCardExpandedMargins(card, isLast, false);
+
+        int rippleColor = MaterialColors.getColor(header, com.google.android.material.R.attr.colorOnSurface);
+        MaterialShapeDrawable rippleMask = new MaterialShapeDrawable(buildSegmentedShape(isFirst, isLast, false));
+        rippleMask.setFillColor(ColorStateList.valueOf(Color.WHITE));
+        header.setBackground(new RippleDrawable(
+                ColorStateList.valueOf(Color.argb(32, Color.red(rippleColor), Color.green(rippleColor), Color.blue(rippleColor))),
+                null,
+                rippleMask
+        ));
+
+        if (header instanceof ViewGroup && ((ViewGroup) header).getChildCount() > 0) {
+            View firstChild = ((ViewGroup) header).getChildAt(0);
+            if (firstChild instanceof ImageView) {
+                ImageView icon = (ImageView) firstChild;
+                MaterialShapeDrawable iconBg = new MaterialShapeDrawable(
+                        ShapeAppearanceModel.builder().setAllCornerSizes(dp(12)).build());
+                iconBg.setFillColor(ColorStateList.valueOf(
+                        MaterialColors.getColor(icon, com.google.android.material.R.attr.colorSecondaryContainer)));
+                icon.setBackground(iconBg);
+                icon.setImageTintList(ColorStateList.valueOf(
+                        MaterialColors.getColor(icon, com.google.android.material.R.attr.colorOnSecondaryContainer)));
+            }
+
+            View chevron = header.findViewWithTag("m3_chevron");
+            if (chevron instanceof ImageView) {
+                ImageView chevImg = (ImageView) chevron;
+                chevImg.setRotation(0f);
+                chevImg.setImageTintList(ColorStateList.valueOf(
+                        MaterialColors.getColor(chevImg, com.google.android.material.R.attr.colorOnSurfaceVariant)));
+                MaterialShapeDrawable chevBg = new MaterialShapeDrawable(
+                        ShapeAppearanceModel.builder().setAllCornerSizes(dp(16)).build());
+                chevBg.setFillColor(ColorStateList.valueOf(Color.TRANSPARENT));
+                chevImg.setBackground(chevBg);
+            }
+        }
+
+        details.setTag(new SectionState(header, isFirst, isLast));
+    }
+    private void updateHeader(View header, boolean isFirst, boolean isLast, boolean expanding) {
+        if (header instanceof ViewGroup) {
+            if (header.getBackground() instanceof RippleDrawable) {
+                RippleDrawable rd = (RippleDrawable) header.getBackground();
+                android.graphics.drawable.Drawable mask = rd.findDrawableByLayerId(android.R.id.mask);
+                if (mask instanceof MaterialShapeDrawable) {
+                    float rTop = (expanding || isFirst) ? dp(24) : dp(6);
+                    float rBot = expanding ? 0f : (isLast ? dp(24) : dp(6));
+                    ((MaterialShapeDrawable) mask).setShapeAppearanceModel(
+                            ShapeAppearanceModel.builder()
+                                    .setTopLeftCornerSize(rTop).setTopRightCornerSize(rTop)
+                                    .setBottomLeftCornerSize(rBot).setBottomRightCornerSize(rBot)
+                                    .build()
+                    );
+                }
+            }
+
+            View chevron = header.findViewWithTag("m3_chevron");
+            if (chevron instanceof ImageView) {
+                ImageView chevImg = (ImageView) chevron;
+                chevImg.animate().cancel();
+                chevImg.animate().rotation(expanding ? 180f : 0f)
+                        .setDuration(Config.SECTION_TOGGLE_MS).setInterpolator(new OvershootInterpolator(1.2f)).start();
+                if (chevImg.getBackground() instanceof MaterialShapeDrawable) {
+                    MaterialShapeDrawable chevBg = (MaterialShapeDrawable) chevImg.getBackground();
+                    int priColor = MaterialColors.getColor(chevImg, androidx.appcompat.R.attr.colorPrimary);
+                    int onSurfaceVar = MaterialColors.getColor(chevImg, com.google.android.material.R.attr.colorOnSurfaceVariant);
+                    int pillActive = Color.argb(34, Color.red(priColor), Color.green(priColor), Color.blue(priColor));
+                    chevBg.setFillColor(ColorStateList.valueOf(expanding ? pillActive : Color.TRANSPARENT));
+                    chevImg.setImageTintList(ColorStateList.valueOf(expanding ? priColor : onSurfaceVar));
+                }
+            }
+        }
+    }
+    private void initMachinePill() {
+        mMachinePill = findViewById(R.id.m3_machine_pill);
+        mMachinePillName = findViewById(R.id.m3_machine_name);
+        mMachinePillChevron = findViewById(R.id.m3_machine_chevron);
+        if (mMachinePill == null) return;
+
+        int pillBgColor = MaterialColors.getColor(mMachinePill, com.google.android.material.R.attr.colorSurfaceContainerHigh);
+        int rippleColor = MaterialColors.getColor(mMachinePill, com.google.android.material.R.attr.colorOnSurface);
+        MaterialShapeDrawable pillBg = new MaterialShapeDrawable(
+                ShapeAppearanceModel.builder().setAllCornerSizes(dp(999)).build());
+        pillBg.setFillColor(ColorStateList.valueOf(pillBgColor));
+        mMachinePill.setBackground(new RippleDrawable(
+                ColorStateList.valueOf(Color.argb(32, Color.red(rippleColor), Color.green(rippleColor), Color.blue(rippleColor))),
+                pillBg,
+                null
+        ));
+
+        if (mMachinePillChevron != null) {
+            mMachinePillChevron.setImageTintList(ColorStateList.valueOf(
+                    MaterialColors.getColor(mMachinePillChevron, com.google.android.material.R.attr.colorOnSurfaceVariant)));
+            MaterialShapeDrawable chevBg = new MaterialShapeDrawable(
+                    ShapeAppearanceModel.builder().setAllCornerSizes(dp(14)).build());
+            chevBg.setFillColor(ColorStateList.valueOf(Color.TRANSPARENT));
+            mMachinePillChevron.setBackground(chevBg);
+        }
+
+        mMachinePill.setOnClickListener(v -> {
+            if (mMachine == null || !mMachine.isEnabled()) return;
+            mMachine.performClick();
+        });
+        updateMachinePill();
+    }
+
+    private void updateMachinePill() {
+        if (mMachinePill == null || mMachine == null) return;
+        // Fade the spinner, the pill is dimmed while the machine loads from the database
+        fadeViewEnabledState(mMachinePill, mMachine.isEnabled(), true, false, Config.FADE_IN_MS, Config.FADE_OUT_MS);
+        Object item = mMachine.getSelectedItem();
+        if (mMachinePillName != null) {
+            mMachinePillName.setText(item != null ? item.toString() : "");
+        }
+    }
+
+    private void updateStatusLayout(boolean running) {
+        if (mStatusChip == null) return;
+        MaterialShapeDrawable chipBg = new MaterialShapeDrawable(
+                ShapeAppearanceModel.builder().setAllCornerSizes(dp(999)).build());
+        int fgColor;
+        if (running) {
+            chipBg.setFillColor(ColorStateList.valueOf(
+                    MaterialColors.getColor(mStatusChip, com.google.android.material.R.attr.colorPrimaryContainer)));
+            chipBg.setStrokeWidth(0f);
+            fgColor = MaterialColors.getColor(mStatusChip, com.google.android.material.R.attr.colorOnPrimaryContainer);
+        } else {
+            chipBg.setFillColor(ColorStateList.valueOf(Color.TRANSPARENT));
+            chipBg.setStroke(dp(1), MaterialColors.getColor(mStatusChip, com.google.android.material.R.attr.colorOutlineVariant));
+            fgColor = MaterialColors.getColor(mStatusChip, com.google.android.material.R.attr.colorOnSurfaceVariant);
+        }
+        mStatusChip.setBackground(chipBg);
+        if (mStatus != null) {
+            mStatus.setImageTintList(ColorStateList.valueOf(fgColor));
+        }
+        if (mStatusText != null) {
+            mStatusText.setTextColor(fgColor);
+        }
+    }
+
+    private void setCardExpandedMargins(ViewGroup card, boolean isLast, boolean expanded) {
+        ViewGroup target = getSectionOuterContainer(card);
+        if (target != card) {
+            ViewGroup.MarginLayoutParams innerLp = (ViewGroup.MarginLayoutParams) card.getLayoutParams();
+            if (innerLp.topMargin != 0 || innerLp.bottomMargin != 0) {
+                innerLp.topMargin = 0;
+                innerLp.bottomMargin = 0;
+                card.setLayoutParams(innerLp);
+            }
+        }
+        ViewGroup.MarginLayoutParams lp = (ViewGroup.MarginLayoutParams) target.getLayoutParams();
+        lp.topMargin = 0;
+        lp.bottomMargin = expanded && !isLast ? dp(10) : dp(4);
+        target.setLayoutParams(lp);
+    }
+
+    private ShapeAppearanceModel buildSegmentedShape(boolean isFirst, boolean isLast, boolean expanded) {
+        float top = (expanded || isFirst) ? dp(24) : dp(6);
+        float bot = (expanded || isLast) ? dp(24) : dp(6);
+        return ShapeAppearanceModel.builder()
+                .setTopLeftCornerSize(top).setTopRightCornerSize(top)
+                .setBottomLeftCornerSize(bot).setBottomRightCornerSize(bot)
+                .build();
+    }
+
+    private int dp(int value) {
+        return Math.round(value * getResources().getDisplayMetrics().density);
     }
     public void setupWidgets() {
         setupSections();
@@ -2086,6 +2427,8 @@ public class QubeActivity extends AppCompatActivity
         mStatus = findViewById(R.id.statusVal);
         mStatus.setImageResource(R.drawable.power_settings_new_24px);
         mStatusText = findViewById(R.id.statusStr);
+        mStatusChip = findViewById(R.id.m3_status_chip);
+        updateStatusLayout(MachineController.getInstance().isRunning());
 
         mStart = findViewById(R.id.startvm);
         mStop = findViewById(R.id.stopvm);
@@ -2095,6 +2438,7 @@ public class QubeActivity extends AppCompatActivity
         mMachine = findViewById(R.id.machineval);
         if (MachineController.getInstance().isRunning())
             mMachine.setEnabled(false);
+        initMachinePill();
 
         //UI
         mKeyboard = findViewById(R.id.keyboardval);
@@ -2393,6 +2737,7 @@ public class QubeActivity extends AppCompatActivity
             mCPUSectionDetails.setVisibility(View.GONE);
             mCPUSectionSummary = findViewById(R.id.cpusectionsummaryStr);
             LinearLayout mCPUSectionHeader = findViewById(R.id.cpusectionheaderl);
+            initSection(mCPUSectionHeader, mCPUSectionDetails, false, false);
             mCPUSectionHeader.setOnClickListener(new OnClickListener() {
                 public void onClick(View view) {
                     disableListeners();
@@ -2406,6 +2751,7 @@ public class QubeActivity extends AppCompatActivity
             mStorageSectionDetails.setVisibility(View.GONE);
             mStorageSectionSummary = findViewById(R.id.storagesectionsummaryStr);
             LinearLayout mStorageSectionHeader = findViewById(R.id.storageheaderl);
+            initSection(mStorageSectionHeader, mStorageSectionDetails, false, false);
             mStorageSectionHeader.setOnClickListener(new OnClickListener() {
                 public void onClick(View view) {
                     disableListeners();
@@ -2419,6 +2765,7 @@ public class QubeActivity extends AppCompatActivity
             mUserInterfaceSectionDetails.setVisibility(View.GONE);
             mUISectionSummary = findViewById(R.id.uisectionsummaryStr);
             LinearLayout mUserInterfaceSectionHeader = findViewById(R.id.userinterfaceheaderl);
+            initSection(mUserInterfaceSectionHeader, mUserInterfaceSectionDetails, true, false);
             mUserInterfaceSectionHeader.setOnClickListener(new OnClickListener() {
                 public void onClick(View view) {
                     disableListeners();
@@ -2433,6 +2780,7 @@ public class QubeActivity extends AppCompatActivity
             mRemovableStorageSectionDetails.setVisibility(View.GONE);
             mRemovableStorageSectionSummary = findViewById(R.id.removablesectionsummaryStr);
             LinearLayout mRemovableStorageSectionHeader = findViewById(R.id.removablestorageheaderl);
+            initSection(mRemovableStorageSectionHeader, mRemovableStorageSectionDetails, false, false);
             mRemovableStorageSectionHeader.setOnClickListener(new OnClickListener() {
                 public void onClick(View view) {
                     disableListeners();
@@ -2446,6 +2794,7 @@ public class QubeActivity extends AppCompatActivity
             mBiosSectionDetails.setVisibility(View.GONE);
             mBiosSectionSummary = findViewById(R.id.biossectionsummaryStr);
             View mBiosSectionHeader = findViewById(R.id.biosheaderl);
+            initSection(mBiosSectionHeader, mBiosSectionDetails, false, false);
             mBiosSectionHeader.setOnClickListener(new OnClickListener() {
                 public void onClick(View view) {
                     disableListeners();
@@ -2459,6 +2808,7 @@ public class QubeActivity extends AppCompatActivity
             mGraphicsSectionDetails.setVisibility(View.GONE);
             mGraphicsSectionSummary = findViewById(R.id.graphicssectionsummaryStr);
             LinearLayout mGraphicsSectionHeader = findViewById(R.id.graphicsheaderl);
+            initSection(mGraphicsSectionHeader, mGraphicsSectionDetails, false, false);
             mGraphicsSectionHeader.setOnClickListener(new OnClickListener() {
                 public void onClick(View view) {
                     disableListeners();
@@ -2471,6 +2821,7 @@ public class QubeActivity extends AppCompatActivity
             mAudioSectionDetails.setVisibility(View.GONE);
             mAudioSectionSummary = findViewById(R.id.audiosectionsummaryStr);
             LinearLayout mAudioSectionHeader = findViewById(R.id.audioheaderl);
+            initSection(mAudioSectionHeader, mAudioSectionDetails, false, false);
             mAudioSectionHeader.setOnClickListener(new OnClickListener() {
                 public void onClick(View view) {
                     disableListeners();
@@ -2484,6 +2835,7 @@ public class QubeActivity extends AppCompatActivity
             mNetworkSectionDetails.setVisibility(View.GONE);
             mNetworkSectionSummary = findViewById(R.id.networksectionsummaryStr);
             View mNetworkSectionHeader = findViewById(R.id.networkheaderl);
+            initSection(mNetworkSectionHeader, mNetworkSectionDetails, false, false);
             mNetworkSectionHeader.setOnClickListener(new OnClickListener() {
                 public void onClick(View view) {
                     disableListeners();
@@ -2497,6 +2849,7 @@ public class QubeActivity extends AppCompatActivity
             mBootSectionDetails.setVisibility(View.GONE);
             mBootSectionSummary = findViewById(R.id.bootsectionsummaryStr);
             View mBootSectionHeader = findViewById(R.id.bootheaderl);
+            initSection(mBootSectionHeader, mBootSectionDetails, false, false);
             mBootSectionHeader.setOnClickListener(new OnClickListener() {
                 public void onClick(View view) {
                     disableListeners();
@@ -2510,6 +2863,7 @@ public class QubeActivity extends AppCompatActivity
             mAdvancedSectionDetails.setVisibility(View.GONE);
             mAdvancedSectionSummary = findViewById(R.id.advancedsectionsummaryStr);
             LinearLayout mAdvancedSectionHeader = findViewById(R.id.advancedheaderl);
+            initSection(mAdvancedSectionHeader, mAdvancedSectionDetails, false, true);
             mAdvancedSectionHeader.setOnClickListener(new OnClickListener() {
                 public void onClick(View view) {
                     disableListeners();
@@ -2533,6 +2887,7 @@ public class QubeActivity extends AppCompatActivity
     }
 
     public void updateUISummary(boolean clear) {
+        updateMachinePill();
         if (clear || getMachine() == null || mMachine.getSelectedItemPosition() < 2)
             mUISectionSummary.setText("");
         else {
@@ -2792,6 +3147,8 @@ public class QubeActivity extends AppCompatActivity
         setUserPressed(true);
         machineLoaded = false;
         mMachine.setEnabled(!MachineController.getInstance().isRunning());
+        // Sync pill alpha after DB load re-enables mMachine
+        updateMachinePill();
     }
 
     private void loadMachineUI() {
@@ -2909,6 +3266,7 @@ public class QubeActivity extends AppCompatActivity
         mVGAConfig.post(() -> updateVideoMemoryEnabledState());
 
         mMachine.setEnabled(false);
+        updateMachinePill();
     }
 
     private synchronized void updateSummary() {
@@ -3351,7 +3709,8 @@ public class QubeActivity extends AppCompatActivity
                         mMachine.invalidate();
                         if (machineValue != null)
                             SpinnerAdapter.setDiskAdapterValue(mMachine, machineValue);
-                    }
+                        updateMachinePill();
+                        }
                 });
             }
         });

@@ -199,6 +199,12 @@ public class MachineController {
         return machineDatabase.getMachineNames();
     }
 
+    /** Looks up a stored VM's architecture by name for display in the machine selector sheet. */
+    public String getMachineArch(String machineName) {
+        Machine m = machineDatabase.getMachine(machineName);
+        return m != null ? m.getArch() : null;
+    }
+
     protected boolean deleteMachine(Machine machine) {
         return machineDatabase.deleteMachine(machine);
     }

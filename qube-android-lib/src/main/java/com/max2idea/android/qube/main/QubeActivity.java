@@ -452,6 +452,7 @@ public class QubeActivity extends AppCompatActivity
             }
         });
 
+        mCPUNum.clearOnChangeListeners();
         mCPUNum.addOnChangeListener(new com.google.android.material.slider.Slider.OnChangeListener() {
             public void onValueChange(com.google.android.material.slider.Slider slider, float value, boolean fromUser) {
                 if (getMachine() == null || !fromUser)
@@ -469,6 +470,7 @@ public class QubeActivity extends AppCompatActivity
             }
         });
 
+        mRamSize.clearOnChangeListeners();
         mRamSize.addOnChangeListener(new com.google.android.material.slider.Slider.OnChangeListener() {
             public void onValueChange(com.google.android.material.slider.Slider slider, float value, boolean fromUser) {
                 if (getMachine() == null || !fromUser)
@@ -631,6 +633,8 @@ public class QubeActivity extends AppCompatActivity
             }
         });
 
+        // setupMiscOptions runs on every section toggle, drop old listeners first
+        mVideoMemory.clearOnChangeListeners();
         mVideoMemory.addOnChangeListener(new com.google.android.material.slider.Slider.OnChangeListener() {
             public void onValueChange(com.google.android.material.slider.Slider slider, float value, boolean fromUser) {
                 if (getMachine() == null || !fromUser)
@@ -642,6 +646,7 @@ public class QubeActivity extends AppCompatActivity
             }
         });
 
+        mVenusHostMem.clearOnChangeListeners();
         mVenusHostMem.addOnChangeListener(new com.google.android.material.slider.Slider.OnChangeListener() {
             public void onValueChange(com.google.android.material.slider.Slider slider, float value, boolean fromUser) {
                 if (getMachine() == null || !fromUser)
@@ -814,6 +819,7 @@ public class QubeActivity extends AppCompatActivity
             }
         });
 
+        mTcgBuffer.clearOnChangeListeners();
         mTcgBuffer.addOnChangeListener(new com.google.android.material.slider.Slider.OnChangeListener() {
             public void onValueChange(com.google.android.material.slider.Slider slider, float value, boolean fromUser) {
                 if (getMachine() == null || !fromUser)
@@ -2110,9 +2116,11 @@ public class QubeActivity extends AppCompatActivity
         state.expanded = expanding;
 
         // Measure full target height cleanly with WRAP_CONTENT
-        final ViewGroup.LayoutParams lp = view.getLayoutParams();
-        int currentHeight = view.getVisibility() == View.VISIBLE ? view.getHeight() : 0;
+        final ViewGroup.MarginLayoutParams lp = (ViewGroup.MarginLayoutParams) view.getLayoutParams();
+        // visible height is full height plus the negative margin
+        int currentHeight = view.getVisibility() == View.VISIBLE ? Math.max(0, view.getHeight() + lp.bottomMargin) : 0;
         lp.height = ViewGroup.LayoutParams.WRAP_CONTENT;
+        lp.bottomMargin = 0;
         view.setLayoutParams(lp);
 
         final int clipWidth = card.getWidth() > 0 ? card.getWidth() : mFormContent.getWidth();
@@ -2126,7 +2134,8 @@ public class QubeActivity extends AppCompatActivity
                 : 0f;
         float endProgress = expanding ? 1f : 0f;
 
-        lp.height = currentHeight;
+        // rows keep full size, the card shrinks through the margin
+        lp.bottomMargin = currentHeight - fullHeight;
         view.setLayoutParams(lp);
         if (expanding) {
             view.setAlpha(1f);
@@ -2169,7 +2178,7 @@ public class QubeActivity extends AppCompatActivity
             float p = (float) anim.getAnimatedValue();
             int h = Math.round(fullHeight * p);
 
-            lp.height = h;
+            lp.bottomMargin = h - fullHeight;
             outerMlp.topMargin = 0;
             outerMlp.bottomMargin = Math.round(collapsedMargin + (expandedMargin - collapsedMargin) * p);
             view.requestLayout();
@@ -2216,6 +2225,7 @@ public class QubeActivity extends AppCompatActivity
                 if (cancelled) return;
                 view.setClipBounds(null);
                 lp.height = ViewGroup.LayoutParams.WRAP_CONTENT;
+                lp.bottomMargin = 0;
                 view.setLayoutParams(lp);
                 if (view instanceof ViewGroup) {
                     ViewGroup vg = (ViewGroup) view;

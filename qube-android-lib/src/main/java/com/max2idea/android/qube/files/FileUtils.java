@@ -312,6 +312,7 @@ public class FileUtils {
             int fd = get_fd(path);
             if (fd <= 0)
                 return false;
+            close_fd(fd);
         } else {
             File file = new File(path);
             file.setWritable(true);

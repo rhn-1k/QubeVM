@@ -1780,6 +1780,14 @@ public class QubeActivity extends AppCompatActivity
     // Verify all configured storage images, kernel, and initrd exist before booting
     private boolean validateFiles() {
         for (StorageDeviceConfig dev : getMachine().getStorageDevices()) {
+            if (StorageDeviceConfig.TYPE_SHARED.equals(dev.getDeviceType())) {
+                String sharedPath = dev.getPath();
+                if (Config.enableSharedFolder && sharedPath != null && !sharedPath.trim().isEmpty() && FileUtils.getRealPathForSharedFolder(this, sharedPath) == null) {
+                    ToastUtils.toastLong(this, getString(R.string.SharedFolderNotSupported));
+                    return false;
+                }
+                continue;
+            }
             if (!FileUtils.fileValid(dev.getPath())) {
                 return false;
             }

@@ -63,9 +63,9 @@ https://github.com/rhn-1k/QubeVM
     mv glib-2.90.2 glib
 
     ##### GET libffi
-    wget https://github.com/libffi/libffi/releases/download/v3.8.0/libffi-3.8.0.tar.gz
-    tar -xzf libffi-3.8.0.tar.gz
-    mv libffi-3.8.0 libffi
+    wget https://github.com/libffi/libffi/releases/download/v3.8.3/libffi-3.8.3.tar.gz
+    tar -xzf libffi-3.8.3.tar.gz
+    mv libffi-3.8.3 libffi
 
     ##### GET pixman
     wget https://gitlab.freedesktop.org/pixman/pixman/-/archive/pixman-0.46.4/pixman-pixman-0.46.4.tar.gz

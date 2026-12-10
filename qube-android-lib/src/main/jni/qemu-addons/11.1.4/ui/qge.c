@@ -554,10 +554,25 @@ int qube_gfx_copy_frame(void *dst, int dst_stride, int max_w, int max_h)
 
         // Convert the guest BGRX surface to the RGBA layout expected by Android.
         // Reading while the BQL thread writes may tear a frame
+#if defined(__ARM_NEON) || defined(__ARM_NEON__)
+        uint8x16_t alpha_ff = vdupq_n_u8(0xff);
+#endif
         for (row = 0; row < copy_h; row++) {
             uint8_t *src_row = src + row * src_stride;
             uint8_t *out_row = out + row * dst_stride;
-            for (col = 0; col < copy_w; col++) {
+            col = 0;
+#if defined(__ARM_NEON) || defined(__ARM_NEON__)
+            for (; col + 16 <= copy_w; col += 16) {
+                uint8x16x4_t bgrx = vld4q_u8(src_row + col * 4);
+                uint8x16x4_t rgba;
+                rgba.val[0] = bgrx.val[2];
+                rgba.val[1] = bgrx.val[1];
+                rgba.val[2] = bgrx.val[0];
+                rgba.val[3] = alpha_ff;
+                vst4q_u8(out_row + col * 4, rgba);
+            }
+#endif
+            for (; col < copy_w; col++) {
                 out_row[col * 4 + 0] = src_row[col * 4 + 2];
                 out_row[col * 4 + 1] = src_row[col * 4 + 1];
                 out_row[col * 4 + 2] = src_row[col * 4 + 0];

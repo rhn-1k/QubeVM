@@ -1,3 +1,18 @@
+* QubeVM v7.1.7
+- Rebased with QEMU 11.1.4
+- Refactored main ui
+- Added app language option in settings
+- Added serial port support
+- Disks creation are now more flexible
+- Removed TAP networking, User mode is now the only network option
+- Removed the User network warning popup
+-  "None", "New", "Open", "Default" and "Empty" options in the machine configurations are now translated
+- Settings titles are now translated
+- Improved the camera cutout alignment in QGE toolbar
+- Reduced resources consumption caused by QGE
+- Fixed SPARC staying on the e1000 network card instead of lance
+
+
 * QubeVM v7.1.6
 - Merged all supported guest architectures into one app
 - Updated the app icon, sections icons

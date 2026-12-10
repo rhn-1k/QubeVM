@@ -6,8 +6,11 @@ package com.max2idea.android.qube.machine;
 
 import com.max2idea.android.qube.main.Config;
 import com.max2idea.android.qube.main.QubeApplication;
+import com.max2idea.android.qube.serial.SerialPortConfig;
 
+import java.util.ArrayList;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Set;
 
 /**
@@ -15,6 +18,7 @@ import java.util.Set;
  */
 public class Machine {
     private static String TAG = "Machine";
+    public static final Config.Arch DefaultArchType = Config.Arch.x86_64;
     private final Set<ChangeListener> changeListeners = new HashSet<>();
 
     private String name;
@@ -40,30 +44,13 @@ public class Machine {
     private int enableVenus = 0;
     private int venusHostMem = 32;
     // Storage
-    private String hdaImagePath;
-    private String hdbImagePath;
-    private String hdcImagePath;
-    private String hddImagePath;
-    // Overriding interfaces because we change that in setDefaults
-    private String defaultInterfaceType = "ide";
+    private String defaultDiskCache = "default";
     // HDD interface
-    private String hdaInterface = defaultInterfaceType;
-    private String hdbInterface = defaultInterfaceType;
-    private String hdcInterface = defaultInterfaceType;
-    private String hddInterface = defaultInterfaceType;
-    private String sharedFolderPath;
-    // Shared folder interface
-    private String sharedFolderType = "vvfat";
-    //Removable devices
-    private boolean enableCDROM;
-    private boolean enableFDA;
-    private boolean enableFDB;
-    private boolean enableUSB;
-    private String cdImagePath;
-    private String fdaImagePath;
-    private String fdbImagePath;
-    private String usbImagePath;
-    private String cdInterface = defaultInterfaceType;
+    private String defaultInterfaceType = "ide";
+    private String defaultSerialLabel = "Serial";
+    private String defaultSerialType = SerialPortConfig.TYPE_SERIAL;
+    private String defaultSerialBackend = SerialPortConfig.BACKEND_TERMINAL;
+    private int defaultSerialTcpPort = 4444;
     // Default Settings
     private String bootDevice = Config.DEFAULT;
     private String bios;
@@ -85,7 +72,8 @@ public class Machine {
     private String soundCard = null;
     //extra qemu params
     private String extraParams;
-    private int sharedFolderMode;
+    private String storageDevicesJson;
+    private String serialPortsJson;
 
     public Machine(String name, boolean loadDefaults) {
         this.name = name;
@@ -273,222 +261,12 @@ public class Machine {
 
     }
 
-    public String getHdaImagePath() {
-        return hdaImagePath;
+    public String getDefaultInterfaceType() {
+        return defaultInterfaceType;
     }
 
-    void setHdaImagePath(String hdaImagePath) {
-        if (this.hdaImagePath == null || !this.hdaImagePath.equals(hdaImagePath)) {
-            this.hdaImagePath = hdaImagePath;
-            notifyChanged(MachineProperty.HDA, hdaImagePath);
-        }
-    }
-
-    public String getHdbImagePath() {
-        return hdbImagePath;
-    }
-
-    void setHdbImagePath(String hdbImagePath) {
-        if (this.hdbImagePath == null || !this.hdbImagePath.equals(hdbImagePath)) {
-            this.hdbImagePath = hdbImagePath;
-            notifyChanged(MachineProperty.HDB, hdbImagePath);
-        }
-    }
-
-    public String getHdcImagePath() {
-        return hdcImagePath;
-    }
-
-    void setHdcImagePath(String hdcImagePath) {
-        if (this.hdcImagePath == null || !this.hdcImagePath.equals(hdcImagePath)) {
-            this.hdcImagePath = hdcImagePath;
-            notifyChanged(MachineProperty.HDC, hdcImagePath);
-        }
-
-    }
-
-    public String getHddImagePath() {
-        return hddImagePath;
-    }
-
-    void setHddImagePath(String hddImagePath) {
-        if (this.hddImagePath == null || !this.hddImagePath.equals(hddImagePath)) {
-            this.hddImagePath = hddImagePath;
-            notifyChanged(MachineProperty.HDD, hddImagePath);
-        }
-
-    }
-
-    public String getHdaInterface() {
-        return hdaInterface;
-    }
-
-    void setHdaInterface(String hdInterface) {
-        if (this.hdaInterface == null || !this.hdaInterface.equals(hdInterface)) {
-            this.hdaInterface = hdInterface;
-            notifyChanged(MachineProperty.HDA_INTERFACE, hdInterface);
-        }
-    }
-
-    public String getHdbInterface() {
-        return hdbInterface;
-    }
-
-    void setHdbInterface(String hdInterface) {
-        if (this.hdbInterface == null || !this.hdbInterface.equals(hdInterface)) {
-            this.hdbInterface = hdInterface;
-            notifyChanged(MachineProperty.HDB_INTERFACE, hdInterface);
-        }
-    }
-
-    public String getHdcInterface() {
-        return hdcInterface;
-    }
-
-    void setHdcInterface(String hdInterface) {
-        if (this.hdcInterface == null || !this.hdcInterface.equals(hdInterface)) {
-            this.hdcInterface = hdInterface;
-            notifyChanged(MachineProperty.HDC_INTERFACE, hdInterface);
-        }
-    }
-
-    public String getHddInterface() {
-        return hddInterface;
-    }
-
-    void setHddInterface(String hdInterface) {
-        if (this.hddInterface == null || !this.hddInterface.equals(hdInterface)) {
-            this.hddInterface = hdInterface;
-            notifyChanged(MachineProperty.HDD_INTERFACE, hdInterface);
-        }
-    }
-
-    public String getSharedFolderPath() {
-        return sharedFolderPath;
-    }
-
-    public String getSharedFolderType() {
-        return sharedFolderType;
-    }
-
-    void setSharedFolderType(String sharedFolderType) {
-        if (sharedFolderType == null || sharedFolderType.trim().isEmpty())
-            sharedFolderType = "vvfat";
-        if (this.sharedFolderType == null || !this.sharedFolderType.equals(sharedFolderType)) {
-            this.sharedFolderType = sharedFolderType;
-            notifyChanged(MachineProperty.SHARED_FOLDER_TYPE, sharedFolderType);
-        }
-    }
-
-    void setSharedFolderPath(String sharedFolderPath) {
-        if (this.sharedFolderPath == null || !this.sharedFolderPath.equals(sharedFolderPath)) {
-            this.sharedFolderPath = sharedFolderPath;
-            notifyChanged(MachineProperty.SHARED_FOLDER, sharedFolderPath);
-        }
-
-    }
-
-    public boolean isEnableCDROM() {
-        return enableCDROM;
-    }
-
-    void setEnableCDROM(boolean enableCDROM) {
-        if (this.enableCDROM != enableCDROM) {
-            this.enableCDROM = enableCDROM;
-            notifyChanged(MachineProperty.OTHER, enableCDROM);
-        }
-    }
-
-    public boolean isEnableFDA() {
-        return enableFDA;
-    }
-
-    void setEnableFDA(boolean enableFDA) {
-        if (this.enableFDA != enableFDA) {
-            this.enableFDA = enableFDA;
-            notifyChanged(MachineProperty.OTHER, enableFDA);
-        }
-
-    }
-
-    public boolean isEnableFDB() {
-        return enableFDB;
-    }
-
-    void setEnableFDB(boolean enableFDB) {
-        if (this.enableFDB != enableFDB) {
-            this.enableFDB = enableFDB;
-            notifyChanged(MachineProperty.OTHER, enableFDB);
-        }
-
-    }
-
-    public boolean isEnableUSB() {
-        return enableUSB;
-    }
-
-    void setEnableUSB(boolean enableUSB) {
-        if (this.enableUSB != enableUSB) {
-            this.enableUSB = enableUSB;
-            notifyChanged(MachineProperty.OTHER, enableUSB);
-        }
-    }
-
-    public String getUsbImagePath() {
-        return usbImagePath;
-    }
-
-    void setUsbImagePath(String usbImagePath) {
-        if (this.usbImagePath == null || !this.usbImagePath.equals(usbImagePath)) {
-            this.usbImagePath = usbImagePath;
-            notifyChanged(MachineProperty.USB, usbImagePath);
-        }
-    }
-
-    public String getCdImagePath() {
-        return cdImagePath;
-    }
-
-    void setCdImagePath(String cdImagePath) {
-
-        if (this.cdImagePath == null || !this.cdImagePath.equals(cdImagePath)) {
-            this.cdImagePath = cdImagePath;
-            notifyChanged(MachineProperty.CDROM, cdImagePath);
-        }
-    }
-
-    public String getFdaImagePath() {
-        return fdaImagePath;
-    }
-
-    void setFdaImagePath(String fdaImagePath) {
-        if (this.fdaImagePath == null || !this.fdaImagePath.equals(fdaImagePath)) {
-            this.fdaImagePath = fdaImagePath;
-            notifyChanged(MachineProperty.FDA, fdaImagePath);
-        }
-
-    }
-
-    public String getFdbImagePath() {
-        return fdbImagePath;
-    }
-
-    void setFdbImagePath(String fdbImagePath) {
-        if (this.fdbImagePath == null || !this.fdbImagePath.equals(fdbImagePath)) {
-            this.fdbImagePath = fdbImagePath;
-            notifyChanged(MachineProperty.FDB, fdbImagePath);
-        }
-    }
-
-    public String getCDInterface() {
-        return cdInterface;
-    }
-
-    void setCdInterface(String mediaInterface) {
-        if (this.cdInterface == null || !this.cdInterface.equals(mediaInterface)) {
-            this.cdInterface = mediaInterface;
-            notifyChanged(MachineProperty.CDROM_INTERFACE, mediaInterface);
-        }
+    void setDefaultInterfaceType(String defaultInterfaceType) {
+        this.defaultInterfaceType = defaultInterfaceType;
     }
 
     public String getBootDevice() {
@@ -665,19 +443,73 @@ public class Machine {
 
     }
 
-    public int getShared_folder_mode() {
-        return sharedFolderMode;
+    public String getDefaultDiskCache() {
+        return defaultDiskCache;
     }
 
-    void setShared_folder_mode(int shared_folder_mode) {
-        if (this.sharedFolderMode != shared_folder_mode) {
-            this.sharedFolderMode = shared_folder_mode;
-            notifyChanged(MachineProperty.SHARED_FOLDER_MODE, shared_folder_mode);
+    public String getDefaultSerialLabel() {
+        return defaultSerialLabel;
+    }
+
+    public String getDefaultSerialType() {
+        return defaultSerialType;
+    }
+
+    public String getDefaultSerialBackend() {
+        return defaultSerialBackend;
+    }
+
+    public int getDefaultSerialTcpPort() {
+        return defaultSerialTcpPort;
+    }
+
+    public String getStorageDevicesJson() {
+        return storageDevicesJson;
+    }
+
+    public void setStorageDevicesJson(String storageDevicesJson) {
+        if ((this.storageDevicesJson == null && storageDevicesJson != null)
+                || (this.storageDevicesJson != null && !this.storageDevicesJson.equals(storageDevicesJson))) {
+            this.storageDevicesJson = storageDevicesJson;
+            notifyChanged(MachineProperty.STORAGE_DEVICES, storageDevicesJson);
         }
     }
 
+    public ArrayList<StorageDeviceConfig> getStorageDevices() {
+        return StorageDeviceConfig.fromJsonList(storageDevicesJson);
+    }
+
+    public void setStorageDevices(List<StorageDeviceConfig> devices) {
+        setStorageDevicesJson(StorageDeviceConfig.toJsonList(devices));
+    }
+
+    public String getSerialPortsJson() {
+        return serialPortsJson;
+    }
+
+    public void setSerialPortsJson(String serialPortsJson) {
+        if ((this.serialPortsJson == null && serialPortsJson != null)
+                || (this.serialPortsJson != null && !this.serialPortsJson.equals(serialPortsJson))) {
+            this.serialPortsJson = serialPortsJson;
+            notifyChanged(MachineProperty.SERIAL_PORTS, serialPortsJson);
+        }
+    }
+
+    public ArrayList<SerialPortConfig> getSerialPorts() {
+        return SerialPortConfig.fromJsonList(serialPortsJson);
+    }
+
+    public void setSerialPorts(List<SerialPortConfig> ports) {
+        setSerialPortsJson(SerialPortConfig.toJsonList(ports));
+    }
+
     public boolean hasRemovableDevices() {
-        return enableCDROM || enableFDA || enableFDB || enableUSB;
+        for (StorageDeviceConfig dev : getStorageDevices()) {
+            if (dev.isRemovable()) {
+                return true;
+            }
+        }
+        return false;
     }
 
     // nographic means headless, so no display, no QGE and no VNC
@@ -686,7 +518,19 @@ public class Machine {
         return "nographic".equals(vga) && QubeApplication.arch != Config.Arch.m68k;
     }
 
+    // the default arch may not be compiled into this build, so fall back to one that is
+    public static void selectAvailableArch() {
+        ArrayList<String> available = ArchDefinitions.getArchitectureValues(QubeApplication.getInstance());
+        if (!available.isEmpty() && !available.contains(QubeApplication.arch.name())) {
+            Config.Arch first = ArchDefinitions.parseStoredArch(available.get(0));
+            if (first != null) {
+                QubeApplication.arch = first;
+            }
+        }
+    }
+
     void setDefaults() {
+        selectAvailableArch();
         resetBoardDefaultsForArchChange();
     }
 
@@ -720,20 +564,17 @@ public class Machine {
             interfaceType = "esp";
             vga = "macfb";
             mouse = null;
+
         } else {
             throw new IllegalStateException("Unsupported guest architecture: " + QubeApplication.arch);
         }
-        defaultInterfaceType = interfaceType;
         setMachineType(machineType);
         setCpu(cpu);
         setBiosType(biosType);
         setVga(vga);
         setMouse(mouse);
-        setHdaInterface(interfaceType);
-        setHdbInterface(interfaceType);
-        setHdcInterface(interfaceType);
-        setHddInterface(interfaceType);
-        setCdInterface(interfaceType);
+        // Overriding interfaces because we change that in setDefaults
+        setDefaultInterfaceType(interfaceType);
     }
 
     public String getSoundCard() {
@@ -830,13 +671,6 @@ public class Machine {
         for (ChangeListener listener : new HashSet<>(changeListeners)) {
             listener.onMachineChanged(this, property, value);
         }
-    }
-
-    // Notifies the UI of a failed live drive change (e.g. VM shutting down / QMP
-    // unavailable) without touching the persisted path, so the user's selection
-    // isn't lost.
-    void notifyDriveChangeFailed(MachineProperty property) {
-        notifyChanged(property, null);
     }
 
     public interface ChangeListener {

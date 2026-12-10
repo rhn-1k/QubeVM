@@ -7,7 +7,6 @@ package com.max2idea.android.qube.machine;
 import android.util.Log;
 
 import com.qube.emu.lib.R;
-import com.max2idea.android.qube.files.FileUtils;
 import com.max2idea.android.qube.jni.MachineExecutorFactory;
 import com.max2idea.android.qube.main.QubeApplication;
 
@@ -114,32 +113,26 @@ public class MachineController {
         return QubeApplication.getMachineDir() + machineExecutor.getMachine().getName();
     }
 
-    void changeRemovableDevice(MachineProperty property, String value) {
+    // Send QMP swap when VM runs, then persist updated path on matching StorageDeviceConfig
+    public boolean changeRemovableStorageDevice(StorageDeviceConfig dev, String value) {
+        if (dev == null) {
+            return false;
+        }
+        boolean res = true;
         if (isRunning()) {
-            boolean res = getMachineExecutor().changeRemovableDevice(property, value);
-            if (!res)
-                value = null;
+            res = getMachineExecutor().changeRemovableStorageDevice(dev, value);
         }
-        switch (property) {
-            case CDROM:
-                getMachine().setCdImagePath(value);
-                break;
-            case FDA:
-                getMachine().setFdaImagePath(value);
-                break;
-            case FDB:
-                getMachine().setFdbImagePath(value);
-                break;
-            case USB:
-                getMachine().setUsbImagePath(value);
-                break;
-            case SHARED_FOLDER:
-                getMachine().setSharedFolderPath(value);
-                break;
-            case SHARED_FOLDER_TYPE:
-                getMachine().setSharedFolderType(value);
-                break;
+        if (res) {
+            ArrayList<StorageDeviceConfig> list = getMachine().getStorageDevices();
+            for (int i = 0; i < list.size(); i++) {
+                if (dev.getId().equals(list.get(i).getId())) {
+                    list.get(i).setPath(value);
+                    break;
+                }
+            }
+            getMachine().setStorageDevices(list);
         }
+        return res;
     }
 
     public boolean isRunning() {

@@ -174,10 +174,16 @@ public class Config {
     public static final String LOG_WARN = "#81A3F7";
     public static final String LOG_DEBUG = "#B1FFD7";
 
-    // Sentinel values for machine fields. Value text unchanged on purpose
-    // so already stored machine configs keep matching.
+    // Internal names for code calls
     public static final String DEFAULT = "Default";
     public static final String NONE = "None";
     public static final String EMPTY = "Empty";
+    public static final String OPEN = "Open";
+    public static final String NEW = "New";
+    public static final String USER = "User";
+    public static final String CDROM = "CDROM";
+    public static final String HARD_DISK = "Hard Disk";
+    public static final String FLOPPY = "Floppy";
+    public static final String USB = "USB";
 
 }

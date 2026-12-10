@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Shared rounded single line text input, set hint and icon from the include site or code -->
+<com.google.android.material.textfield.TextInputLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    style="?attr/textInputOutlinedStyle"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    app:boxCornerRadiusBottomEnd="28dp"
+    app:boxCornerRadiusBottomStart="28dp"
+    app:boxCornerRadiusTopEnd="28dp"
+    app:boxCornerRadiusTopStart="28dp"
+    app:endIconMode="clear_text">
+
+    <com.google.android.material.textfield.TextInputEditText
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:inputType="text"
+        android:maxLines="1" />
+</com.google.android.material.textfield.TextInputLayout>

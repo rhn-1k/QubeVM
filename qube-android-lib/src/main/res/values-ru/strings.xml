@@ -1,6 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
 
+    <string name="app_name">QubeVM</string>
+    <string name="app_short_name">Qube</string>
     <string name="button_send_text">Отправить текст</string>
     <string name="center_mouse">Мышь</string>
     <string name="close">Закрыть</string>
@@ -20,7 +22,7 @@
     <string name="share_server_stop">Остановить общий доступ</string>
     <string name="copy_link">Копировать ссылку</string>
     <string name="volume">Громкость</string>
-    <string name="Default" translatable="false">default</string>
+    <string name="DiskCacheDefault" translatable="false">default</string>
     <string name="hide_toolbar">Скрыть панель инструментов</string>
     <string name="view_log">Просмотреть журнал</string>
     <string name="screenshot">Скриншот</string>
@@ -54,7 +56,7 @@
     <string name="advancedTools">Дополнительные инструменты</string>
     <string name="faq">FAQ</string>
     <string name="open">Открыть</string>
-    <string name="enableMTTCG">Включить MTTCG</string>
+    <string name="enableMTTCG">MTTCG</string>
     <string name="enableMTTCGWarning">Для включения MTTCG требуется телефон с многоядерным процессором.\nЕсли вы не знаете, что это такое, нажмите Отмена.\n\nЕсли приложение зависает или вылетает, отключите эту опцию. Продолжить?</string>
     <string name="tcgBufferLabel">Буфер TCG</string>
     <string name="failToCreateMachineDirError">Не удалось создать внутренний каталог машины</string>
@@ -122,6 +124,7 @@
     <string name="AudioCard">Звуковая карта</string>
     <string name="IAcknowledge">Я подтверждаю</string>
     <string name="NewMachineName">Имя новой машины</string>
+    <string name="MachineNameHint">Введите имя машины</string>
     <string name="Create">Создать</string>
     <string name="MachineNameCannotBeEmpty">Имя машины не может быть пустым</string>
     <string name="ShutdownVM">Выключить ВМ</string>
@@ -132,7 +135,7 @@
     <string name="MachineDeleted">Машина удалена</string>
     <string name="ExternalVNCEnabledWarning">Вы включили внешний VNC. Любой в той же сети может получить доступ и управлять вашей виртуальной машиной! Убедитесь, что доверяете своей сети. Продолжить?</string>
     <string name="EnableKVMWarning">Внимание! Вам понадобится устройство Android с той же архитектурой, что и эмулируемая гостевая система. Убедитесь, что установлено ядро Android с поддержкой KVM. Если вы не знаете, что это такое, нажмите Отмена.\n\nЕсли возникают сбои, отключите эту опцию. Хотите продолжить?</string>
-    <string name="EnableKVM">Включить KVM</string>
+    <string name="EnableKVM">KVM</string>
     <string name="server">Сервер</string>
     <string name="ExtraParams">Доп. Параметры</string>
     <string name="CouldNotCreateBaseDir">Не удалось создать базовый каталог</string>
@@ -157,6 +160,7 @@
     <string name="FullAccessWarning">Пожалуйста, разрешите доступ к памяти устройства, без этого приложение не сможет работать</string>
     <string name="OkIUnderstand">Разрешить</string>
     <string name="SendText">Отправить текст</string>
+    <string name="send_text_hint">Введите текст для отправки</string>
     <string name="Send">Отправить</string>
     <string name="GoToWiki">Вики</string>
     <string name="Discord">Discord</string>
@@ -172,6 +176,7 @@
     <string name="ExternalMouseDescr">Внешняя мышь (компьютер)</string>
     <string name="Mouse">Мышь</string>
     <string name="ImageName">Название образа</string>
+    <string name="ImageNameHint">Введите название образа</string>
     <string name="Volume">Громкость</string>
     <string name="NewVersion">Новая версия:</string>
     <string name="Network">Сеть</string>
@@ -208,6 +213,7 @@
 
     <!-- Board section -->
     <string name="section_board">Плата</string>
+    <string name="architecture_label">Архитектура</string>
     <string name="machine_type_label">Тип машины</string>
     <string name="cpu_model_label">Модель CPU</string>
     <string name="cpu_cores_label">Ядра CPU</string>
@@ -218,10 +224,6 @@
 
     <!-- Storage section -->
     <string name="section_disks">Диски</string>
-    <string name="hard_disk_a_label">Жёсткий диск A</string>
-    <string name="hard_disk_b_label">Жёсткий диск B</string>
-    <string name="hard_disk_c_label">Жёсткий диск C</string>
-    <string name="hard_disk_d_label">Жёсткий диск D</string>
     <string-array name="diskSizeOptions">
         <item>1 ГБ (расширяемый)</item>
         <item>2 ГБ (расширяемый)</item>
@@ -236,7 +238,6 @@
     </string-array>
 
     <!-- Removable Storage section -->
-    <string name="section_removable">Съёмные носители</string>
     <string name="cdrom_label">CDROM</string>
     <string name="floppy_a_label">Дискета A</string>
     <string name="floppy_b_label">Дискета B</string>
@@ -330,14 +331,6 @@
     <string name="summary_cpu">CPU</string>
     <string name="summary_cpu_plural">CPUs</string>
     <string name="summary_mb">МБ</string>
-    <string name="summary_hda">HDA</string>
-    <string name="summary_hdb">HDB</string>
-    <string name="summary_hdc">HDC</string>
-    <string name="summary_hdd">HDD</string>
-    <string name="summary_cdrom">CDROM</string>
-    <string name="summary_fda">FDA</string>
-    <string name="summary_fdb">FDB</string>
-    <string name="summary_usb">USB</string>
     <string name="summary_boot_from">Загрузка с</string>
     <string name="summary_kernel">ядро</string>
     <string name="summary_initrd">initrd</string>
@@ -360,4 +353,32 @@
     <string name="pref_category_virtual_keys">Виртуальные клавиши</string>
     <string name="pref_category_disk">Диск</string>
 
+    <!-- Storage and Serial Management -->
+    <string name="hard_disk_label">Жёсткий диск</string>
+    <string name="floppy_label">Дискета</string>
+    <string name="confirm_delete_device">Вы действительно хотите удалить это устройство?</string>
+    <string name="confirm_delete_serial">Вы действительно хотите удалить этот последовательный порт?</string>
+    <string name="add_storage_device">Добавить устройство хранения</string>
+    <string name="edit_storage_device">Изменить устройство хранения</string>
+    <string name="device_type">Тип устройства</string>
+    <string name="storage_interface">Интерфейс</string>
+    <string name="browse_file">Выбрать файл</string>
+    <string name="create_new_disk">Создать новый диск</string>
+    <string name="no_storage_devices">Нет подключённых устройств хранения</string>
+    <string name="read_only">Только для чтения</string>
+    <string name="drive_limit_reached">Нельзя создать больше %d устройств этого типа</string>
+
+    <string name="section_serial">Последовательные порты</string>
+    <string name="add_serial_port">Добавить последовательный порт</string>
+    <string name="edit_serial_port">Изменить последовательный порт</string>
+    <string name="serial_port_label">Метка</string>
+    <string name="serial_port_type">Тип порта</string>
+    <string name="serial_port_backend">Модуль обработки</string>
+    <string name="serial_port_tcp_port">TCP-порт</string>
+    <string name="no_serial_ports_configured">Последовательные порты не настроены</string>
+    <string name="console_toggle">Переключить консоль</string>
+    <string name="no_serial_console_ports">Не настроен последовательный порт с терминальным модулем обработки.</string>
+    <string name="serial_send">Отправить</string>
+    <string name="serial_clear">Очистить</string>
+    <string name="serial_input_hint">Введите команду и нажмите «Отправить»…</string>
 </resources>

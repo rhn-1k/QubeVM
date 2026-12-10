@@ -200,11 +200,6 @@ public class QubeSettingsManager extends AppCompatActivity {
         return prefs.contains("refreshRatePref");
     }
 
-    public static String getDiskCache(Context context) {
-        SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(context);
-        return prefs.getString("diskCachePref", context.getString(R.string.DiskCacheDefault));
-    }
-
     @Override
     protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);

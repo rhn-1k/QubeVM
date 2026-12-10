@@ -163,25 +163,10 @@ public class ArchDefinitions {
         if (stored == null) {
             return null;
         }
-        switch (stored) {
-            case "x86":
-                return Config.Arch.x86_64;
-            case "ARM":
-            case "arm":
-            case "arm64":
-            case "aarch64":
-                return Config.Arch.aarch64;
-            case "PPC":
-            case "ppc":
-                return Config.Arch.ppc64;
-            case "SPARC":
-                return Config.Arch.sparc;
-            default:
-                try {
-                    return Config.Arch.valueOf(stored);
-                } catch (IllegalArgumentException ex) {
-                    return null;
-                }
+        try {
+            return Config.Arch.valueOf(stored);
+        } catch (IllegalArgumentException ex) {
+            return null;
         }
     }
 
@@ -201,7 +186,7 @@ public class ArchDefinitions {
     public static ArrayList<String> getMachineValues(Context context) {
         ArrayList<String> machinesList = new ArrayList<>();
         machinesList.add(context.getString(R.string.none));
-        machinesList.add("New");
+        machinesList.add(Config.NEW);
         return machinesList;
     }
 

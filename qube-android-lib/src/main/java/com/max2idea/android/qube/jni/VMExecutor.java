@@ -6,28 +6,25 @@ package com.max2idea.android.qube.jni;
 
 import android.content.Context;
 import android.content.Intent;
-import android.content.res.Configuration;
 import android.os.Bundle;
 import android.util.Log;
 import android.view.Gravity;
 
 import com.qube.emu.lib.BuildConfig;
 import com.qube.emu.lib.R;
-import com.max2idea.android.qube.files.FileInstaller;
 import com.max2idea.android.qube.files.FileUtils;
 import com.max2idea.android.qube.machine.GraphicsCapabilities;
 import com.max2idea.android.qube.machine.Machine;
 import com.max2idea.android.qube.machine.MachineController;
 import com.max2idea.android.qube.machine.MachineExecutor;
-import com.max2idea.android.qube.machine.MachineProperty;
+import com.max2idea.android.qube.serial.SerialPortConfig;
+import com.max2idea.android.qube.machine.StorageDeviceConfig;
 import com.max2idea.android.qube.main.Config;
 import com.max2idea.android.qube.main.QubeApplication;
 import com.max2idea.android.qube.main.QubeSettingsManager;
 import com.max2idea.android.qube.qmp.QmpClient;
 import com.max2idea.android.qube.toast.ToastUtils;
 
-import org.json.JSONException;
-import org.json.JSONObject;
 
 import java.io.File;
 import java.util.ArrayList;
@@ -41,12 +38,6 @@ import java.util.Arrays;
 class VMExecutor extends MachineExecutor {
     private static final String TAG = "VMExecutor";
 
-    private static final String cdDeviceName = "ide1-cd0";
-    private static final String fdaDeviceName = "floppy0";
-    private static final String fdbDeviceName = "floppy1";
-    private static final String usbDeviceName = "usb-drive0";
-    private static final String SHARED_FOLDER_FSDEV_ID = "sharedfolder0";
-    private static final String SHARED_FOLDER_MOUNT_TAG = "hostshare";
     //TODO: make this a proper singleton but the views should not be able to access it
     private static VMExecutor mInstance;
 
@@ -113,11 +104,11 @@ class VMExecutor extends MachineExecutor {
         addUIOptions(context, paramsList);
         addCpuBoardOptions(paramsList);
         addDrives(paramsList);
-        addRemovableDrives(paramsList);
         addBootOptions(paramsList);
         addGraphicsOptions(context, paramsList);
         addAudioOptions(paramsList);
         addNetworkOptions(paramsList);
+        addSerialOptions(paramsList);
         addGenericOptions(context, paramsList);
         addAdvancedOptions(paramsList);
         addAccelerationOptions(paramsList);
@@ -182,7 +173,7 @@ class VMExecutor extends MachineExecutor {
             return;
         }
         paramsList.add("-audiodev");
-        paramsList.add("qube,id=qube-audio-out");
+        paramsList.add("qube,id=audio_out");
 
         if (soundCard.toLowerCase().endsWith("intel-hda")) {
             // intel-hda and ich9-intel-hda are only controllers, they need a codec
@@ -190,10 +181,10 @@ class VMExecutor extends MachineExecutor {
             paramsList.add("-device");
             paramsList.add(soundCard);
             paramsList.add("-device");
-            paramsList.add("hda-output,audiodev=qube-audio-out");
+            paramsList.add("hda-output,audiodev=audio_out");
         } else {
             paramsList.add("-device");
-            paramsList.add(soundCard + ",audiodev=qube-audio-out");
+            paramsList.add(soundCard + ",audiodev=audio_out");
         }
     }
 
@@ -353,7 +344,7 @@ class VMExecutor extends MachineExecutor {
     }
 
     private String getHostFwd() {
-        if (getMachine().getNetwork().equals("User")) {
+        if (getMachine().getNetwork().equals(Config.USER)) {
             if (getMachine().getHostFwd() != null && !getMachine().getHostFwd().equals(""))
                 return getMachine().getHostFwd();
         }
@@ -363,7 +354,7 @@ class VMExecutor extends MachineExecutor {
     private String getNicCard() {
         if (getMachine().getNetwork() == null || getMachine().getNetwork().equals(Config.NONE)) {
             return null;
-        } else if (getMachine().getNetwork().equals("User")) {
+        } else if (getMachine().getNetwork().equals(Config.USER)) {
             return getMachine().getNetworkCard();
         }
         return null;
@@ -372,7 +363,7 @@ class VMExecutor extends MachineExecutor {
     private String getNetCfg() {
         if (getMachine().getNetwork() == null || getMachine().getNetwork().equals(Config.NONE)) {
             return "none";
-        } else if (getMachine().getNetwork().equals("User")) {
+        } else if (getMachine().getNetwork().equals(Config.USER)) {
             return "user";
         }
         return null;
@@ -538,11 +529,11 @@ class VMExecutor extends MachineExecutor {
             return null;
         } else if (getMachine().getBootDevice().equals(Config.DEFAULT)) {
             return null;
-        } else if (getMachine().getBootDevice().equals("CDROM")) {
+        } else if (getMachine().getBootDevice().equals(Config.CDROM)) {
             return "d";
-        } else if (getMachine().getBootDevice().equals("Floppy")) {
+        } else if (getMachine().getBootDevice().equals(Config.FLOPPY)) {
             return "a";
-        } else if (getMachine().getBootDevice().equals("Hard Disk")) {
+        } else if (getMachine().getBootDevice().equals(Config.HARD_DISK)) {
             return "c";
         }
         return null;
@@ -577,88 +568,173 @@ class VMExecutor extends MachineExecutor {
     }
 
     public void addDrives(ArrayList<String> paramsList) {
-        addHardDisk(paramsList, getDriveFilePath(getMachine().getHdaImagePath()),
-                0, getMachine().getHdaInterface());
-        addHardDisk(paramsList, getDriveFilePath(getMachine().getHdbImagePath()),
-                1, getMachine().getHdbInterface());
-        addHardDisk(paramsList, getDriveFilePath(getMachine().getHdcImagePath()),
-                2, getMachine().getHdcInterface());
-        addHardDisk(paramsList, getDriveFilePath(getMachine().getHddImagePath()),
-                3, getMachine().getHddInterface());
-        addSharedFolder(paramsList, getMachine().getSharedFolderPath());
-    }
-
-    public void addHardDisk(ArrayList<String> paramsList, String imagePath, int index, String hdInterface) {
-        if (imagePath != null && !imagePath.trim().equals("")) {
-            String cache = QubeSettingsManager.getDiskCache(QubeApplication.getInstance());
-            if ("ahci".equals(hdInterface) || "nvme".equals(hdInterface)) {
-                String driveId = "hd" + index;
-                addNoneDrive(paramsList, driveId, "disk", imagePath, cache);
-                if ("ahci".equals(hdInterface)) {
-                    addAhciController(paramsList);
+        ArrayList<StorageDeviceConfig> devices = getMachine().getStorageDevices();
+        int nvmeIndex = 0;
+        int sataIndex = 0;
+        int scsiIndex = 0;
+        int lsiIndex = 0;
+        int espIndex = 0;
+        int floppyIndex = 0;
+        int ideIndex = 0;
+        int virtio9pIndex = 1;
+        int vvfatIndex = 1;
+        int maxVvfat = StorageDeviceConfig.getMaxDevices(StorageDeviceConfig.TYPE_SHARED, StorageDeviceConfig.IFACE_VVFAT);
+        for (int i = 0; i < devices.size(); i++) {
+            StorageDeviceConfig dev = devices.get(i);
+            if (StorageDeviceConfig.TYPE_SHARED.equals(dev.getDeviceType())) {
+                if (!Config.enableSharedFolder || dev.getPath() == null || dev.getPath().trim().isEmpty()) {
+                    continue;
+                }
+                String realPath = FileUtils.getRealPathForSharedFolder(QubeApplication.getInstance(), dev.getPath());
+                if (realPath == null) {
+                    Log.w(TAG, "Shared folder could not be resolved to a real path, skipping: " + dev.getPath());
+                    ToastUtils.toastLong(QubeApplication.getInstance(),
+                            QubeApplication.getInstance().getString(R.string.SharedFolderNotSupported));
+                    continue;
+                }
+                // Use unique virtio9p_N or vvfat_N ids so multiple shared folders do not collide in QEMU
+                if (StorageDeviceConfig.IFACE_VIRTIO9P.equals(dev.getInterfaceType())) {
+                    String fsId = "virtio9p_" + virtio9pIndex;
+                    paramsList.add("-fsdev");
+                    paramsList.add("local,id=" + fsId + ",path=" + qemuOpt(realPath) + ",security_model=mapped-file");
                     paramsList.add("-device");
-                    paramsList.add("ide-hd,drive=" + driveId + ",bus=" + AHCI_ID + "." + index);
+                    paramsList.add("virtio-9p-pci,fsdev=" + fsId + ",mount_tag=" + fsId);
+                    virtio9pIndex++;
                 } else {
-                    paramsList.add("-device");
-                    paramsList.add("nvme,drive=" + driveId + ",serial=qubenvme" + index);
+                    if (maxVvfat >= 0 && vvfatIndex > maxVvfat) {
+                        continue;
+                    }
+                    String vvfatId = "vvfat_" + vvfatIndex;
+                    paramsList.add("-drive");
+                    paramsList.add("id=" + vvfatId + ",index=" + ideIndex + ",if=ide,media=disk,format=raw,file=fat:rw:" + qemuOpt(realPath));
+                    ideIndex++;
+                    vvfatIndex++;
                 }
-                return;
+                continue;
             }
-            if ("virtio-scsi-pci".equals(hdInterface)) {
-                String driveId = "hd" + index;
-                addNoneDrive(paramsList, driveId, "disk", imagePath, cache);
+            String imagePath = getDriveFilePath(dev.getPath());
+            if (imagePath == null || imagePath.trim().isEmpty()) {
+                continue;
+            }
+            String driveId = dev.getId();
+            String devType = dev.getDeviceType();
+            String iface = dev.getInterfaceType();
+            String media = StorageDeviceConfig.TYPE_CDROM.equals(devType) ? "cdrom" : "disk";
+            // Disk cache setting only applies to hard disks
+            String cache = null;
+            if (StorageDeviceConfig.TYPE_DISK.equals(devType)) {
+                cache = dev.getCache();
+            }
+            String bootOpt = dev.getBootIndex() >= 0 ? (",bootindex=" + dev.getBootIndex()) : "";
+
+            if (StorageDeviceConfig.TYPE_FLOPPY.equals(devType)) {
+                // QEMU limits floppy controller to 2 drives, index 0 and 1
+                int maxFloppy = StorageDeviceConfig.getMaxDevices(StorageDeviceConfig.TYPE_FLOPPY);
+                if (Config.enableEmulatedFloppy && !imagePath.isEmpty() && (maxFloppy < 0 || floppyIndex < maxFloppy)) {
+                    paramsList.add("-drive");
+                    paramsList.add("id=" + driveId + ",index=" + floppyIndex + ",if=floppy,file=" + qemuOpt(imagePath));
+                    floppyIndex++;
+                }
+                continue;
+            }
+
+            // USB drive is a removable usb-storage disk, so it can be empty and swapped over QMP
+            if (StorageDeviceConfig.TYPE_USB.equals(devType) || StorageDeviceConfig.IFACE_USB.equals(iface)) {
+                addNoneDrive(paramsList, driveId, media, imagePath, cache, dev.isReadOnly());
+                addUsbController(paramsList);
+                String usbDev = "usb-storage,drive=" + driveId + ",bus=" + USB_ID + ".0"
+                        + (dev.isRemovable() ? ",removable=on" : "") + bootOpt;
+                paramsList.add("-device");
+                paramsList.add(usbDev);
+                continue;
+            }
+
+            if (StorageDeviceConfig.IFACE_AHCI.equals(iface)) {
+                // ich9-ahci has 6 ports per controller, spin up extra controllers if needed
+                int ctrlIdx = sataIndex / 6;
+                int portIdx = sataIndex % 6;
+                String ahciId = ctrlIdx == 0 ? AHCI_ID : (AHCI_ID + ctrlIdx);
+                addAhciControllerWithId(paramsList, ahciId);
+                addNoneDrive(paramsList, driveId, media, imagePath, cache, dev.isReadOnly());
+                String qDev = StorageDeviceConfig.TYPE_CDROM.equals(devType) ? "ide-cd" : "ide-hd";
+                paramsList.add("-device");
+                paramsList.add(qDev + ",drive=" + driveId + ",bus=" + ahciId + "." + portIdx + bootOpt);
+                sataIndex++;
+                continue;
+            }
+
+            if (StorageDeviceConfig.IFACE_VIRTIO_SCSI.equals(iface)) {
                 addScsiController(paramsList);
+                addNoneDrive(paramsList, driveId, media, imagePath, cache, dev.isReadOnly());
+                String qDev = StorageDeviceConfig.TYPE_CDROM.equals(devType) ? "scsi-cd" : "scsi-hd";
                 paramsList.add("-device");
-                paramsList.add("scsi-hd,drive=" + driveId + ",bus=" + VIRTIO_SCSI_ID + ".0,scsi-id=" + (index + 1));
-                return;
+                paramsList.add(qDev + ",drive=" + driveId + ",bus=" + VIRTIO_SCSI_ID + ".0,scsi-id=" + (scsiIndex + 1) + bootOpt);
+                scsiIndex++;
+                continue;
             }
-            if ("lsi53c895a".equals(hdInterface)) {
-                String driveId = "hd" + index;
-                addNoneDrive(paramsList, driveId, "disk", imagePath, cache);
+
+            if (StorageDeviceConfig.IFACE_LSI_SCSI.equals(iface)) {
                 addLsiScsiController(paramsList);
+                addNoneDrive(paramsList, driveId, media, imagePath, cache, dev.isReadOnly());
+                String qDev = StorageDeviceConfig.TYPE_CDROM.equals(devType) ? "scsi-cd" : "scsi-hd";
                 paramsList.add("-device");
-                paramsList.add("scsi-hd,drive=" + driveId + ",bus=" + LSI_SCSI_ID + ".0,scsi-id=" + (index + 1));
-                return;
+                paramsList.add(qDev + ",drive=" + driveId + ",bus=" + LSI_SCSI_ID + ".0,scsi-id=" + (lsiIndex + 1) + bootOpt);
+                lsiIndex++;
+                continue;
             }
-            if ("esp".equals(hdInterface)) {
-                // The machine has a built-in ESP controller, so no -device esp
-                // is needed, just attach the disk to its SCSI bus
-                String driveId = "hd" + index;
-                addNoneDrive(paramsList, driveId, "disk", imagePath, cache);
+
+            if (StorageDeviceConfig.IFACE_ESP.equals(iface)) {
+                addNoneDrive(paramsList, driveId, media, imagePath, cache, dev.isReadOnly());
+                String qDev = StorageDeviceConfig.TYPE_CDROM.equals(devType) ? "scsi-cd" : "scsi-hd";
                 paramsList.add("-device");
-                paramsList.add("scsi-hd,drive=" + driveId + espBusOpt() + ",scsi-id=" + (index + 1));
-                return;
+                paramsList.add(qDev + ",drive=" + driveId + espBusOpt() + ",scsi-id=" + (espIndex + 1) + bootOpt);
+                espIndex++;
+                continue;
             }
-            if ("piix3-ide".equals(hdInterface) || "piix4-ide".equals(hdInterface)) {
-                // XXX: piix3-ide and piix4-ide are devices, not "-drive" values
-                String ctrlId = "qubeide_" + hdInterface.replace("-", "_");
-                if (!paramsList.contains(hdInterface + ",id=" + ctrlId)) {
+
+            if (StorageDeviceConfig.IFACE_NVME.equals(iface)) {
+                addNoneDrive(paramsList, driveId, media, imagePath, cache, dev.isReadOnly());
+                paramsList.add("-device");
+                paramsList.add("nvme,drive=" + driveId + ",serial=nvme_" + nvmeIndex + bootOpt);
+                nvmeIndex++;
+                continue;
+            }
+
+            if (StorageDeviceConfig.IFACE_VIRTIO.equals(iface)) {
+                addNoneDrive(paramsList, driveId, media, imagePath, cache, dev.isReadOnly());
+                paramsList.add("-device");
+                paramsList.add("virtio-blk-pci,drive=" + driveId + bootOpt);
+                continue;
+            }
+
+            if (StorageDeviceConfig.IFACE_PIIX3_IDE.equals(iface) || StorageDeviceConfig.IFACE_PIIX4_IDE.equals(iface)) {
+                String ctrlId = iface.replace("-", "_");
+                if (!paramsList.contains(iface + ",id=" + ctrlId)) {
                     paramsList.add("-device");
-                    paramsList.add(hdInterface + ",id=" + ctrlId);
+                    paramsList.add(iface + ",id=" + ctrlId);
                 }
-                String driveId = "hd" + index;
-                paramsList.add("-drive");
-                String param = "if=none,id=" + driveId;
-                param += ",media=disk";
-                param += ",file=" + qemuOpt(imagePath);
-                if (cache != null && !cache.equals("default"))
-                    param += ",cache=" + cache;
-                paramsList.add(param);
+                addNoneDrive(paramsList, driveId, media, imagePath, cache, dev.isReadOnly());
+                String qDev = StorageDeviceConfig.TYPE_CDROM.equals(devType) ? "ide-cd" : "ide-hd";
                 paramsList.add("-device");
-                paramsList.add("ide-hd,drive=" + driveId + ",bus=" + ctrlId + "." + (index / 2) + ",unit=" + (index % 2));
-                return;
+                paramsList.add(qDev + ",drive=" + driveId + ",bus=" + ctrlId + "." + (ideIndex / 2) + ",unit=" + (ideIndex % 2) + bootOpt);
+                ideIndex++;
+                continue;
             }
+
             paramsList.add("-drive");
-            String param = "index=" + index;
-            param += ",if=";
-            param += hdInterface;
-            param += ",media=disk";
-            if (!imagePath.equals("")) {
+            // Include driveId so QMP eject and blockdev-change-medium can target IDE drives
+            String param = "id=" + driveId + ",index=" + ideIndex + ",if=ide,media=" + media;
+            if (!imagePath.isEmpty()) {
                 param += ",file=" + qemuOpt(imagePath);
             }
-            if(cache != null && !cache.equals("default"))
+            if (cache != null && !cache.equals("default")) {
                 param += ",cache=" + cache;
+            }
+            if (dev.isReadOnly()) {
+                param += ",readonly=on";
+            }
             paramsList.add(param);
+            ideIndex++;
         }
     }
 
@@ -668,10 +744,10 @@ class VMExecutor extends MachineExecutor {
         return QubeApplication.arch == Config.Arch.sparc ? "" : ",bus=esp.0";
     }
 
-    private static final String AHCI_ID = "qubeahci";
+    private static final String AHCI_ID = "ahci";
 
-    private static final String VIRTIO_SCSI_ID = "qubevirtioscsi";
-    private static final String LSI_SCSI_ID = "qubelsi";
+    private static final String VIRTIO_SCSI_ID = "virtio_scsi";
+    private static final String LSI_SCSI_ID = "lsi";
 
     private void addScsiController(ArrayList<String> paramsList) {
         String dev = "virtio-scsi-pci,id=" + VIRTIO_SCSI_ID;
@@ -690,14 +766,18 @@ class VMExecutor extends MachineExecutor {
     }
 
     private void addAhciController(ArrayList<String> paramsList) {
-        String dev = "ich9-ahci,id=" + AHCI_ID;
+        addAhciControllerWithId(paramsList, AHCI_ID);
+    }
+
+    private void addAhciControllerWithId(ArrayList<String> paramsList, String id) {
+        String dev = "ich9-ahci,id=" + id;
         if (!paramsList.contains(dev)) {
             paramsList.add("-device");
             paramsList.add(dev);
         }
     }
 
-    private static final String USB_ID = "qubeusb";
+    private static final String USB_ID = "usb";
 
     private void addUsbController(ArrayList<String> paramsList) {
         String dev = "qemu-xhci,id=" + USB_ID;
@@ -708,156 +788,77 @@ class VMExecutor extends MachineExecutor {
     }
 
     // Backend only, the caller attaches it to a device
-    private void addNoneDrive(ArrayList<String> paramsList, String id, String media, String imagePath, String cache) {
+    private void addNoneDrive(ArrayList<String> paramsList, String id, String media, String imagePath, String cache, boolean readOnly) {
         String param = "if=none,id=" + id + ",media=" + media;
-        if (!imagePath.equals(""))
+        if (imagePath != null && !imagePath.equals(""))
             param += ",file=" + qemuOpt(imagePath);
         if (cache != null && !cache.equals("default"))
             param += ",cache=" + cache;
+        if (readOnly && imagePath != null && !imagePath.equals(""))
+            param += ",readonly=on";
         paramsList.add("-drive");
         paramsList.add(param);
     }
 
-    public void addSharedFolder(ArrayList<String> paramsList, String sharedFolderPath) {
-        if (!Config.enableSharedFolder || sharedFolderPath == null || sharedFolderPath.trim().isEmpty())
-            return;
+    private static final String VIRTIO_SERIAL_ID = "virtio_serial";
 
-        // QEMU's "fat:rw:" and virtio-9p "local" fsdev backends both need a real path, not a SAF content:// URI
-       // or it fails to create its temp file and crashes the whole process.
-        String realPath = FileUtils.getRealPathForSharedFolder(QubeApplication.getInstance(), sharedFolderPath);
-        if (realPath == null) {
-            Log.w(TAG, "Shared folder could not be resolved to a real path, skipping: " + sharedFolderPath);
-            ToastUtils.toastLong(QubeApplication.getInstance(),
-                    QubeApplication.getInstance().getString(R.string.SharedFolderNotSupported));
-            return;
-        }
-
-        if ("virtio9p".equals(getMachine().getSharedFolderType())) {
-            addSharedFolderVirtio9p(paramsList, realPath);
-        } else {
-            addSharedFolderVvfat(paramsList, realPath);
-        }
-    }
-
-    // Adding the shared folder as an emulated FAT hard disk (if vvfat)
-    private void addSharedFolderVvfat(ArrayList<String> paramsList, String realPath) {
-        //XXX; We use hdd to mount any virtual fat drives
-        paramsList.add("-drive"); //empty
-        String driveParams = "index=3";
-        driveParams += ",media=disk";
-        driveParams += ",if=ide";
-        driveParams += ",format=raw";
-        driveParams += ",file=fat:";
-        driveParams += "rw:"; //Always Read/Write
-        driveParams += qemuOpt(realPath);
-        paramsList.add(driveParams);
-    }
-
-    // Passing the folder straight through via virtfs (if virtio9p)
-    private void addSharedFolderVirtio9p(ArrayList<String> paramsList, String realPath) {
-        paramsList.add("-fsdev");
-        //XXX: virtfs doesn't need to image/sync additional step
-        String fsdevParams = "local";
-        fsdevParams += ",id=" + SHARED_FOLDER_FSDEV_ID;
-        fsdevParams += ",path=" + qemuOpt(realPath);
-        // TODO: add an option using security_model=passthrough for rooted users
-        // since it has real permission control instead of using mapped-file metadata shadow file
-        fsdevParams += ",security_model=mapped-file";
-        paramsList.add(fsdevParams);
-
-        paramsList.add("-device");
-        String deviceParams = "virtio-9p-pci";
-        deviceParams += ",fsdev=" + SHARED_FOLDER_FSDEV_ID;
-        deviceParams += ",mount_tag=" + SHARED_FOLDER_MOUNT_TAG;
-        paramsList.add(deviceParams);
-    }
-
-    public void addRemovableDrives(ArrayList<String> paramsList) {
-        String cdImagePath = getDriveFilePath(getMachine().getCdImagePath());
-        if (cdImagePath != null) {
-            String cdInterface = getMachine().getCDInterface();
-            if ("ahci".equals(cdInterface)) {
-                addNoneDrive(paramsList, cdDeviceName, "cdrom", cdImagePath, null);
-                addAhciController(paramsList);
-                paramsList.add("-device");
-                paramsList.add("ide-cd,drive=" + cdDeviceName + ",bus=" + AHCI_ID + ".4");
-            } else if ("virtio-scsi-pci".equals(cdInterface)) {
-                addNoneDrive(paramsList, cdDeviceName, "cdrom", cdImagePath, null);
-                addScsiController(paramsList);
-                paramsList.add("-device");
-                paramsList.add("scsi-cd,drive=" + cdDeviceName + ",bus=" + VIRTIO_SCSI_ID + ".0,scsi-id=0");
-            } else if ("lsi53c895a".equals(cdInterface)) {
-                addNoneDrive(paramsList, cdDeviceName, "cdrom", cdImagePath, null);
-                addLsiScsiController(paramsList);
-                paramsList.add("-device");
-                paramsList.add("scsi-cd,drive=" + cdDeviceName + ",bus=" + LSI_SCSI_ID + ".0,scsi-id=0");
-            } else if ("esp".equals(cdInterface)) {
-                // built-in ESP, attach directly to its SCSI bus
-                addNoneDrive(paramsList, cdDeviceName, "cdrom", cdImagePath, null);
-                paramsList.add("-device");
-                paramsList.add("scsi-cd,drive=" + cdDeviceName + espBusOpt() + ",scsi-id=4");
-            } else if ("piix3-ide".equals(cdInterface) || "piix4-ide".equals(cdInterface)) {
-                String ctrlId = "qubeide_" + cdInterface.replace("-", "_");
-                if (!paramsList.contains(cdInterface + ",id=" + ctrlId)) {
-                    paramsList.add("-device");
-                    paramsList.add(cdInterface + ",id=" + ctrlId);
-                }
-                paramsList.add("-drive");
-                String cdParam = "if=none,id=" + cdDeviceName + ",media=cdrom";
-                if (!cdImagePath.equals("")) {
-                    cdParam += ",file=" + qemuOpt(cdImagePath);
-                }
-                paramsList.add(cdParam);
-                // id matches cdDeviceName so QMP media change/eject keeps working
-                paramsList.add("-device");
-                paramsList.add("ide-cd,drive=" + cdDeviceName + ",bus=" + ctrlId + ".1,unit=0");
-            } else {
-                paramsList.add("-drive"); //empty
-                String param = "index=2";
-                param += ",if=";
-                param += cdInterface;
-                param += ",media=cdrom";
-                if (!cdImagePath.equals("")) {
-                    param += ",file=" + qemuOpt(cdImagePath);
-                }
-                paramsList.add(param);
-            }
-        }
-
-        String fdaImagePath = getDriveFilePath(getMachine().getFdaImagePath());
-        if (Config.enableEmulatedFloppy && fdaImagePath != null) {
-            paramsList.add("-drive"); //empty
-            String param = "index=0,if=floppy";
-            if (!fdaImagePath.equals("")) {
-                param += ",file=" + qemuOpt(fdaImagePath);
-            }
-            paramsList.add(param);
-        }
-
-        String fdbImagePath = getDriveFilePath(getMachine().getFdbImagePath());
-        if (Config.enableEmulatedFloppy && fdbImagePath != null) {
-            paramsList.add("-drive"); //empty
-            String param = "index=1,if=floppy";
-            if (!fdbImagePath.equals("")) {
-                param += ",file=" + qemuOpt(fdbImagePath);
-            }
-            paramsList.add(param);
-        }
-
-        // USB drive is a removable usb-storage disk, so it can be empty and swapped over QMP
-        String usbImagePath = getDriveFilePath(getMachine().getUsbImagePath());
-        if (usbImagePath != null) {
-            addNoneDrive(paramsList, usbDeviceName, "disk", usbImagePath, null);
-            addUsbController(paramsList);
-            String usbDevice = "usb-storage,drive=" + usbDeviceName + ",bus=" + USB_ID + ".0,removable=on";
-            // -boot order has no letter for USB (and is ignored on arm), so boot order uses bootindex
-            if ("USB".equals(getMachine().getBootDevice()))
-                usbDevice += ",bootindex=0";
+    private void addVirtioSerialController(ArrayList<String> paramsList) {
+        String dev = "virtio-serial-pci,id=" + VIRTIO_SERIAL_ID;
+        if (!paramsList.contains(dev)) {
             paramsList.add("-device");
-            paramsList.add(usbDevice);
+            paramsList.add(dev);
         }
     }
 
+    private void addSerialOptions(ArrayList<String> paramsList) {
+        ArrayList<SerialPortConfig> ports = getMachine().getSerialPorts();
+        if (ports == null || ports.isEmpty()) {
+            return;
+        }
+        int virtPortIndex = 0;
+        for (int i = 0; i < ports.size(); i++) {
+            SerialPortConfig port = ports.get(i);
+            if (!port.isEnabled()) {
+                continue;
+            }
+            String chardevId = "ser_" + i;
+            String backend = port.getBackend();
+            if (SerialPortConfig.BACKEND_TERMINAL.equals(backend)) {
+                // Terminal backend connects to QEMU via a local Unix domain socket
+                String sockPath = QubeApplication.getLocalSerialSocketPath(port.getId());
+                File sockFile = new File(sockPath);
+                if (sockFile.exists()) {
+                    sockFile.delete();
+                }
+                paramsList.add("-chardev");
+                paramsList.add("socket,id=" + chardevId + ",path=" + qemuOpt(sockPath) + ",server=on,wait=off");
+            } else {
+                paramsList.add("-chardev");
+                paramsList.add("socket,id=" + chardevId + ",host=127.0.0.1,port=" + port.getTcpPort() + ",server=on,wait=off");
+            }
+
+            String type = port.getType();
+            if (SerialPortConfig.TYPE_HVC.equals(type)) {
+                addVirtioSerialController(paramsList);
+                paramsList.add("-device");
+                paramsList.add("virtconsole,chardev=" + chardevId);
+            } else if (SerialPortConfig.TYPE_VIRTIO_SERIAL.equals(type)) {
+                addVirtioSerialController(paramsList);
+                paramsList.add("-device");
+                paramsList.add("virtserialport,chardev=" + chardevId + ",name=port_" + virtPortIndex);
+                virtPortIndex++;
+            } else if (SerialPortConfig.TYPE_ISA_SERIAL.equals(type)) {
+                paramsList.add("-device");
+                paramsList.add("isa-serial,chardev=" + chardevId);
+            } else if (SerialPortConfig.TYPE_PCI_SERIAL.equals(type)) {
+                paramsList.add("-device");
+                paramsList.add("pci-serial,chardev=" + chardevId);
+            } else {
+                paramsList.add("-serial");
+                paramsList.add("chardev:" + chardevId);
+            }
+        }
+    }
 
     protected String changedev(String dev, String value) {
         String response = QmpClient.sendCommand(QmpClient.getChangeDeviceCommand(dev, value));
@@ -928,45 +929,22 @@ class VMExecutor extends MachineExecutor {
         }).start();
     }
 
+    // Eject or swap media on a StorageDeviceConfig drive via QMP using its drive_x id
     @Override
-    public String getDeviceName(MachineProperty driveProperty) {
-        switch (driveProperty) {
-            case CDROM:
-                return cdDeviceName;
-            case FDA:
-                return fdaDeviceName;
-            case FDB:
-                return fdbDeviceName;
-            case USB:
-                return usbDeviceName;
+    public boolean changeRemovableStorageDevice(final StorageDeviceConfig dev, final String imagePath) {
+        if (dev == null) {
+            return false;
         }
-        return null;
-    }
-
-    /**
-     * Function sends a command via qmp to change or eject the removable device
-     *
-     * @param drive     The device to be changed
-     * @param imagePath If its null it ejects the drive otherwise it uses the disk file at that path
-     */
-    public boolean changeRemovableDevice(final MachineProperty drive, final String imagePath) {
         if (!QubeSettingsManager.getEnableQmp(QubeApplication.getInstance())) {
             ToastUtils.toastShort(QubeApplication.getInstance(), QubeApplication.getInstance().getString(R.string.EnableQMPForChangingDrives));
             return false;
         }
-        String dev = getDeviceName(drive);
-
-        //XXX: first we eject any previous media
-        String response = VMExecutor.this.ejectdev(dev);
-
+        String driveId = dev.getId();
+        ejectdev(driveId);
         if (imagePath == null || imagePath.trim().equals("")) {
             return true;
         }
-
-        //XXX: we encode some characters from the document file path so it's processed
-        // correctly by qemu
         String imagePathConverted = getDriveFilePath(imagePath);
-
         if (!FileUtils.fileValid(imagePathConverted)) {
             String msg = QubeApplication.getInstance().getString(R.string.CouldNotOpenDocFile) + " "
                     + FileUtils.getFullPathFromDocumentFilePath(imagePathConverted)
@@ -974,11 +952,8 @@ class VMExecutor extends MachineExecutor {
             ToastUtils.toastLong(QubeApplication.getInstance(), msg);
             return false;
         }
-        response = VMExecutor.this.changedev(dev, imagePathConverted);
-        if (response == null)
-            return false;
-
-        return true;
+        String response = changedev(driveId, imagePathConverted);
+        return response != null;
     }
 
     /**

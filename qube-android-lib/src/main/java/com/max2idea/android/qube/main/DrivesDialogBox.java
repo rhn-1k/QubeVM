@@ -9,9 +9,10 @@ import androidx.appcompat.app.AlertDialog;
 import android.content.DialogInterface;
 import android.os.Handler;
 import android.os.Looper;
-import android.util.Log;
+import android.view.Gravity;
 import android.view.View;
 import android.widget.AdapterView;
+import android.widget.ImageView;
 import android.widget.AdapterView.OnItemSelectedListener;
 import android.widget.ArrayAdapter;
 import android.widget.LinearLayout;
@@ -25,7 +26,7 @@ import com.max2idea.android.qube.machine.Machine.FileType;
 import com.max2idea.android.qube.machine.MachineAction;
 import com.max2idea.android.qube.machine.MachineController;
 import com.max2idea.android.qube.machine.MachineFilePaths;
-import com.max2idea.android.qube.machine.MachineProperty;
+import com.max2idea.android.qube.machine.StorageDeviceConfig;
 import com.max2idea.android.qube.ui.SpinnerAdapter;
 import com.max2idea.android.qube.files.FileUtils;
 
@@ -34,20 +35,18 @@ import java.util.ArrayList;
 /** A simple custom dialog that serves as a way to change removable drives for Qube.
  * This class communicates passively with the ViewController which observes for changes on the ui.
  */
-public class DrivesDialogBox implements Machine.ChangeListener {
+public class DrivesDialogBox {
     private static final String TAG = "DrivesDialogBox";
 
     private final Machine currMachine;
     private final AlertDialog dialog;
-    public Spinner mCD;
-    public Spinner mFDA;
-    public Spinner mFDB;
-    public Spinner mUSB;
-    public LinearLayout mCDLayout;
-    public LinearLayout mFDALayout;
-    public LinearLayout mFDBLayout;
-    public LinearLayout mUSBLayout;
+    private LinearLayout container;
     public FileType fileType;
+    private final ArrayList<Spinner> dynamicSpinners = new ArrayList<>();
+    private final ArrayList<StorageDeviceConfig> dynamicDevices = new ArrayList<>();
+    // Remember which dynamic spinner opened the file picker so result updates that exact drive
+    private StorageDeviceConfig pendingStorageDev;
+    private Spinner pendingStorageSpinner;
     private Activity activity;
     private ViewListener viewListener;
 
@@ -65,10 +64,8 @@ public class DrivesDialogBox implements Machine.ChangeListener {
             @Override
             public void onDismiss(DialogInterface dialogInterface) {
                 setViewListener(null);
-                MachineController.getInstance().getMachine().removeChangeListener(DrivesDialogBox.this);
             }
         });
-        MachineController.getInstance().getMachine().addChangeListener(this);
     }
 
     public void show() {
@@ -95,51 +92,38 @@ public class DrivesDialogBox implements Machine.ChangeListener {
     }
 
     private void getWidgets() {
-        mCD = (Spinner) dialog.findViewById(R.id.cdromimgval);
-        mCDLayout = dialog.findViewById(R.id.cdromimgl);
-
-        mFDA = (Spinner) dialog.findViewById(R.id.floppyimgval);
-        mFDALayout = dialog.findViewById(R.id.floppyimgl);
-
-        mFDB = (Spinner) dialog.findViewById(R.id.floppybimgval);
-        mFDBLayout = dialog.findViewById(R.id.floppybimgl);
-
-        mUSB = (Spinner) dialog.findViewById(R.id.usbimgval);
-        mUSBLayout = dialog.findViewById(R.id.usbimgl);
-
+        container = dialog.findViewById(R.id.removable_drives);
     }
 
-    private void setupListeners() {
-        setupListener(mCD, MachineProperty.CDROM, FileType.CDROM);
-        setupListener(mFDA, MachineProperty.FDA, FileType.FDA);
-        setupListener(mFDB, MachineProperty.FDB, FileType.FDB);
-        setupListener(mUSB, MachineProperty.USB, FileType.USB);
+    private FileType getRemovableFileType(String deviceType) {
+        if (StorageDeviceConfig.TYPE_USB.equals(deviceType))
+            return FileType.USB;
+        if (StorageDeviceConfig.TYPE_FLOPPY.equals(deviceType))
+            return FileType.FDA;
+        return FileType.CDROM;
     }
 
-    private void setupListener(final Spinner spinner, final MachineProperty machineDrive,
-                               final FileType fileType) {
+    // Position 0 ejects media, 1 opens file picker, and 2+ swaps to selected recent image
+    private void setupDynamicListener(final Spinner spinner, final StorageDeviceConfig dev, final FileType ft) {
         spinner.setOnItemSelectedListener(new OnItemSelectedListener() {
             public void onItemSelected(AdapterView<?> parentView, View selectedItemView, int position, long id) {
-                setDriveValue(spinner, position, machineDrive, fileType);
+                String diskValue = (String) ((ArrayAdapter<?>) spinner.getAdapter()).getItem(position);
+                if (position == 0) {
+                    MachineController.getInstance().changeRemovableStorageDevice(dev, "");
+                } else if (position == 1) {
+                    fileType = ft;
+                    pendingStorageDev = dev;
+                    pendingStorageSpinner = spinner;
+                    FileUtils.browse(activity, ft, Config.OPEN_IMAGE_FILE_REQUEST_CODE);
+                    spinner.setSelection(0);
+                } else if (position > 1) {
+                    MachineController.getInstance().changeRemovableStorageDevice(dev, diskValue);
+                }
             }
 
             public void onNothingSelected(AdapterView<?> parentView) {
             }
         });
-    }
-
-    private void setDriveValue(Spinner spinner, int position, MachineProperty driveLabel,
-                               FileType filetype) {
-        String diskValue = (String) ((ArrayAdapter<?>) spinner.getAdapter()).getItem(position);
-        if (position == 0) {
-            notifyFieldChange(MachineProperty.REMOVABLE_DRIVE, new Object[]{ driveLabel, ""});
-        } else if (position == 1) {
-            this.fileType = filetype;
-            FileUtils.browse(activity, filetype, Config.OPEN_IMAGE_FILE_REQUEST_CODE);
-            spinner.setSelection(0);
-        } else if (position > 1) {
-            notifyFieldChange(MachineProperty.REMOVABLE_DRIVE, new Object[]{ driveLabel, diskValue});
-        }
     }
 
     public void populateDiskAdapter(final Spinner spinner, final FileType fileType, final boolean createOption,
@@ -150,7 +134,7 @@ public class DrivesDialogBox implements Machine.ChangeListener {
                 final ArrayList<String> arraySpinner = new ArrayList<>();
                 arraySpinner.add(activity.getString(R.string.none));
                 if (createOption)
-                    arraySpinner.add("New");
+                    arraySpinner.add(Config.NEW);
                 arraySpinner.add(activity.getString(R.string.open));
                 final int index = arraySpinner.size();
                 for (String file : oldHDs) {
@@ -175,31 +159,73 @@ public class DrivesDialogBox implements Machine.ChangeListener {
     private void initUI() {
         Thread thread = new Thread(new Runnable() {
             public void run() {
-                if (currMachine.isEnableCDROM()) {
-                    populateDiskAdapter(mCD, FileType.CDROM, false, currMachine.getCdImagePath());
-                } else {
-                    mCDLayout.setVisibility(View.GONE);
-                }
-                if (currMachine.isEnableFDA()) {
-                    populateDiskAdapter(mFDA, FileType.FDA, false, currMachine.getFdaImagePath());
-                } else {
-                    mFDALayout.setVisibility(View.GONE);
-                }
-                if (currMachine.isEnableFDB()) {
-                    populateDiskAdapter(mFDB, FileType.FDB, false, currMachine.getFdbImagePath());
-                } else {
-                    mFDBLayout.setVisibility(View.GONE);
-                }
-                if (currMachine.isEnableUSB()) {
-                    populateDiskAdapter(mUSB, FileType.USB, false, currMachine.getUsbImagePath());
-                } else {
-                    mUSBLayout.setVisibility(View.GONE);
-                }
-                new Handler(Looper.getMainLooper()).postDelayed(new Runnable() {
-                    public void run() {
-                        setupListeners();
+                final ArrayList<StorageDeviceConfig> storageDevices = currMachine.getStorageDevices();
+                // Build one row per active removable drive so QGE shows all CD, USB, and Floppy drives
+                final ArrayList<StorageDeviceConfig> removable = new ArrayList<>();
+                int floppyCount = 0;
+                for (int i = 0; i < storageDevices.size(); i++) {
+                    StorageDeviceConfig dev = storageDevices.get(i);
+                    if (dev.isRemovable() && dev.getPath() != null && !dev.getPath().trim().isEmpty()) {
+                        // QEMU limits floppy controller to 2 drives, index 0 and 1
+                        if (StorageDeviceConfig.TYPE_FLOPPY.equals(dev.getDeviceType())) {
+                            int maxFloppy = StorageDeviceConfig.getMaxDevices(StorageDeviceConfig.TYPE_FLOPPY);
+                            if (maxFloppy >= 0 && floppyCount >= maxFloppy) {
+                                continue;
+                            }
+                            floppyCount++;
+                        }
+                        removable.add(dev);
                     }
-                }, 500);
+                }
+                if (!removable.isEmpty()) {
+                    new Handler(Looper.getMainLooper()).post(new Runnable() {
+                        public void run() {
+                            dynamicSpinners.clear();
+                            dynamicDevices.clear();
+                            int pad = (int) (10 * activity.getResources().getDisplayMetrics().density);
+                            int iconSize = (int) (48 * activity.getResources().getDisplayMetrics().density);
+                            int iconPad = (int) (5 * activity.getResources().getDisplayMetrics().density);
+                            for (int i = 0; i < removable.size(); i++) {
+                                StorageDeviceConfig dev = removable.get(i);
+                                LinearLayout row = new LinearLayout(activity);
+                                row.setOrientation(LinearLayout.HORIZONTAL);
+                                row.setPadding(pad, pad, pad, pad);
+                                ImageView icon = new ImageView(activity);
+                                LinearLayout.LayoutParams iconLp = new LinearLayout.LayoutParams(iconSize, iconSize);
+                                iconLp.gravity = Gravity.CENTER_VERTICAL;
+                                icon.setLayoutParams(iconLp);
+                                icon.setPadding(0, 0, iconPad, 0);
+                                FileType ft = getRemovableFileType(dev.getDeviceType());
+                                if (StorageDeviceConfig.TYPE_USB.equals(dev.getDeviceType())) {
+                                    icon.setImageResource(R.drawable.usb_24px);
+                                } else if (StorageDeviceConfig.TYPE_FLOPPY.equals(dev.getDeviceType())) {
+                                    icon.setImageResource(R.drawable.save_24px);
+                                } else {
+                                    icon.setImageResource(R.drawable.album_24px);
+                                }
+                                row.addView(icon);
+                                Spinner sp = new Spinner(activity);
+                                LinearLayout.LayoutParams spLp = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
+                                spLp.gravity = Gravity.CENTER_VERTICAL;
+                                sp.setLayoutParams(spLp);
+                                row.addView(sp);
+                                container.addView(row);
+                                dynamicSpinners.add(sp);
+                                dynamicDevices.add(dev);
+                                populateDiskAdapter(sp, ft, false, dev.getPath());
+                            }
+                        }
+                    });
+                    new Handler(Looper.getMainLooper()).postDelayed(new Runnable() {
+                        public void run() {
+                            for (int i = 0; i < dynamicSpinners.size(); i++) {
+                                StorageDeviceConfig dev = dynamicDevices.get(i);
+                                FileType ft = getRemovableFileType(dev.getDeviceType());
+                                setupDynamicListener(dynamicSpinners.get(i), dev, ft);
+                            }
+                        }
+                    }, 500);
+                }
             }
         });
         thread.setPriority(Thread.MIN_PRIORITY);
@@ -208,18 +234,12 @@ public class DrivesDialogBox implements Machine.ChangeListener {
 
     public void setDriveAttr(FileType fileType, final String file) {
         notifyAction(MachineAction.INSERT_FAV, new Object[]{file, fileType});
-        if (fileType == FileType.CDROM && file != null && !file.trim().equals("")) {
-            notifyFieldChange(MachineProperty.REMOVABLE_DRIVE, new Object[]{ MachineProperty.CDROM, file});
-            setSpinnerValue(mCD, file);
-        } else if (file != null && !file.trim().equals("") && fileType == FileType.FDA) {
-            notifyFieldChange(MachineProperty.REMOVABLE_DRIVE, new Object[]{ MachineProperty.FDA, file});
-            setSpinnerValue(mFDA, file);
-        } else if (file != null && !file.trim().equals("") && fileType == FileType.FDB) {
-            notifyFieldChange(MachineProperty.REMOVABLE_DRIVE, new Object[]{ MachineProperty.FDB, file});
-            setSpinnerValue(mFDB, file);
-        } else if (file != null && !file.trim().equals("") && fileType == FileType.USB) {
-            notifyFieldChange(MachineProperty.REMOVABLE_DRIVE, new Object[]{ MachineProperty.USB, file});
-            setSpinnerValue(mUSB, file);
+        if (pendingStorageDev != null && pendingStorageSpinner != null && file != null && !file.trim().equals("")) {
+            MachineController.getInstance().changeRemovableStorageDevice(pendingStorageDev, file);
+            setSpinnerValue(pendingStorageSpinner, file);
+            pendingStorageDev = null;
+            pendingStorageSpinner = null;
+            return;
         }
     }
 
@@ -256,36 +276,8 @@ public class DrivesDialogBox implements Machine.ChangeListener {
 
     }
 
-    public void notifyFieldChange(MachineProperty property, Object value) {
-        if(viewListener !=null)
-            viewListener.onFieldChange(property, value);
-    }
-
     public void notifyAction(MachineAction action, Object value) {
         if(viewListener !=null)
             viewListener.onAction(action, value);
-    }
-
-    @Override
-    public void onMachineChanged(Machine machine, MachineProperty property, Object value) {
-        //XXX: if the executor is not able to change the drive then we reset the spinner
-        switch(property) {
-            case CDROM:
-                if(value == null)
-                    setDiskValue(mCD, "");
-                break;
-            case FDA:
-                if(value == null)
-                    setDiskValue(mFDA, "");
-                break;
-            case FDB:
-                if(value == null)
-                    setDiskValue(mFDB, "");
-                break;
-            case USB:
-                if(value == null)
-                    setDiskValue(mUSB, "");
-                break;
-        }
     }
 }

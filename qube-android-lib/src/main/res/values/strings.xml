@@ -56,7 +56,7 @@
     <string name="advancedTools">Advanced Tools</string>
     <string name="faq">FAQ</string>
     <string name="open">Open</string>
-    <string name="enableMTTCG">Enable MTTCG</string>
+    <string name="enableMTTCG">MTTCG</string>
     <string name="enableMTTCGWarning">Enabling MTTCG requires a phone with multi cores cpu.\nIf you don\'t know what this is press Cancel.\n\nIf you experience app crashing or freezing disable this option. Do you want to continue?</string>
     <string name="tcgBufferLabel">TCG Buffer</string>
     <string name="failToCreateMachineDirError">Could not create internal machine directory</string>
@@ -126,6 +126,7 @@
     <string name="AudioCard">Audio Card</string>
     <string name="IAcknowledge">I Acknowledge</string>
     <string name="NewMachineName">New Machine Name</string>
+    <string name="MachineNameHint">Enter the machine name</string>
     <string name="Create">Create</string>
     <string name="MachineNameCannotBeEmpty">Machine name cannot be empty</string>
     <string name="ShutdownVM">Shutdown VM</string>
@@ -136,7 +137,7 @@
     <string name="MachineDeleted">Machine deleted</string>
     <string name="ExternalVNCEnabledWarning">You have enabled External VNC. Anyone on the same network could access and control your virtual machine! Make sure you trust your network. Continue?</string>
     <string name="EnableKVMWarning">Warning! You will need an Android Device with the same architecture as the emulated Guest. Make sure you have installed an Android kernel with KVM support. If you do not know what this is press Cancel now.\n\nIf you experience crashes disable this option. Do you want to continue?</string>
-    <string name="EnableKVM">Enable KVM</string>
+    <string name="EnableKVM">KVM</string>
     <string name="server">Server</string>
     <string name="ExtraParams">Extra Params</string>
     <string name="CouldNotCreateBaseDir">Could not create base directory</string>
@@ -161,6 +162,7 @@
     <string name="FullAccessWarning">Please allow access to your device\'s storage, without it, the app will not work</string>
     <string name="OkIUnderstand">Allow</string>
     <string name="SendText">Send Text</string>
+    <string name="send_text_hint">Enter text to send</string>
     <string name="Send">Send</string>
     <string name="GoToWiki">Wiki</string>
     <string name="Discord">Discord</string>
@@ -176,6 +178,7 @@
     <string name="ExternalMouseDescr">External Mouse (Desktop)</string>
     <string name="Mouse">Mouse</string>
     <string name="ImageName">Image Name</string>
+    <string name="ImageNameHint">Enter the image name</string>
     <string name="Volume">Volume</string>
     <string name="NewVersion">New Version:</string>
     <string name="Network">Network</string>
@@ -222,10 +225,6 @@
 
     <!-- Storage section -->
     <string name="section_disks">Disks</string>
-    <string name="hard_disk_a_label">Hard Disk A</string>
-    <string name="hard_disk_b_label">Hard Disk B</string>
-    <string name="hard_disk_c_label">Hard Disk C</string>
-    <string name="hard_disk_d_label">Hard Disk D</string>
     <string-array name="diskSizeOptions">
         <item>1GB (Growable)</item>
         <item>2GB (Growable)</item>
@@ -240,7 +239,6 @@
     </string-array>
 
     <!-- Removable Storage section -->
-    <string name="section_removable">Removable</string>
     <string name="cdrom_label">CDROM</string>
     <string name="floppy_a_label">Floppy A</string>
     <string name="floppy_b_label">Floppy B</string>
@@ -335,14 +333,6 @@
     <string name="summary_cpu">CPU</string>
     <string name="summary_cpu_plural">CPUs</string>
     <string name="summary_mb">MB</string>
-    <string name="summary_hda">HDA</string>
-    <string name="summary_hdb">HDB</string>
-    <string name="summary_hdc">HDC</string>
-    <string name="summary_hdd">HDD</string>
-    <string name="summary_cdrom">CDROM</string>
-    <string name="summary_fda">FDA</string>
-    <string name="summary_fdb">FDB</string>
-    <string name="summary_usb">USB</string>
     <string name="summary_boot_from">Boot from</string>
     <string name="summary_kernel">kernel</string>
     <string name="summary_initrd">initrd</string>
@@ -365,4 +355,33 @@
     <string name="pref_category_virtual_keys">Virtual Keys</string>
     <string name="pref_category_disk">Disk</string>
 
+
+    <!-- Storage and Serial Management -->
+    <string name="hard_disk_label">Hard Disk</string>
+    <string name="floppy_label">Floppy</string>
+    <string name="confirm_delete_device">Are you sure you want to remove this device?</string>
+    <string name="confirm_delete_serial">Are you sure you want to remove this serial port?</string>
+    <string name="add_storage_device">Add Storage Device</string>
+    <string name="edit_storage_device">Edit Storage Device</string>
+    <string name="device_type">Device Type</string>
+    <string name="storage_interface">Interface</string>
+    <string name="browse_file">Browse File</string>
+    <string name="create_new_disk">Create New Disk</string>
+    <string name="no_storage_devices">No storage devices attached</string>
+    <string name="read_only">Read-only</string>
+    <string name="drive_limit_reached">You can\'t create more than %d for this drive type</string>
+
+    <string name="section_serial">Serial Ports</string>
+    <string name="add_serial_port">Add Serial Port</string>
+    <string name="edit_serial_port">Edit Serial Port</string>
+    <string name="serial_port_label">Label</string>
+    <string name="serial_port_type">Port Type</string>
+    <string name="serial_port_backend">Backend</string>
+    <string name="serial_port_tcp_port">TCP Port</string>
+    <string name="no_serial_ports_configured">No serial ports configured</string>
+    <string name="console_toggle">Toggle Console</string>
+    <string name="no_serial_console_ports">No serial port with Terminal backend is configured.</string>
+    <string name="serial_send">Send</string>
+    <string name="serial_clear">Clear</string>
+    <string name="serial_input_hint">Type command and press Send…</string>
 </resources>

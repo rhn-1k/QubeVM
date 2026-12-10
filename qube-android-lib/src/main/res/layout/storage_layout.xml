@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
     android:id="@+id/storagesectionl"
     android:layout_width="fill_parent"
@@ -71,170 +72,30 @@
         android:paddingEnd="25dp"
         android:paddingBottom="25dp">
 
-            <LinearLayout
-                android:id="@+id/hdaimgl"
-                android:layout_width="fill_parent"
+            <TextView
+                android:id="@+id/storageDevicesEmptyStr"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:orientation="horizontal">
-
-                <ImageView
-                    android:id="@+id/hdaoptions"
-                    android:layout_width="48dp"
-                    android:layout_height="48dp"
-                    android:layout_gravity="center_vertical"
-                    android:paddingRight="5dp"
-                    android:src="@drawable/hard_drive_24px" />
-
-                <TextView
-                    android:id="@+id/hdaimgstr"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_gravity="center_vertical"
-                    android:text="@string/hard_disk_a_label"
-                    android:textSize="15sp" />
-
-                <Spinner
-                    android:id="@+id/hdaimgval"
-                    android:layout_width="fill_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_gravity="center_vertical"
-                    android:gravity="right"
-                    android:singleLine="true"
-                    android:text=""
-                    android:textSize="15sp" />
-            </LinearLayout>
+                android:paddingBottom="8dp"
+                android:text="@string/no_storage_devices"
+                android:textSize="14sp"
+                android:alpha="0.7" />
 
             <LinearLayout
-                android:id="@+id/hdbimgl"
-                android:layout_width="fill_parent"
+                android:id="@+id/storageDevicesList"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:orientation="horizontal">
+                android:orientation="vertical" />
 
-                <ImageView
-                    android:id="@+id/hdboptions"
-                    android:layout_width="48dp"
-                    android:layout_height="48dp"
-                    android:layout_gravity="center_vertical"
-                    android:paddingRight="5dp"
-                    android:src="@drawable/hard_drive_24px" />
-
-                <TextView
-                    android:id="@+id/hdbimgstr"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_gravity="center_vertical"
-                    android:text="@string/hard_disk_b_label"
-                    android:textSize="15sp" />
-
-                <Spinner
-                    android:id="@+id/hdbimgval"
-                    android:layout_width="fill_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_gravity="center_vertical"
-                    android:gravity="right"
-                    android:singleLine="true"
-                    android:text=""
-                    android:textSize="15sp" />
-            </LinearLayout>
-
-            <LinearLayout
-                android:id="@+id/hdcimgl"
-                android:layout_width="fill_parent"
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnAddStorageDevice"
+                style="@style/Widget.Material3Expressive.Button.TonalButton"
+                android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:orientation="horizontal">
-
-                <ImageView
-                    android:id="@+id/hdcoptions"
-                    android:layout_width="48dp"
-                    android:layout_height="48dp"
-                    android:layout_gravity="center_vertical"
-                    android:paddingRight="5dp"
-                    android:src="@drawable/hard_drive_24px" />
-
-                <TextView
-                    android:id="@+id/hdcimgstr"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_gravity="center_vertical"
-                    android:text="@string/hard_disk_c_label"
-                    android:textSize="15sp" />
-
-                <Spinner
-                    android:id="@+id/hdcimgval"
-                    android:layout_width="fill_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_gravity="center_vertical"
-                    android:gravity="right"
-                    android:singleLine="true"
-                    android:text=""
-                    android:textSize="15sp" />
-            </LinearLayout>
-
-            <LinearLayout
-                android:id="@+id/hddimgl"
-                android:layout_width="fill_parent"
-                android:layout_height="wrap_content"
-                android:orientation="horizontal">
-
-                <ImageView
-                    android:id="@+id/hddoptions"
-                    android:layout_width="48dp"
-                    android:layout_height="48dp"
-                    android:layout_gravity="center_vertical"
-                    android:paddingRight="5dp"
-                    android:src="@drawable/hard_drive_24px" />
-
-                <TextView
-                    android:id="@+id/hddimgstr"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_gravity="center_vertical"
-                    android:text="@string/hard_disk_d_label"
-                    android:textSize="15sp" />
-
-                <Spinner
-                    android:id="@+id/hddimgval"
-                    android:layout_width="fill_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_gravity="center_vertical"
-                    android:gravity="right"
-                    android:singleLine="true"
-                    android:text=""
-                    android:textSize="15sp" />
-            </LinearLayout>
-
-            <LinearLayout
-                android:id="@+id/sharedfolderl"
-                android:layout_width="fill_parent"
-                android:layout_height="wrap_content"
-                android:orientation="horizontal">
-
-                <ImageView
-                    android:id="@+id/sharedfolderoptions"
-                    android:layout_width="48dp"
-                    android:layout_height="48dp"
-                    android:layout_gravity="center_vertical"
-                    android:paddingRight="5dp"
-                    android:src="@drawable/folder_data_24px" />
-
-                <TextView
-                    android:id="@+id/sharedfolderstr"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_gravity="center_vertical"
-                    android:text="@string/SharedFolder"
-                    android:textSize="15sp" />
-
-                <Spinner
-                    android:id="@+id/sharedfolderval"
-                    android:layout_width="fill_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_gravity="center_vertical"
-                    android:gravity="right"
-                    android:singleLine="true"
-                    android:text=""
-                    android:textSize="15sp" />
-            </LinearLayout>
+                android:layout_marginTop="6dp"
+                android:layout_marginBottom="10dp"
+                android:text="@string/add_storage_device"
+                app:icon="@drawable/ic_plus" />
 
             <LinearLayout
                 android:id="@+id/hostsharefolderl"

@@ -131,14 +131,5 @@
             android:title="@string/UseSuperWithSingleTap" />
     </PreferenceCategory>
 
-    <PreferenceCategory android:title="@string/pref_category_disk">
-        <ListPreference
-            android:defaultValue="@string/DiskCacheDefault"
-            android:entries="@array/diskCacheLabels"
-            android:entryValues="@array/diskCacheValues"
-            android:key="diskCachePref"
-            android:summary="@string/diskCacheSummary"
-            android:title="@string/diskCache" />
-    </PreferenceCategory>
 
 </PreferenceScreen>

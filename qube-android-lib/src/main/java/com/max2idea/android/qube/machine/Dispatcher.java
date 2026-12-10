@@ -4,7 +4,6 @@ Copyright (C) Rhn 2026
  */
 package com.max2idea.android.qube.machine;
 
-import com.max2idea.android.qube.main.Config;
 import com.max2idea.android.qube.main.ViewListener;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -32,16 +31,6 @@ public final class Dispatcher implements ViewListener {
             return;
         }
         switch (property) {
-            case DRIVE_ENABLED:
-                setDriveEnabled(value);
-                break;
-            case NON_REMOVABLE_DRIVE:
-            case REMOVABLE_DRIVE:
-                setDrive(value);
-                break;
-            case MEDIA_INTERFACE:
-                setDriveMediaInterface(value);
-                break;
             case SOUNDCARD:
                 machine.setSoundCard(convertString(property, value));
                 break;
@@ -146,96 +135,20 @@ public final class Dispatcher implements ViewListener {
             case EXTRA_PARAMS:
                 machine.setExtraParams(convertString(property, value));
                 break;
+            case STORAGE_DEVICES:
+                machine.setStorageDevicesJson(convertString(property, value));
+                break;
+            case SERIAL_PORTS:
+                machine.setSerialPortsJson(convertString(property, value));
+                break;
             default:
                 throw new RuntimeException("Unmapped UI field: " + property);
-        }
-    }
-
-    private void setDriveValue(MachineProperty diskFileType, String drivePath) {
-        Machine machine = getMachine();
-        if (machine == null) {
-            return;
-        }
-        switch (diskFileType) {
-            case HDA:
-                machine.setHdaImagePath(drivePath);
-                MachineFilePaths.insertRecentFilePath(Machine.FileType.HDA, drivePath);
-                break;
-            case HDB:
-                machine.setHdbImagePath(drivePath);
-                MachineFilePaths.insertRecentFilePath(Machine.FileType.HDB, drivePath);
-                break;
-            case HDC:
-                machine.setHdcImagePath(drivePath);
-                MachineFilePaths.insertRecentFilePath(Machine.FileType.HDC, drivePath);
-                break;
-            case HDD:
-                machine.setHddImagePath(drivePath);
-                MachineFilePaths.insertRecentFilePath(Machine.FileType.HDD, drivePath);
-                break;
-            case SHARED_FOLDER:
-                machine.setSharedFolderPath(drivePath);
-                MachineFilePaths.insertRecentFilePath(Machine.FileType.SHARED_DIR, drivePath);
-                break;
-            case CDROM:
-                MachineController.getInstance().changeRemovableDevice(diskFileType, drivePath);
-                MachineFilePaths.insertRecentFilePath(Machine.FileType.CDROM, drivePath);
-                break;
-            case FDA:
-                MachineFilePaths.insertRecentFilePath(Machine.FileType.FDA, drivePath);
-                MachineController.getInstance().changeRemovableDevice(diskFileType, drivePath);
-                break;
-            case FDB:
-                MachineController.getInstance().changeRemovableDevice(diskFileType, drivePath);
-                MachineFilePaths.insertRecentFilePath(Machine.FileType.FDB, drivePath);
-                break;
-            case USB:
-                MachineController.getInstance().changeRemovableDevice(diskFileType, drivePath);
-                MachineFilePaths.insertRecentFilePath(Machine.FileType.USB, drivePath);
-                break;
-            case BIOS:
-                machine.setBios(drivePath);
-                MachineFilePaths.insertRecentFilePath(Machine.FileType.BIOS, drivePath);
-                break;
-            case BIOS_CODE:
-                machine.setBiosCode(drivePath);
-                MachineFilePaths.insertRecentFilePath(Machine.FileType.BIOS_CODE, drivePath);
-                break;
-            case BIOS_VARS:
-                machine.setBiosVars(drivePath);
-                MachineFilePaths.insertRecentFilePath(Machine.FileType.BIOS_VARS, drivePath);
-                break;
-            default:
-                break;
         }
     }
 
     private void changeMouse(String mouseCfg) {
         String[] values = mouseCfg.split(" ");
         getMachine().setMouse(values[0]);
-    }
-
-    private void setMachineEnableDevice(MachineProperty machineProperty, boolean isChecked) {
-        Machine machine = getMachine();
-        if (machine == null) {
-            return;
-        }
-        switch (machineProperty) {
-            case CDROM:
-                machine.setEnableCDROM(isChecked);
-                break;
-            case FDA:
-                machine.setEnableFDA(isChecked);
-                break;
-            case FDB:
-                machine.setEnableFDB(isChecked);
-                break;
-            case USB:
-                machine.setEnableUSB(isChecked);
-                break;
-            default:
-                break;
-        }
     }
 
     private void changeUi(String ui) {
@@ -249,78 +162,6 @@ public final class Dispatcher implements ViewListener {
         } else if ("QGE".equals(ui)) {
             machine.setRenderer(0);
             machine.setEnableVNC(0);
-        }
-    }
-
-    private void setDriveMediaInterface(Object value) {
-        Object[] params = (Object[]) value;
-        MachineProperty driveName = (MachineProperty) params[0];
-        String driveInterface = (String) params[1];
-        Machine machine = getMachine();
-        if (machine == null) {
-            return;
-        }
-        switch (driveName) {
-            case HDA:
-                machine.setHdaInterface(driveInterface);
-                break;
-            case HDB:
-                machine.setHdbInterface(driveInterface);
-                break;
-            case HDC:
-                machine.setHdcInterface(driveInterface);
-                break;
-            case HDD:
-                machine.setHddInterface(driveInterface);
-                break;
-            case CDROM:
-                machine.setCdInterface(driveInterface);
-                break;
-            case SHARED_FOLDER:
-                machine.setSharedFolderType(driveInterface);
-                break;
-            default:
-                break;
-        }
-    }
-
-    private void setDriveEnabled(Object value) {
-        Object[] params = (Object[]) value;
-        MachineProperty driveName = (MachineProperty) params[0];
-        boolean checked = (Boolean) params[1];
-        setMachineEnableDevice(driveName, checked);
-        setDriveValue(driveName, checked ? "" : null);
-    }
-
-    private void setDrive(Object value) {
-        Object[] params = (Object[]) value;
-        MachineProperty driveName = (MachineProperty) params[0];
-        String diskFileValue = (String) params[1];
-        if (Config.NONE.equals(diskFileValue) && isDriveEnabled(driveName)) {
-            setDriveValue(driveName, "");
-        } else if (Config.NONE.equals(diskFileValue) || !isDriveEnabled(driveName)) {
-            setDriveValue(driveName, null);
-        } else if (isDriveEnabled(driveName)) {
-            setDriveValue(driveName, diskFileValue);
-        }
-    }
-
-    private boolean isDriveEnabled(MachineProperty property) {
-        Machine machine = getMachine();
-        if (machine == null) {
-            return false;
-        }
-        switch (property) {
-            case CDROM:
-                return machine.isEnableCDROM();
-            case FDA:
-                return machine.isEnableFDA();
-            case FDB:
-                return machine.isEnableFDB();
-            case USB:
-                return machine.isEnableUSB();
-            default:
-                return true;
         }
     }
 

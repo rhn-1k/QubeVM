@@ -134,7 +134,8 @@ public class MachineService extends Service {
             } catch (InterruptedException e) {
                 e.printStackTrace();
             }
-            ToastUtils.toastLong(service, res);
+            // wait for the toast to be queued, System.exit below would kill it
+            ToastUtils.toastLongSync(service, res);
         }
 
         cleanUp();

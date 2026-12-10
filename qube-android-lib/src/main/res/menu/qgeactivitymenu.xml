@@ -23,6 +23,10 @@
         android:icon="@drawable/zoom_in_24px"
         android:title="@string/magnifier" />
     <item
+        android:id="@+id/itemConsoleToggle"
+        android:icon="@drawable/terminal_24px"
+        android:title="@string/console_toggle" />
+    <item
         android:id="@+id/itemDrives"
         android:icon="@drawable/hard_drive_24px"
         android:title="@string/drives"/>

@@ -56,6 +56,7 @@ import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.max2idea.android.qube.utils.ToolbarUtils;
 
 import com.qube.emu.lib.R;
+import com.max2idea.android.qube.ui.TextInputs;
 import com.max2idea.android.qube.files.FileUtils;
 import com.max2idea.android.qube.keyboard.KeySymMap;
 import com.max2idea.android.qube.keyboard.KeyboardLayoutDialog;
@@ -66,6 +67,13 @@ import com.max2idea.android.qube.machine.Machine;
 import com.max2idea.android.qube.machine.MachineAction;
 import com.max2idea.android.qube.machine.MachineController;
 import com.max2idea.android.qube.machine.MachineProperty;
+import com.max2idea.android.qube.serial.SerialPortConfig;
+import com.max2idea.android.qube.serial.SerialConsoleDialog;
+import android.view.inputmethod.EditorInfo;
+import android.widget.AdapterView;
+import android.widget.ArrayAdapter;
+import android.widget.Button;
+import android.widget.Spinner;
 import com.max2idea.android.qube.screen.ScreenUtils;
 import com.max2idea.android.qube.toast.ToastUtils;
 import com.max2idea.android.qube.server.SharedFolderServer;
@@ -78,6 +86,7 @@ import java.io.File;
 import java.io.FileOutputStream;
 import java.io.IOException;
 import java.text.SimpleDateFormat;
+import java.util.ArrayList;
 import java.util.Date;
 import java.util.Locale;
 import java.util.concurrent.ExecutorService;
@@ -109,6 +118,7 @@ public class QubeQGEActivity extends AppCompatActivity
     private View mGap;
     private boolean resettingLayout;
     private View mTopLayout;
+    private final SerialConsoleDialog serialConsoleDialog = new SerialConsoleDialog();
     private HorizontalScrollView mVirtualKeysContainer;
 
     QubeQGESurface mSurface;
@@ -186,6 +196,7 @@ public class QubeQGEActivity extends AppCompatActivity
     protected void onDestroy() {
         quit = true;
         stopGfxLoop();
+        stopSerialConsoles();
         removeListeners();
         super.onDestroy();
     }
@@ -199,7 +210,9 @@ public class QubeQGEActivity extends AppCompatActivity
     @Override
     public boolean onOptionsItemSelected(final MenuItem item) {
         super.onOptionsItemSelected(item);
-        if (item.getItemId() == R.id.itemDrives) {
+        if (item.getItemId() == R.id.itemConsoleToggle) {
+            toggleSerialConsole();
+        } else if (item.getItemId() == R.id.itemDrives) {
             // Show up removable devices dialog
             if (MachineController.getInstance().getMachine().hasRemovableDevices()) {
                 drives = new DrivesDialogBox(QubeQGEActivity.this, R.style.AppMaterialAlertDialogTheme, MachineController.getInstance().getMachine());
@@ -368,16 +381,16 @@ public class QubeQGEActivity extends AppCompatActivity
     }
 
     private void promptSendText() {
-        final EditText text = new EditText(this);
+        LinearLayout content = TextInputs.newContainer(this);
+        com.google.android.material.textfield.TextInputLayout textLayout = TextInputs.add(content);
+        textLayout.setHint(R.string.send_text_hint);
+        final EditText text = textLayout.getEditText();
         final AlertDialog alertDialog;
         alertDialog = new MaterialAlertDialogBuilder(this).create();
         alertDialog.setTitle(getString(R.string.SendText));
         alertDialog.setIcon(R.drawable.edit_24px);
         text.setText("");
-        text.setEnabled(true);
-        text.setVisibility(View.VISIBLE);
-        text.setSingleLine();
-        alertDialog.setView(text);
+        alertDialog.setView(content);
 
         ClipboardManager clipboardManager = (ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
         ClipData clipData = clipboardManager.getPrimaryClip();
@@ -393,6 +406,7 @@ public class QubeQGEActivity extends AppCompatActivity
             }
         });
         alertDialog.show();
+        KeyboardUtils.clearImeFocus(alertDialog.getWindow().getDecorView(), content);
     }
 
     public void hideToolbar() {
@@ -588,6 +602,7 @@ public class QubeQGEActivity extends AppCompatActivity
         super.onCreate(savedInstanceState);
         mSingleton = this;
         setupWidgets();
+        setupSerialConsole();
         setupListeners();
         setupToolBar();
         showHints();
@@ -605,6 +620,24 @@ public class QubeQGEActivity extends AppCompatActivity
                     this::handleBackPressed
             );
         }
+    }
+
+    // Start background serial clients for all Terminal-backend ports so output buffers even when dialog is closed
+    private void setupSerialConsole() {
+        Machine machine = MachineController.getInstance().getMachine();
+        serialConsoleDialog.startClients(machine);
+        // Headless nographic VMs have no display, so open the serial console dialog automatically
+        if (machine != null && Machine.isNoGraphic(machine.getVga()) && serialConsoleDialog.hasPorts()) {
+            serialConsoleDialog.show(this);
+        }
+    }
+
+    private void toggleSerialConsole() {
+        serialConsoleDialog.toggle(this);
+    }
+
+    private void stopSerialConsoles() {
+        serialConsoleDialog.stop();
     }
 
     private void startMachineAndConnect() {

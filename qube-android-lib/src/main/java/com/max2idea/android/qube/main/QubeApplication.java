@@ -15,13 +15,14 @@ import com.google.android.material.color.DynamicColors;
 import com.max2idea.android.qube.files.FileUtils;
 import com.max2idea.android.qube.machine.Dispatcher;
 import com.max2idea.android.qube.machine.FavOpenHelper;
+import com.max2idea.android.qube.machine.Machine;
 import com.max2idea.android.qube.machine.MachineOpenHelper;
 import com.max2idea.android.qube.toast.ToastUtils;
 import java.io.File;
 
 public class QubeApplication extends Application {
     private static final String TAG = "QubeApplication";
-    public static Config.Arch arch = Config.Arch.x86_64;
+    public static Config.Arch arch = Machine.DefaultArchType;
     private static Context instance;
     private static String qemuVersionString;
     private static int qemuVersion;
@@ -167,6 +168,10 @@ public class QubeApplication extends Application {
 
     public static String getLocalQMPSocketPath() {
         return getInstance().getCacheDir() + "/qmpsocket";
+    }
+
+    public static String getLocalSerialSocketPath(String portId) {
+        return getInstance().getCacheDir() + "/serial_" + portId + ".sock";
     }
 
     public static String getQemuVersionString() {

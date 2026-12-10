@@ -25,10 +25,12 @@ public class Installer {
     private boolean force;
     private Activity activity;
     private androidx.appcompat.app.AlertDialog progDialog;
+    private Runnable onDone;
 
-    private Installer(Activity activity, boolean force) {
+    private Installer(Activity activity, boolean force, Runnable onDone) {
         this.activity = activity;
         this.force = force;
+        this.onDone = onDone;
     }
 
     public static String[] getAttrs(Context context, int res) {
@@ -48,7 +50,12 @@ public class Installer {
     }
 
     public static void installFiles(Activity activity, boolean force) {
-        Installer installer = new Installer(activity, force);
+        installFiles(activity, force, null);
+    }
+
+    // onDone runs on the UI thread after the progress dialog is dismissed
+    public static void installFiles(Activity activity, boolean force, Runnable onDone) {
+        Installer installer = new Installer(activity, force, onDone);
         installer.start();
     }
 
@@ -84,6 +91,8 @@ public class Installer {
                 ToastUtils.toastShort(activity, activity.getString(R.string.BIOSKeymapInstalled));
                 if (progDialog != null && progDialog.isShowing())
                     progDialog.dismiss();
+                if (onDone != null && !activity.isFinishing() && !activity.isDestroyed())
+                    onDone.run();
             });
         });
     }

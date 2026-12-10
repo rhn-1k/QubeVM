@@ -11,16 +11,16 @@ import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.WindowManager;
+import android.view.inputmethod.EditorInfo;
 
 import androidx.appcompat.app.AlertDialog;
-import androidx.core.view.ViewCompat;
-import androidx.core.view.WindowInsetsCompat;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.android.material.button.MaterialButton;
 import com.google.android.material.textfield.TextInputEditText;
+import com.google.android.material.textfield.TextInputLayout;
 import com.max2idea.android.qube.machine.ArchDefinitions;
 import com.qube.emu.lib.R;
 
@@ -47,7 +47,11 @@ public class KeyboardLayoutDialog {
 
     public void show() {
         View view = activity.getLayoutInflater().inflate(R.layout.dialog_keyboard_layout, null);
-        TextInputEditText search = view.findViewById(R.id.keyboardLayoutSearch);
+        TextInputLayout searchLayout = view.findViewById(R.id.keyboardLayoutSearchLayout);
+        searchLayout.setHint(R.string.keyboard_layout_search);
+        searchLayout.setStartIconDrawable(R.drawable.search_24px);
+        TextInputEditText search = (TextInputEditText) searchLayout.getEditText();
+        search.setImeOptions(EditorInfo.IME_ACTION_SEARCH);
         RecyclerView list = view.findViewById(R.id.keyboardLayoutList);
         View empty = view.findViewById(R.id.keyboardLayoutEmpty);
 
@@ -94,15 +98,7 @@ public class KeyboardLayoutDialog {
             KeyboardUtils.hideKeyboard(activity, v);
             return true;
         });
-        // the search field gives up focus once the soft keyboard closes
-        boolean[] imeShown = {false};
-        ViewCompat.setOnApplyWindowInsetsListener(dialog.getWindow().getDecorView(), (v, insets) -> {
-            boolean visible = insets.isVisible(WindowInsetsCompat.Type.ime());
-            if (imeShown[0] && !visible)
-                view.requestFocus();
-            imeShown[0] = visible;
-            return ViewCompat.onApplyWindowInsets(v, insets);
-        });
+        KeyboardUtils.clearImeFocus(dialog.getWindow().getDecorView(), view);
         dialog.show();
     }
 

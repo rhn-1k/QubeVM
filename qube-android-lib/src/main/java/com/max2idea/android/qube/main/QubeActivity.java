@@ -26,6 +26,7 @@ import android.view.View;
 import android.view.Display;
 import android.view.View.OnClickListener;
 import android.view.ViewGroup;
+import android.view.WindowInsets;
 import android.animation.ArgbEvaluator;
 import android.animation.ValueAnimator;
 import android.content.res.ColorStateList;
@@ -84,12 +85,18 @@ import com.max2idea.android.qube.machine.MachineAction;
 import com.max2idea.android.qube.machine.MachineController;
 import com.max2idea.android.qube.machine.MachineController.MachineStatus;
 import com.max2idea.android.qube.machine.MachineFilePaths;
+import com.google.android.material.button.MaterialButton;
+import com.google.android.material.textfield.TextInputLayout;
 import com.max2idea.android.qube.machine.MachineProperty;
+import com.max2idea.android.qube.serial.SerialPortConfig;
+import com.max2idea.android.qube.machine.StorageDeviceConfig;
+import com.max2idea.android.qube.serial.SerialConsoleDialog;
 import com.max2idea.android.qube.server.SharedFolderServer;
 import com.max2idea.android.qube.utils.ClipboardUtils;
 import com.max2idea.android.qube.network.NetworkUtils;
 import com.max2idea.android.qube.toast.ToastUtils;
 import com.max2idea.android.qube.ui.SpinnerAdapter;
+import com.max2idea.android.qube.ui.TextInputs;
 import com.max2idea.android.qube.updates.UpdateChecker;
 
 import java.io.File;
@@ -159,31 +166,17 @@ public class QubeActivity extends AppCompatActivity
     private MaterialSwitch mBootMenu;
 
     // HDD
-    private ImageView mHDAOptions;
-    private Spinner mHDA;
-    private ImageView mHDBOptions;
-    private Spinner mHDB;
-    private ImageView mHDCOptions;
-    private Spinner mHDC;
-    private ImageView mHDDOptions;
-    private Spinner mHDD;
-    private Spinner mSharedFolder;
-    private ImageView mSharedFolderOptions;
-
-    //removable
-    private Spinner mCD;
-    private Spinner mFDA;
-    private Spinner mFDB;
-    private Spinner mUSB;
-    private MaterialSwitch mCDenable;
-    private MaterialSwitch mFDAenable;
-    private MaterialSwitch mFDBenable;
-    private MaterialSwitch mUSBenable;
-    private ImageView mCDOptions;
-    private TextView mCDStr;
-    private TextView mFDAStr;
-    private TextView mFDBStr;
-    private TextView mUSBStr;
+    private LinearLayout mStorageDevicesList;
+    private TextView mStorageDevicesEmptyStr;
+    private Button mBtnAddStorageDevice;
+    private LinearLayout mSerialSectionDetails;
+    private TextView mSerialSectionSummary;
+    private LinearLayout mSerialPortsList;
+    private TextView mSerialPortsEmptyStr;
+    private Button mBtnAddSerialPort;
+    private interface StorageFileCallback { void onFileSelected(String path); }
+    private StorageFileCallback pendingStorageFileCallback;
+    private boolean fieldsEnabled = false;
 
     // misc
     private com.google.android.material.slider.Slider mRamSize;
@@ -244,6 +237,8 @@ public class QubeActivity extends AppCompatActivity
     private MaterialButton mStart;
     private MaterialButton mStop;
     private MaterialButton mRestart;
+    private MaterialButton mSerialConsoleBtn;
+    private final SerialConsoleDialog serialConsoleDialog = new SerialConsoleDialog();
 
     //sections
     private LinearLayout mCPUSectionDetails;
@@ -252,7 +247,6 @@ public class QubeActivity extends AppCompatActivity
     private LinearLayout mAdvancedSectionDetails;
     private LinearLayout mBootSectionDetails;
     private LinearLayout mGraphicsSectionDetails;
-    private LinearLayout mRemovableStorageSectionDetails;
     private LinearLayout mBiosSectionDetails;
     private LinearLayout mNetworkSectionDetails;
     private LinearLayout mAudioSectionDetails;
@@ -261,7 +255,6 @@ public class QubeActivity extends AppCompatActivity
     private TextView mUISectionSummary;
     private TextView mCPUSectionSummary;
     private TextView mStorageSectionSummary;
-    private TextView mRemovableStorageSectionSummary;
     private TextView mBiosSectionSummary;
     private TextView mGraphicsSectionSummary;
     private TextView mAudioSectionSummary;
@@ -284,24 +277,24 @@ public class QubeActivity extends AppCompatActivity
                     mStatusText.setText(R.string.Running);
                     //XXX: we block the user from changing the drives from this activity
                     // while running, since the VM thread will block on it
-                    enableRemovableDiskValues(true);
-                    unlockRemovableDevices(false);
                     enableNonRemovableDeviceOptions(false);
                     mMachine.setEnabled(false);
                     updateStatusLayout(true);
                     updateMachinePill();
+                    if ((isNoGraphic() || getMachine().getRenderer() == 1) && !serialConsoleDialog.hasPorts()) {
+                        serialConsoleDialog.startClients(getMachine());
+                    }
+                    updateSerialConsoleButton();
                     } else if (status_changed == MachineStatus.Ready || status_changed == MachineStatus.Stopped) {
                         mStatus.setImageResource(R.drawable.power_settings_new_24px);
                         mStatusText.setText(R.string.Stopped);
                         updateStatusLayout(false);
+                        serialConsoleDialog.stop();
+                        updateSerialConsoleButton();
                         if (getMachine() != null) {
-                            unlockRemovableDevices(true);
-                            enableRemovableDiskValues(true);
-                            enableNonRemovableDeviceOptions(true);
+                                    enableNonRemovableDeviceOptions(true);
                         } else {
-                            unlockRemovableDevices(false);
-                            enableRemovableDiskValues(false);
-                            enableNonRemovableDeviceOptions(false);
+                                    enableNonRemovableDeviceOptions(false);
                         }
                     }
                 }
@@ -311,80 +304,10 @@ public class QubeActivity extends AppCompatActivity
     public void setUserPressed(boolean pressed) {
         if (pressed) {
             setupMiscOptions();
-            setupNonRemovableDiskListeners();
-            enableRemovableDiskListeners();
         } else {
             disableListeners();
-            disableRemovableDiskListeners();
         }
     }
-
-    private void disableRemovableDiskListeners() {
-        disableRemovableDiskListener(mCDenable, mCD);
-        disableRemovableDiskListener(mFDAenable, mFDA);
-        disableRemovableDiskListener(mFDBenable, mFDB);
-        disableRemovableDiskListener(mUSBenable, mUSB);
-    }
-
-    private void disableRemovableDiskListener(MaterialSwitch enableDrive, Spinner spinner) {
-        enableDrive.setOnCheckedChangeListener(null);
-        spinner.setOnItemSelectedListener(null);
-    }
-
-    private void enableRemovableDiskListeners() {
-        enableRemovableDiskListener(mCD, mCDenable, mCDOptions, MachineProperty.CDROM, FileType.CDROM);
-        enableRemovableDiskListener(mFDA, mFDAenable, null, MachineProperty.FDA, FileType.FDA);
-        enableRemovableDiskListener(mFDB, mFDBenable, null, MachineProperty.FDB, FileType.FDB);
-        enableRemovableDiskListener(mUSB, mUSBenable, null, MachineProperty.USB, FileType.USB);
-    }
-
-    private void enableRemovableDiskListener(final Spinner spinner, final MaterialSwitch driveEnable,
-    final ImageView driveOptions,
-    final MachineProperty driveName,
-    final FileType fileType) {
-        spinner.setOnItemSelectedListener(new OnItemSelectedListener() {
-            public void onItemSelected(AdapterView<?> parentView, View selectedItemView, int position, long id) {
-                if (getMachine() == null)
-                    return;
-                String value = (String) ((ArrayAdapter<?>) spinner.getAdapter()).getItem(position);
-                if (position == 1 && driveEnable.isChecked()) {
-                    browseFileType = fileType;
-                    FileUtils.browse(QubeActivity.this, browseFileType, Config.OPEN_IMAGE_FILE_REQUEST_CODE);
-                    spinner.setSelection(0);
-                } else {
-                    notifyFieldChange(MachineProperty.REMOVABLE_DRIVE, new Object[]{driveName, value});
-                }
-            }
-
-            public void onNothingSelected(AdapterView<?> parentView) {
-            }
-        });
-        driveEnable.setOnCheckedChangeListener(
-                new OnCheckedChangeListener() {
-                    public void onCheckedChanged(CompoundButton viewButton, boolean isChecked) {
-                        // Determine which label TextView belongs to this spinner
-                        TextView label = null;
-                        if (spinner == mCD) label = mCDStr;
-                        else if (spinner == mFDA) label = mFDAStr;
-                        else if (spinner == mFDB) label = mFDBStr;
-                        else if (spinner == mUSB) label = mUSBStr;
-                        setRemovableDriveRowEnabled(label, spinner, isChecked, true);
-                        notifyFieldChange(MachineProperty.DRIVE_ENABLED, new Object[]{driveName, isChecked});
-                        triggerUpdateSpinner(spinner);
-                    }
-                }
-        );
-        if(driveOptions!=null) {
-            driveOptions.setOnClickListener(new OnClickListener() {
-                @Override
-                public void onClick(View v) {
-                    if(driveEnable.isChecked())
-                        promptDriveInterface(driveName);
-                }
-            });
-        }
-    }
-
 
     private void setupMiscOptions() {
 
@@ -627,6 +550,7 @@ public class QubeActivity extends AppCompatActivity
                 }
                 updateVenusEnabledState();
                 updateVideoMemoryEnabledState();
+                updateSerialConsoleButton();
             }
 
             public void onNothingSelected(AdapterView<?> parentView) {
@@ -1133,177 +1057,6 @@ public class QubeActivity extends AppCompatActivity
         dialog.show();
     }
 
-    private void setupNonRemovableDiskListeners() {
-        setupNonRemovableDiskListener(mHDA, mHDAOptions, MachineProperty.HDA, FileType.HDA);
-        setupNonRemovableDiskListener(mHDB, mHDBOptions, MachineProperty.HDB, FileType.HDB);
-        setupNonRemovableDiskListener(mHDC, mHDCOptions, MachineProperty.HDC, FileType.HDC);
-        setupNonRemovableDiskListener(mHDD, mHDDOptions, MachineProperty.HDD, FileType.HDD);
-        setupSharedFolderDisk();
-    }
-
-    private void setupNonRemovableDiskListener(final Spinner diskSpinner, final ImageView diskImage,
-                                               final MachineProperty machineDriveName,
-                                               final FileType diskFileType) {
-        diskSpinner.setOnItemSelectedListener(new OnItemSelectedListener() {
-            public void onItemSelected(AdapterView<?> parentView, View selectedItemView, int position, long id) {
-                if (getMachine() == null)
-                    return;
-
-                String hdName = (String) ((ArrayAdapter<?>) diskSpinner.getAdapter()).getItem(position);
-                if (position == 1) {
-                    promptImageName(QubeActivity.this, diskFileType);
-                    diskSpinner.setSelection(0);
-                } else if (position == 2) {
-                    browseFileType = diskFileType;
-                    FileUtils.browse(QubeActivity.this, browseFileType, Config.OPEN_IMAGE_FILE_REQUEST_CODE);
-                    diskSpinner.setSelection(0);
-                } else {
-                    notifyFieldChange(MachineProperty.NON_REMOVABLE_DRIVE, new Object[]{machineDriveName, hdName});
-                }
-            }
-
-            public void onNothingSelected(AdapterView<?> parentView) {
-            }
-        });
-
-        diskImage.setOnClickListener(new OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                promptDriveInterface(machineDriveName);
-            }
-        });
-    }
-
-    private void promptDriveInterface(final MachineProperty machineDriveName) {
-        if(getMachine() == null)
-            return;
-
-        final String[] items = getDriveInterfaces(machineDriveName);
-        final AlertDialog.Builder mBuilder = new MaterialAlertDialogBuilder(this);
-        String driveTitle = machineDriveName == MachineProperty.SHARED_FOLDER
-                ? getString(R.string.SharedFolder)
-                : machineDriveName.toString();
-        mBuilder.setTitle(driveTitle + " " + getString(R.string.Interface));
-        mBuilder.setIcon(machineDriveName == MachineProperty.SHARED_FOLDER
-                ? R.drawable.folder_24px
-                : R.drawable.hard_drive_24px);
-        int driveInterface = getMachineInterface(machineDriveName, items);
-        mBuilder.setSingleChoiceItems(items, driveInterface, new DialogInterface.OnClickListener() {
-            @Override
-            public void onClick(DialogInterface dialog, int i) {
-                notifyFieldChange(MachineProperty.MEDIA_INTERFACE, new Object[] {machineDriveName, items[i]});
-                dialog.dismiss();
-            }
-        });
-        final AlertDialog alertDialog = mBuilder.create();
-        alertDialog.show();
-    }
-
-    private String[] getDriveInterfaces(MachineProperty driveType) {
-        // Shared folder interfaces
-        if (driveType == MachineProperty.SHARED_FOLDER) {
-            switch (QubeApplication.arch) {
-                case x86:
-                case x86_64:
-                case arm:
-                case aarch64:
-                case ppc:
-                case ppc64:
-                    return new String[] { "vvfat", "virtio9p" };
-                default:
-                    return new String[] { "vvfat" };
-            }
-        }
-        // CDROM has problems with nvme, using this to guard it
-        boolean isCdrom = driveType == MachineProperty.CDROM;
-
-        switch (QubeApplication.arch) {
-            // x86
-            case x86:
-            case x86_64:
-                return isCdrom
-                        ? new String[] { "ide", "virtio", "ahci", "virtio-scsi-pci", "lsi53c895a", "piix3-ide", "piix4-ide" }
-                        : new String[] { "ide", "virtio", "ahci", "nvme", "virtio-scsi-pci", "lsi53c895a", "piix3-ide", "piix4-ide" };
-            case arm:
-            case aarch64:
-                return isCdrom
-                        ? new String[] { "virtio", "ahci", "virtio-scsi-pci" }
-                        : new String[] { "virtio", "ahci", "nvme", "virtio-scsi-pci" };
-            case ppc:
-            case ppc64:
-                return new String[] { "ide", "virtio", "virtio-scsi-pci", "lsi53c895a" };
-            case m68k:
-                return new String[] { "esp" };
-            case sparc:
-                return new String[] { "esp" };
-            // fallback if unknown
-            default:
-                return new String[] { "ide" };
-        }
-    }
-
-    private int getMachineInterface(MachineProperty machineDriveName, String[] items) {
-        String hdInterfaceStr = null;
-        switch(machineDriveName) {
-            case HDA:
-                hdInterfaceStr = getMachine().getHdaInterface();
-                break;
-            case HDB:
-                hdInterfaceStr = getMachine().getHdbInterface();
-                break;
-            case HDC:
-                hdInterfaceStr = getMachine().getHdcInterface();
-                break;
-            case HDD:
-                hdInterfaceStr = getMachine().getHddInterface();
-                break;
-            case CDROM:
-                hdInterfaceStr = getMachine().getCDInterface();
-                break;
-            case SHARED_FOLDER:
-                hdInterfaceStr = getMachine().getSharedFolderType();
-                break;
-        }
-        for(int i=0; i<items.length; i++) {
-            if(items[i].equals(hdInterfaceStr))
-                return i;
-        }
-        return -1;
-    }
-
-    public void setupSharedFolderDisk() {
-        mSharedFolder.setOnItemSelectedListener(new OnItemSelectedListener() {
-            public void onItemSelected(AdapterView<?> parentView, View selectedItemView, int position, long id) {
-
-                if (getMachine() == null)
-                    return;
-
-                if (position == 1) {
-                    browseFileType = FileType.SHARED_DIR;
-                    FileUtils.browse(QubeActivity.this, browseFileType, Config.OPEN_SHARED_DIR_REQUEST_CODE);
-                  // Reset spinner to "Open" without re-triggering listener to avoid overwriting saved value
-                    mSharedFolder.setOnItemSelectedListener(null);
-                    mSharedFolder.setSelection(0);
-                    mSharedFolder.setOnItemSelectedListener(this);
-                    return;
-                }
-
-                String shared_folder = (String) ((ArrayAdapter<?>) mSharedFolder.getAdapter()).getItem(position);
-                notifyFieldChange(MachineProperty.NON_REMOVABLE_DRIVE, new Object[]{MachineProperty.SHARED_FOLDER, shared_folder});
-            }
-
-            public void onNothingSelected(AdapterView<?> parentView) {
-            }
-        });
-
-        mSharedFolderOptions.setOnClickListener(new OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                promptDriveInterface(MachineProperty.SHARED_FOLDER);
-            }
-        });
-    }
-
     protected synchronized void setDNSServer(String string) {
 
         File resolvConf = new File(QubeApplication.getBasefileDir() + "/etc/resolv.conf");
@@ -1341,11 +1094,6 @@ public class QubeActivity extends AppCompatActivity
         mEnableMTTCG.setOnCheckedChangeListener(null);
         mHighPrio.setOnCheckedChangeListener(null);
         mBootMenu.setOnCheckedChangeListener(null);
-        mHDA.setOnItemSelectedListener(null);
-        mHDB.setOnItemSelectedListener(null);
-        mHDC.setOnItemSelectedListener(null);
-        mHDD.setOnItemSelectedListener(null);
-        mSharedFolder.setOnItemSelectedListener(null);
         mBootDevices.setOnItemSelectedListener(null);
         mKernel.setOnItemSelectedListener(null);
         mInitrd.setOnItemSelectedListener(null);
@@ -1367,6 +1115,9 @@ public class QubeActivity extends AppCompatActivity
     @Override
     public void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        // before spinners are populated, they read the arch
+        Machine.selectAvailableArch();
+        QubeApplication.applyArchQuirks();
         ThemeUtils.trackNightMode(this);
         setupAppEnvironment();
         clearNotifications();
@@ -1451,16 +1202,6 @@ public class QubeActivity extends AppCompatActivity
 
     private void setupDiskMapping() {
         diskMapping.clear();
-        addDiskMapping(FileType.HDA, mHDA, null, MachineProperty.HDA);
-        addDiskMapping(FileType.HDB, mHDB, null, MachineProperty.HDB);
-        addDiskMapping(FileType.HDC, mHDC, null, MachineProperty.HDC);
-        addDiskMapping(FileType.HDD, mHDD, null, MachineProperty.HDD);
-        addDiskMapping(FileType.SHARED_DIR, mSharedFolder, null, MachineProperty.SHARED_FOLDER);
-
-        addDiskMapping(FileType.CDROM, mCD, mCDenable, MachineProperty.CDROM);
-        addDiskMapping(FileType.FDA, mFDA, mFDAenable, MachineProperty.FDA);
-        addDiskMapping(FileType.FDB, mFDB, mFDBenable, MachineProperty.FDB);
-        addDiskMapping(FileType.USB, mUSB, mUSBenable, MachineProperty.USB);
 
         addDiskMapping(FileType.KERNEL, mKernel, null, MachineProperty.KERNEL);
         addDiskMapping(FileType.INITRD, mInitrd, null, MachineProperty.INITRD);
@@ -1492,18 +1233,17 @@ public class QubeActivity extends AppCompatActivity
 
         mMachine.setOnItemSelectedListener(new OnItemSelectedListener() {
             public void onItemSelected(AdapterView<?> parentView, View selectedItemView, int position, long id) {
-
+                String machineValue = (String) ((ArrayAdapter<?>) mMachine.getAdapter()).getItem(position);
                 if (position == 0) {
                     enableNonRemovableDeviceOptions(false);
-                    enableRemovableDeviceOptions(false);
                     updateSummary();
                     if (!MachineController.getInstance().isRunning())
                         notifyAction(MachineAction.LOAD_VM, null);
-                } else if (position == 1) {
+                } else if (Config.NEW.equals(machineValue)) {
                     mMachine.setSelection(0);
                     promptMachineName(QubeActivity.this);
                 } else {
-                    final String machine = (String) ((ArrayAdapter<?>) mMachine.getAdapter()).getItem(position);
+                    final String machine = machineValue;
                     setUserPressed(false);
                     machineLoaded = true;
                     notifyAction(MachineAction.LOAD_VM, machine);
@@ -1518,11 +1258,24 @@ public class QubeActivity extends AppCompatActivity
             @Override
             public void onScrollChange(NestedScrollView v, int scrollX, int scrollY, int oldScrollX, int oldScrollY) {
                 savePendingEditText();
+                WindowInsets insets = v.getRootWindowInsets();
+                // Only clear input focus on scroll after the keyboard is closed
+                if (insets == null || !insets.isVisible(WindowInsets.Type.ime())) {
+                    View currentView = getCurrentFocus();
+                    if (currentView instanceof EditText) {
+                        currentView.setFocusable(false);
+                    }
+                }
             }
         });
 
         mStart.setOnClickListener(new OnClickListener() {
             public void onClick(View view) {
+                // check first, the native libs below depend on the selected machine's arch
+                if (mMachine.getSelectedItemPosition() == 0 || getMachine() == null) {
+                    ToastUtils.toastShort(QubeActivity.this, getString(R.string.SelectOrCreateVirtualMachineFirst));
+                    return;
+                }
                 if (!Config.loadNativeLibsEarly && Config.loadNativeLibsMainThread) {
                     setupNativeLibs();
                 }
@@ -1548,12 +1301,33 @@ public class QubeActivity extends AppCompatActivity
                 onRestartButton();
             }
         });
+        mSerialConsoleBtn.setOnClickListener(new OnClickListener() {
+            public void onClick(View view) {
+                if (getMachine() != null && !serialConsoleDialog.hasPorts()) {
+                    serialConsoleDialog.startClients(getMachine());
+                }
+                serialConsoleDialog.show(QubeActivity.this);
+            }
+        });
     }
 
+    // Save focused text field directly without clearing focus on scroll
     private void savePendingEditText() {
+        if (getMachine() == null) {
+            return;
+        }
         View currentView = getCurrentFocus();
-        if (currentView instanceof EditText) {
-            currentView.setFocusable(false);
+        if (currentView == mDNS) {
+            String dns = mDNS.getText().toString();
+            setDNSServer(dns);
+            notifyFieldChange(MachineProperty.DNS, dns);
+            updateNetworkSummary(false);
+        } else if (currentView == mAppend) {
+            notifyFieldChange(MachineProperty.APPEND, mAppend.getText().toString());
+        } else if (currentView == mHOSTFWD) {
+            notifyFieldChange(MachineProperty.HOSTFWD, mHOSTFWD.getText().toString());
+        } else if (currentView == mExtraParams) {
+            notifyFieldChange(MachineProperty.EXTRA_PARAMS, mExtraParams.getText().toString());
         }
     }
 
@@ -1676,18 +1450,6 @@ public class QubeActivity extends AppCompatActivity
 
     private void populateDisks() {
 
-        //disks
-        populateDiskAdapter(mHDA, FileType.HDA, true);
-        populateDiskAdapter(mHDB, FileType.HDB, true);
-        populateDiskAdapter(mHDC, FileType.HDC, true);
-        populateDiskAdapter(mHDD, FileType.HDD, true);
-        populateDiskAdapter(mSharedFolder, FileType.SHARED_DIR, false);
-
-        //removables drives
-        populateDiskAdapter(mCD, FileType.CDROM, false);
-        populateDiskAdapter(mFDA, FileType.FDA, false);
-        populateDiskAdapter(mFDB, FileType.FDB, false);
-        populateDiskAdapter(mUSB, FileType.USB, false);
 
         //bios
         populateDiskAdapter(mBios, FileType.BIOS, false);
@@ -1704,8 +1466,8 @@ public class QubeActivity extends AppCompatActivity
         autoDetectAndSaveRefreshRate();
         runOnUiThread(() -> {
             Help.showHelp(this, () -> {
-                Installer.installFiles(this, true);
-                checkStoragePermission();
+                // storage dialog only after the installer finishes, so it doesn't cover it
+                Installer.installFiles(this, true, this::checkStoragePermission);
             });
             QubeSettingsManager.setFirstLaunch(this);
         });
@@ -1750,7 +1512,6 @@ public class QubeActivity extends AppCompatActivity
             public void run() {
                 populateMachines(getMachine().getName());
                 enableNonRemovableDeviceOptions(true);
-                enableRemovableDeviceOptions(true);
                 setArchOptions();
             }
         });
@@ -1769,15 +1530,12 @@ public class QubeActivity extends AppCompatActivity
                     @Override
                     public void run() {
                         disableListeners();
-                        disableRemovableDiskListeners();
-                        mMachine.setSelection(0);
+                                    mMachine.setSelection(0);
                         notifyAction(MachineAction.LOAD_VM, null);
                         populateAttributesUI();
                         ToastUtils.toastShort(QubeActivity.this, getString(R.string.MachineDeleted) + ": " + name);
                         setupMiscOptions();
-                        setupNonRemovableDiskListeners();
-                        enableRemovableDiskListeners();
-                    }
+                                            }
                 });
             }
         });
@@ -1808,19 +1566,6 @@ public class QubeActivity extends AppCompatActivity
                 onStopButton(true);
         } else
             System.exit(0);
-    }
-
-    private void unlockRemovableDevices(boolean flag) {
-        mCDenable.setEnabled(flag);
-        mFDAenable.setEnabled(flag);
-        mFDBenable.setEnabled(flag);
-        mUSBenable.setEnabled(flag);
-        mCDOptions.setEnabled(flag);
-    }
-
-    private void enableRemovableDeviceOptions(boolean flag) {
-        unlockRemovableDevices(flag);
-        enableRemovableDiskValues(flag);
     }
 
     // Fade helper for enable/disable animations
@@ -1891,29 +1636,11 @@ public class QubeActivity extends AppCompatActivity
         fadeViewEnabledState(mVenusHostMemDisplay, enabled, true, false, Config.FADE_IN_MS, Config.FADE_OUT_MS);
     }
 
-    private void enableRemovableDiskValues(boolean flag) {
-        setRemovableDriveRowEnabled(mCDStr, mCD, flag && mCDenable.isChecked(), false);
-        setRemovableDriveRowEnabled(mFDAStr, mFDA, flag && mFDAenable.isChecked(), false);
-        setRemovableDriveRowEnabled(mFDBStr, mFDB, flag && mFDBenable.isChecked(), false);
-        setRemovableDriveRowEnabled(mUSBStr, mUSB, flag && mUSBenable.isChecked(), false);
-    }
-
-    // Fades label and spinner
-    private void setRemovableDriveRowEnabled(TextView label, Spinner spinner, boolean enabled, boolean animate) {
-        if (label == null || spinner == null) {
-            if (spinner != null) spinner.setEnabled(enabled);
-            return;
-        }
-
-        // Label keeps its enabled flag untouched, spinner doesn't
-        fadeViewEnabledState(label, enabled, animate, false, Config.FADE_IN_MS, Config.FADE_OUT_MS);
-        fadeViewEnabledState(spinner, enabled, animate, true, Config.FADE_IN_MS, Config.FADE_OUT_MS);
-    }
-
     private void enableNonRemovableDeviceOptions(boolean flag) {
         boolean running = MachineController.getInstance().isRunning();
         if (running)
             flag = false;
+        fieldsEnabled = flag;
 
         //ui, not used when headless
         mUI.setEnabled(flag && !Machine.isNoGraphic(getSelectedVga()));
@@ -1933,15 +1660,10 @@ public class QubeActivity extends AppCompatActivity
         mTcgBuffer.setEnabled(flag);
 
         //drives
-        mHDA.setEnabled(flag);
-        mHDAOptions.setEnabled(flag);
-        mHDB.setEnabled(flag);
-        mHDBOptions.setEnabled(flag);
-        mHDC.setEnabled(flag);
-        mHDCOptions.setEnabled(flag);
-        mHDD.setEnabled(flag);
-        mHDDOptions.setEnabled(flag);
-        mSharedFolder.setEnabled(flag);
+        if (mBtnAddStorageDevice != null) mBtnAddStorageDevice.setEnabled(flag);
+        if (mBtnAddSerialPort != null) mBtnAddSerialPort.setEnabled(flag);
+        refreshStorageDevicesUI();
+        refreshSerialPortsUI();
 
         //bios
         mBiosType.setEnabled(flag);
@@ -1986,10 +1708,6 @@ public class QubeActivity extends AppCompatActivity
     // Retrives values from saved preferences
     private void onStartButton() {
 
-        if (mMachine.getSelectedItemPosition() == 0 || getMachine() == null) {
-            ToastUtils.toastShort(QubeActivity.this, getString(R.string.SelectOrCreateVirtualMachineFirst));
-            return;
-        }
         // focus out of edit texts to make sure they are applied to the db
         mStart.requestFocus();
 
@@ -2022,6 +1740,15 @@ public class QubeActivity extends AppCompatActivity
         return getMachine() != null && Machine.isNoGraphic(getMachine().getVga());
     }
 
+    // Show the serial console control button for nographic and VNC modes, enable while VM runs
+    private void updateSerialConsoleButton() {
+        if (mSerialConsoleBtn == null) return;
+        boolean headless = Machine.isNoGraphic(getSelectedVga());
+        boolean isVNC = getMachine() != null && getMachine().getRenderer() == 1;
+        mSerialConsoleBtn.setVisibility(headless || isVNC ? View.VISIBLE : View.GONE);
+        mSerialConsoleBtn.setEnabled((headless || isVNC) && MachineController.getInstance().isRunning());
+    }
+
     public void startVM() {
         if (isNoGraphic()) {
             // Headless, just start the VM without display
@@ -2050,16 +1777,14 @@ public class QubeActivity extends AppCompatActivity
         }
     }
 
+    // Verify all configured storage images, kernel, and initrd exist before booting
     private boolean validateFiles() {
-        return FileUtils.fileValid(getMachine().getHdaImagePath())
-                && FileUtils.fileValid(getMachine().getHdbImagePath())
-                && FileUtils.fileValid(getMachine().getHdcImagePath())
-                && FileUtils.fileValid(getMachine().getHddImagePath())
-                && FileUtils.fileValid(getMachine().getFdaImagePath())
-                && FileUtils.fileValid(getMachine().getFdbImagePath())
-                && FileUtils.fileValid(getMachine().getUsbImagePath())
-                && FileUtils.fileValid(getMachine().getCdImagePath())
-                && FileUtils.fileValid(getMachine().getKernel())
+        for (StorageDeviceConfig dev : getMachine().getStorageDevices()) {
+            if (!FileUtils.fileValid(dev.getPath())) {
+                return false;
+            }
+        }
+        return FileUtils.fileValid(getMachine().getKernel())
                 && FileUtils.fileValid(getMachine().getInitRd());
     }
 
@@ -2114,6 +1839,15 @@ public class QubeActivity extends AppCompatActivity
         // Flip explicit target state so rapid clicks always reverse cleanly
         final boolean expanding = !state.expanded;
         state.expanded = expanding;
+        if (!expanding) {
+            // Save and dismiss keyboard when collapsing a section with an active input
+            View currentView = getCurrentFocus();
+            if (currentView instanceof EditText) {
+                savePendingEditText();
+                KeyboardUtils.hideKeyboard(this, currentView);
+                currentView.setFocusable(false);
+            }
+        }
 
         // Measure full target height cleanly with WRAP_CONTENT
         final ViewGroup.MarginLayoutParams lp = (ViewGroup.MarginLayoutParams) view.getLayoutParams();
@@ -2441,6 +2175,8 @@ public class QubeActivity extends AppCompatActivity
         mStart = findViewById(R.id.startvm);
         mStop = findViewById(R.id.stopvm);
         mRestart = findViewById(R.id.restartvm);
+        mSerialConsoleBtn = findViewById(R.id.serialconsole);
+        updateSerialConsoleButton();
 
         //Machine
         mMachine = findViewById(R.id.machineval);
@@ -2468,37 +2204,6 @@ public class QubeActivity extends AppCompatActivity
         mDisableACPI = findViewById(R.id.acpival);
         mDisableHPET = findViewById(R.id.hpetval);
         mDisableTSC = findViewById(R.id.tscval);
-
-        //disks
-        mHDA = findViewById(R.id.hdaimgval);
-        mHDAOptions = findViewById(R.id.hdaoptions);
-        mHDB = findViewById(R.id.hdbimgval);
-        mHDBOptions = findViewById(R.id.hdboptions);
-        mHDC = findViewById(R.id.hdcimgval);
-        mHDCOptions = findViewById(R.id.hdcoptions);
-        mHDD = findViewById(R.id.hddimgval);
-        mHDDOptions = findViewById(R.id.hddoptions);
-
-        LinearLayout sharedFolderLayout = findViewById(R.id.sharedfolderl);
-        if (!Config.enableSharedFolder)
-            sharedFolderLayout.setVisibility(View.GONE);
-        mSharedFolder = findViewById(R.id.sharedfolderval);
-        mSharedFolderOptions = findViewById(R.id.sharedfolderoptions);
-
-        //Removable storage
-        mCD = findViewById(R.id.cdromimgval);
-        mFDA = findViewById(R.id.floppyimgval);
-        mFDB = findViewById(R.id.floppybimgval);
-        mUSB = findViewById(R.id.usbimgval);
-        mCDOptions = findViewById(R.id.cdromoptions);
-        mCDenable = findViewById(R.id.cdromimgcheck);
-        mFDAenable = findViewById(R.id.floppyimgcheck);
-        mFDBenable = findViewById(R.id.floppybimgcheck);
-        mUSBenable = findViewById(R.id.usbimgcheck);
-        mCDStr = findViewById(R.id.cdromimgstr);
-        mFDAStr = findViewById(R.id.floppyimgstr);
-        mFDBStr = findViewById(R.id.floppybimgstr);
-        mUSBStr = findViewById(R.id.usbimgstr);
 
         //bios
         mBiosType = findViewById(R.id.biostypeval);
@@ -2596,7 +2301,6 @@ public class QubeActivity extends AppCompatActivity
         mHighPrio = findViewById(R.id.highprioval);
 
         setArchVisibility();
-        enableRemovableDeviceOptions(false);
         enableNonRemovableDeviceOptions(false);
     }
 
@@ -2659,14 +2363,6 @@ public class QubeActivity extends AppCompatActivity
             setRowVisibility(R.id.mouse, View.VISIBLE);
         }
 
-        if (Config.enableEmulatedFloppy) {
-            setRowVisibility(R.id.floppyimgl, View.VISIBLE);
-            setRowVisibility(R.id.floppybimgl, View.VISIBLE);
-        } else {
-            setRowVisibility(R.id.floppyimgl, View.GONE);
-            setRowVisibility(R.id.floppybimgl, View.GONE);
-        }
-
         // UEFI isn't available for some architectures
         if (QubeApplication.arch == Config.Arch.x86 || QubeApplication.arch == Config.Arch.x86_64
                 || QubeApplication.arch == Config.Arch.arm || QubeApplication.arch == Config.Arch.aarch64) {
@@ -2691,13 +2387,6 @@ public class QubeActivity extends AppCompatActivity
                 mBootMenu.setChecked(false);
                 notifyFieldChange(MachineProperty.BOOT_MENU, false);
             }
-        }
-
-        // USB is not supported for m68k, hide it
-        if (QubeApplication.arch == Config.Arch.m68k) {
-            setRowVisibility(R.id.usbimgl, View.GONE);
-        } else {
-            setRowVisibility(R.id.usbimgl, View.VISIBLE);
         }
 
         // We hide the graphics section for m68k
@@ -2746,8 +2435,7 @@ public class QubeActivity extends AppCompatActivity
             mCPUSectionHeader.setOnClickListener(new OnClickListener() {
                 public void onClick(View view) {
                     disableListeners();
-                    disableRemovableDiskListeners();
-                    toggleSectionVisibility(mCPUSectionDetails);
+                            toggleSectionVisibility(mCPUSectionDetails);
                     enableListenersDelayed();
                 }
             });
@@ -2756,12 +2444,22 @@ public class QubeActivity extends AppCompatActivity
             mStorageSectionDetails.setVisibility(View.GONE);
             mStorageSectionSummary = findViewById(R.id.storagesectionsummaryStr);
             LinearLayout mStorageSectionHeader = findViewById(R.id.storageheaderl);
+            mStorageDevicesList = findViewById(R.id.storageDevicesList);
+            mStorageDevicesEmptyStr = findViewById(R.id.storageDevicesEmptyStr);
+            mBtnAddStorageDevice = findViewById(R.id.btnAddStorageDevice);
+            if (mBtnAddStorageDevice != null) {
+                mBtnAddStorageDevice.setOnClickListener(new OnClickListener() {
+                    @Override
+                    public void onClick(View v) {
+                        promptStorageDeviceDialog(null);
+                    }
+                });
+            }
             initSection(mStorageSectionHeader, mStorageSectionDetails, false, false);
             mStorageSectionHeader.setOnClickListener(new OnClickListener() {
                 public void onClick(View view) {
                     disableListeners();
-                    disableRemovableDiskListeners();
-                    toggleSectionVisibility(mStorageSectionDetails);
+                            toggleSectionVisibility(mStorageSectionDetails);
                     enableListenersDelayed();
                 }
             });
@@ -2774,26 +2472,37 @@ public class QubeActivity extends AppCompatActivity
             mUserInterfaceSectionHeader.setOnClickListener(new OnClickListener() {
                 public void onClick(View view) {
                     disableListeners();
-                    disableRemovableDiskListeners();
-                    toggleSectionVisibility(mUserInterfaceSectionDetails);
+                            toggleSectionVisibility(mUserInterfaceSectionDetails);
                     enableListenersDelayed();
                 }
             });
 
 
-            mRemovableStorageSectionDetails = findViewById(R.id.removableStoragesectionDetails);
-            mRemovableStorageSectionDetails.setVisibility(View.GONE);
-            mRemovableStorageSectionSummary = findViewById(R.id.removablesectionsummaryStr);
-            LinearLayout mRemovableStorageSectionHeader = findViewById(R.id.removablestorageheaderl);
-            initSection(mRemovableStorageSectionHeader, mRemovableStorageSectionDetails, false, false);
-            mRemovableStorageSectionHeader.setOnClickListener(new OnClickListener() {
-                public void onClick(View view) {
-                    disableListeners();
-                    disableRemovableDiskListeners();
-                    toggleSectionVisibility(mRemovableStorageSectionDetails);
-                    enableListenersDelayed();
-                }
-            });
+            mSerialSectionDetails = findViewById(R.id.serialsectionDetails);
+            if (mSerialSectionDetails != null) mSerialSectionDetails.setVisibility(View.GONE);
+            mSerialSectionSummary = findViewById(R.id.serialsectionsummaryStr);
+            LinearLayout mSerialSectionHeader = findViewById(R.id.serialheaderl);
+            mSerialPortsList = findViewById(R.id.serialPortsList);
+            mSerialPortsEmptyStr = findViewById(R.id.serialPortsEmptyStr);
+            mBtnAddSerialPort = findViewById(R.id.btnAddSerialPort);
+            if (mBtnAddSerialPort != null) {
+                mBtnAddSerialPort.setOnClickListener(new OnClickListener() {
+                    @Override
+                    public void onClick(View v) {
+                        promptSerialPortDialog(null);
+                    }
+                });
+            }
+            if (mSerialSectionHeader != null && mSerialSectionDetails != null) {
+                initSection(mSerialSectionHeader, mSerialSectionDetails, false, false);
+                mSerialSectionHeader.setOnClickListener(new OnClickListener() {
+                    public void onClick(View view) {
+                        disableListeners();
+                        toggleSectionVisibility(mSerialSectionDetails);
+                        enableListenersDelayed();
+                    }
+                });
+            }
 
             mBiosSectionDetails = findViewById(R.id.biossectionDetails);
             mBiosSectionDetails.setVisibility(View.GONE);
@@ -2803,8 +2512,7 @@ public class QubeActivity extends AppCompatActivity
             mBiosSectionHeader.setOnClickListener(new OnClickListener() {
                 public void onClick(View view) {
                     disableListeners();
-                    disableRemovableDiskListeners();
-                    toggleSectionVisibility(mBiosSectionDetails);
+                            toggleSectionVisibility(mBiosSectionDetails);
                     enableListenersDelayed();
                 }
             });
@@ -2817,8 +2525,7 @@ public class QubeActivity extends AppCompatActivity
             mGraphicsSectionHeader.setOnClickListener(new OnClickListener() {
                 public void onClick(View view) {
                     disableListeners();
-                    disableRemovableDiskListeners();
-                    toggleSectionVisibility(mGraphicsSectionDetails);
+                            toggleSectionVisibility(mGraphicsSectionDetails);
                     enableListenersDelayed();
                 }
             });
@@ -2830,8 +2537,7 @@ public class QubeActivity extends AppCompatActivity
             mAudioSectionHeader.setOnClickListener(new OnClickListener() {
                 public void onClick(View view) {
                     disableListeners();
-                    disableRemovableDiskListeners();
-                    toggleSectionVisibility(mAudioSectionDetails);
+                            toggleSectionVisibility(mAudioSectionDetails);
                     enableListenersDelayed();
                 }
             });
@@ -2844,8 +2550,7 @@ public class QubeActivity extends AppCompatActivity
             mNetworkSectionHeader.setOnClickListener(new OnClickListener() {
                 public void onClick(View view) {
                     disableListeners();
-                    disableRemovableDiskListeners();
-                    toggleSectionVisibility(mNetworkSectionDetails);
+                            toggleSectionVisibility(mNetworkSectionDetails);
                     enableListenersDelayed();
                 }
             });
@@ -2858,8 +2563,7 @@ public class QubeActivity extends AppCompatActivity
             mBootSectionHeader.setOnClickListener(new OnClickListener() {
                 public void onClick(View view) {
                     disableListeners();
-                    disableRemovableDiskListeners();
-                    toggleSectionVisibility(mBootSectionDetails);
+                            toggleSectionVisibility(mBootSectionDetails);
                     enableListenersDelayed();
                 }
             });
@@ -2872,8 +2576,7 @@ public class QubeActivity extends AppCompatActivity
             mAdvancedSectionHeader.setOnClickListener(new OnClickListener() {
                 public void onClick(View view) {
                     disableListeners();
-                    disableRemovableDiskListeners();
-                    toggleSectionVisibility(mAdvancedSectionDetails);
+                            toggleSectionVisibility(mAdvancedSectionDetails);
                     enableListenersDelayed();
                 }
             });
@@ -2885,9 +2588,7 @@ public class QubeActivity extends AppCompatActivity
             @Override
             public void run() {
                 setupMiscOptions();
-                setupNonRemovableDiskListeners();
-                enableRemovableDiskListeners();
-            }
+                    }
         }, Config.SECTION_TOGGLE_MS + 60);
     }
 
@@ -2940,43 +2641,674 @@ public class QubeActivity extends AppCompatActivity
         }
     }
 
+    private String getDeviceTypeLabel(String deviceType) {
+        if (StorageDeviceConfig.TYPE_CDROM.equals(deviceType)) {
+            return getString(R.string.cdrom_label);
+        } else if (StorageDeviceConfig.TYPE_USB.equals(deviceType)) {
+            return getString(R.string.usb_label);
+        } else if (StorageDeviceConfig.TYPE_FLOPPY.equals(deviceType)) {
+            return getString(R.string.floppy_label);
+        } else if (StorageDeviceConfig.TYPE_SHARED.equals(deviceType)) {
+            return getString(R.string.SharedFolder);
+        }
+        return getString(R.string.hard_disk_label);
+    }
+
     public void updateStorageSummary(boolean clear) {
         if (clear || getMachine() == null || mMachine.getSelectedItemPosition() < 2)
             mStorageSectionSummary.setText("");
         else {
-            String text = null;
-            text = appendDriveFilename(getMachine().getHdaImagePath(), text, getString(R.string.summary_hda), false);
-            text = appendDriveFilename(getMachine().getHdbImagePath(), text, getString(R.string.summary_hdb), false);
-            text = appendDriveFilename(getMachine().getHdcImagePath(), text, getString(R.string.summary_hdc), false);
-            text = appendDriveFilename(getMachine().getHddImagePath(), text, getString(R.string.summary_hdd), false);
-
-            if (Config.enableSharedFolder)
-                text = appendDriveFilename(getMachine().getSharedFolderPath(), text,
-                        getString(R.string.SharedFolder), false);
-
-            if (text == null || text.equals("'"))
-                text = getString(R.string.none);
-            mStorageSectionSummary.setText(text);
+            StringBuilder sb = new StringBuilder();
+            ArrayList<StorageDeviceConfig> devs = getMachine().getStorageDevices();
+            for (StorageDeviceConfig dev : devs) {
+                String path = dev.getPath();
+                String name = (path != null && !path.trim().isEmpty())
+                        ? FileUtils.getFullPathFromDocumentFilePath(path)
+                        : getString(R.string.none);
+                if (name.contains("/")) {
+                    name = name.substring(name.lastIndexOf('/') + 1);
+                }
+                if (sb.length() > 0) sb.append("\n");
+                sb.append(getDeviceTypeLabel(dev.getDeviceType()));
+                if (StorageDeviceConfig.hasInterface(dev.getDeviceType())) {
+                    sb.append(" (").append(dev.getInterfaceType()).append(")");
+                }
+                sb.append(": ").append(name);
+            }
+            mStorageSectionSummary.setText(sb.length() > 0 ? sb.toString() : getString(R.string.none));
         }
     }
 
-    public void updateRemovableStorageSummary(boolean clear) {
+    public void updateSerialSummary(boolean clear) {
+        if (mSerialSectionSummary == null)
+            return;
         if (clear || getMachine() == null || mMachine.getSelectedItemPosition() < 2)
-            mRemovableStorageSectionSummary.setText("");
+            mSerialSectionSummary.setText("");
         else {
-            String text = null;
-
-            text = appendDriveFilename(getMachine().getCdImagePath(), text, getString(R.string.summary_cdrom), true);
-            text = appendDriveFilename(getMachine().getUsbImagePath(), text, getString(R.string.summary_usb), true);
-            text = appendDriveFilename(getMachine().getFdaImagePath(), text, getString(R.string.summary_fda), true);
-            text = appendDriveFilename(getMachine().getFdbImagePath(), text, getString(R.string.summary_fdb), true);
-
-
-            if (text == null || text.equals(""))
-                text = getString(R.string.none);
-
-            mRemovableStorageSectionSummary.setText(text);
+            ArrayList<SerialPortConfig> ports = getMachine().getSerialPorts();
+            if (ports.isEmpty()) {
+                mSerialSectionSummary.setText(getString(R.string.none));
+                return;
+            }
+            StringBuilder sb = new StringBuilder();
+            for (SerialPortConfig port : ports) {
+                if (!port.isEnabled())
+                    continue;
+                if (sb.length() > 0)
+                    sb.append("\n");
+                sb.append(port.getLabel()).append(" (")
+                  .append(port.getType())
+                  .append(", ")
+                  .append(port.getBackend().toLowerCase())
+                  .append(")");
+            }
+            mSerialSectionSummary.setText(sb.length() > 0 ? sb.toString() : getString(R.string.none));
         }
+    }
+
+    // Rebuild dynamic storage rows and lock row controls while VM is running
+    private void refreshStorageDevicesUI() {
+        if (mStorageDevicesList == null)
+            return;
+        mStorageDevicesList.removeAllViews();
+        if (getMachine() == null) {
+            if (mStorageDevicesEmptyStr != null)
+                mStorageDevicesEmptyStr.setVisibility(View.VISIBLE);
+            return;
+        }
+        final ArrayList<StorageDeviceConfig> devices = getMachine().getStorageDevices();
+        if (mStorageDevicesEmptyStr != null) {
+            mStorageDevicesEmptyStr.setVisibility(devices.isEmpty() ? View.VISIBLE : View.GONE);
+        }
+        final boolean rowEnabled = fieldsEnabled && !MachineController.getInstance().isRunning();
+        for (int i = 0; i < devices.size(); i++) {
+            final int index = i;
+            final StorageDeviceConfig dev = devices.get(i);
+            View row = getLayoutInflater().inflate(R.layout.item_storage_device, mStorageDevicesList, false);
+            ImageView icon = row.findViewById(R.id.storageItemIcon);
+            TextView title = row.findViewById(R.id.storageItemTitle);
+            TextView subtitle = row.findViewById(R.id.storageItemSubtitle);
+            Button ifaceBtn = row.findViewById(R.id.storageItemInterfaceBtn);
+            ImageButton editBtn = row.findViewById(R.id.storageItemEditBtn);
+            ImageButton delBtn = row.findViewById(R.id.storageItemDeleteBtn);
+
+            if (StorageDeviceConfig.TYPE_CDROM.equals(dev.getDeviceType())) {
+                icon.setImageResource(R.drawable.album_24px);
+            } else if (StorageDeviceConfig.TYPE_USB.equals(dev.getDeviceType())) {
+                icon.setImageResource(R.drawable.usb_24px);
+            } else if (StorageDeviceConfig.TYPE_FLOPPY.equals(dev.getDeviceType())) {
+                icon.setImageResource(R.drawable.save_24px);
+            } else if (StorageDeviceConfig.TYPE_SHARED.equals(dev.getDeviceType())) {
+                icon.setImageResource(R.drawable.folder_24px);
+            } else {
+                icon.setImageResource(R.drawable.hard_drive_24px);
+            }
+
+            String displayPath = dev.getPath();
+            if (displayPath == null || displayPath.trim().isEmpty()) {
+                displayPath = getString(R.string.none);
+            } else {
+                displayPath = FileUtils.getFullPathFromDocumentFilePath(displayPath);
+                if (displayPath.contains("/")) {
+                    displayPath = displayPath.substring(displayPath.lastIndexOf('/') + 1);
+                }
+            }
+            title.setText(displayPath);
+            // Keep interface only on the button alongside Edit to avoid repeating it
+            subtitle.setText(getDeviceTypeLabel(dev.getDeviceType()) + (dev.isReadOnly() ? " (RO)" : ""));
+
+            ifaceBtn.setText(dev.getInterfaceType());
+            // Some drives has no interface so there is nothing to pick, hide it
+            if (!StorageDeviceConfig.hasInterface(dev.getDeviceType())) {
+                ifaceBtn.setVisibility(View.GONE);
+            }
+            ifaceBtn.setEnabled(rowEnabled);
+            editBtn.setEnabled(rowEnabled);
+            delBtn.setEnabled(rowEnabled);
+            editBtn.setAlpha(rowEnabled ? 1.0f : 0.4f);
+            delBtn.setAlpha(rowEnabled ? 1.0f : 0.4f);
+
+            ifaceBtn.setOnClickListener(new OnClickListener() {
+                @Override
+                public void onClick(View v) {
+                    promptStorageDeviceInterface(index);
+                }
+            });
+            editBtn.setOnClickListener(new OnClickListener() {
+                @Override
+                public void onClick(View v) {
+                    promptStorageDeviceDialog(index);
+                }
+            });
+            delBtn.setOnClickListener(new OnClickListener() {
+                @Override
+                public void onClick(View v) {
+                    new MaterialAlertDialogBuilder(QubeActivity.this)
+                            .setTitle(R.string.section_disks)
+                            .setMessage(R.string.confirm_delete_device)
+                            .setIcon(R.drawable.delete_24px)
+                            .setCancelable(false)
+                            .setPositiveButton(android.R.string.yes, new DialogInterface.OnClickListener() {
+                                @Override
+                                public void onClick(DialogInterface d, int w) {
+                                    ArrayList<StorageDeviceConfig> updated = getMachine().getStorageDevices();
+                                    if (index >= 0 && index < updated.size()) {
+                                        updated.remove(index);
+                                        getMachine().setStorageDevices(updated);
+                                        refreshStorageDevicesUI();
+                                        updateStorageSummary(false);
+                                    }
+                                }
+                            })
+                            .setNegativeButton(android.R.string.no, null)
+                            .show();
+                }
+            });
+            mStorageDevicesList.addView(row);
+        }
+    }
+
+    private void promptStorageDeviceInterface(final int index) {
+        if (getMachine() == null)
+            return;
+        final ArrayList<StorageDeviceConfig> devices = getMachine().getStorageDevices();
+        if (index < 0 || index >= devices.size())
+            return;
+        final StorageDeviceConfig dev = devices.get(index);
+        final String[] ifaces = StorageDeviceConfig.getAvailableInterfaces(QubeApplication.arch, dev.getDeviceType());
+        int current = 0;
+        for (int i = 0; i < ifaces.length; i++) {
+            if (ifaces[i].equals(dev.getInterfaceType())) {
+                current = i;
+            }
+        }
+        new MaterialAlertDialogBuilder(this)
+                .setTitle(R.string.storage_interface)
+                .setIcon(R.drawable.hard_drive_24px)
+                .setCancelable(false)
+                .setSingleChoiceItems(ifaces, current, new DialogInterface.OnClickListener() {
+                    @Override
+                    public void onClick(DialogInterface dialog, int which) {
+                        dev.setInterfaceType(ifaces[which]);
+                        getMachine().setStorageDevices(devices);
+                        refreshStorageDevicesUI();
+                        updateStorageSummary(false);
+                        dialog.dismiss();
+                    }
+                })
+                .setNegativeButton(android.R.string.cancel, null)
+                .show();
+    }
+
+    private void populateStorageInterfaces(String selType, String selectedIface,
+            ArrayList<String> currentIfaceCodes, Spinner ifaceSpinner) {
+        String[] avail = StorageDeviceConfig.getAvailableInterfaces(QubeApplication.arch, selType);
+        currentIfaceCodes.clear();
+        int selIdx = 0;
+        for (int i = 0; i < avail.length; i++) {
+            currentIfaceCodes.add(avail[i]);
+            if (avail[i].equals(selectedIface)) {
+                selIdx = i;
+            }
+        }
+        ArrayAdapter<String> ifaceAdapter = new ArrayAdapter<>(this, R.layout.custom_spinner_item, currentIfaceCodes);
+        ifaceAdapter.setDropDownViewResource(R.layout.custom_spinner_dropdown_item);
+        ifaceSpinner.setAdapter(ifaceAdapter);
+        ifaceSpinner.setSelection(selIdx);
+    }
+
+    private void updateStorageDialogVisibility(String selType, MaterialButton createBtn,
+            TextView cacheLbl, Spinner cacheSpinner, TextView ifaceLbl, Spinner ifaceSpinner, MaterialSwitch roSwitch) {
+        if (StorageDeviceConfig.TYPE_DISK.equals(selType)) {
+            createBtn.setVisibility(View.VISIBLE);
+            cacheLbl.setVisibility(View.VISIBLE);
+            cacheSpinner.setVisibility(View.VISIBLE);
+        } else {
+            createBtn.setVisibility(View.GONE);
+            cacheLbl.setVisibility(View.GONE);
+            cacheSpinner.setVisibility(View.GONE);
+        }
+        if (StorageDeviceConfig.hasInterface(selType)) {
+            ifaceLbl.setVisibility(View.VISIBLE);
+            ifaceSpinner.setVisibility(View.VISIBLE);
+        } else {
+            ifaceLbl.setVisibility(View.GONE);
+            ifaceSpinner.setVisibility(View.GONE);
+        }
+        if (StorageDeviceConfig.TYPE_SHARED.equals(selType)) {
+            roSwitch.setVisibility(View.GONE);
+        } else {
+            roSwitch.setVisibility(View.VISIBLE);
+        }
+    }
+
+    // Add or edit a storage device, hide cache option for non-disk types
+    private void promptStorageDeviceDialog(final Integer editIndex) {
+        if (getMachine() == null)
+            return;
+        final ArrayList<StorageDeviceConfig> devices = getMachine().getStorageDevices();
+        final boolean isEdit = editIndex != null && editIndex >= 0 && editIndex < devices.size();
+        final StorageDeviceConfig dev;
+        if (isEdit) {
+            dev = devices.get(editIndex);
+        } else {
+            // New hard disks start with the machine default interface from board settings
+            dev = new StorageDeviceConfig(StorageDeviceConfig.nextDriveId(devices),
+                    StorageDeviceConfig.TYPE_DISK,
+                    getMachine().getDefaultInterfaceType(),
+                    "", getMachine().getDefaultDiskCache(), false, -1);
+        }
+
+        LinearLayout root = new LinearLayout(this);
+        root.setOrientation(LinearLayout.VERTICAL);
+        root.setPadding(48, 24, 48, 12);
+
+        TextView typeLbl = new TextView(this);
+        typeLbl.setText(R.string.device_type);
+        root.addView(typeLbl);
+
+        final String[] typeCodes = {
+                StorageDeviceConfig.TYPE_DISK,
+                StorageDeviceConfig.TYPE_CDROM,
+                StorageDeviceConfig.TYPE_USB,
+                StorageDeviceConfig.TYPE_FLOPPY,
+                StorageDeviceConfig.TYPE_SHARED
+        };
+        final String[] typeLabels = {
+                getDeviceTypeLabel(StorageDeviceConfig.TYPE_DISK),
+                getDeviceTypeLabel(StorageDeviceConfig.TYPE_CDROM),
+                getDeviceTypeLabel(StorageDeviceConfig.TYPE_USB),
+                getDeviceTypeLabel(StorageDeviceConfig.TYPE_FLOPPY),
+                getDeviceTypeLabel(StorageDeviceConfig.TYPE_SHARED)
+        };
+        final Spinner typeSpinner = new Spinner(this);
+        ArrayAdapter<String> typeAdapter = new ArrayAdapter<>(this, R.layout.custom_spinner_item, typeLabels);
+        typeAdapter.setDropDownViewResource(R.layout.custom_spinner_dropdown_item);
+        typeSpinner.setAdapter(typeAdapter);
+        for (int i = 0; i < typeCodes.length; i++) {
+            if (typeCodes[i].equals(dev.getDeviceType())) {
+                typeSpinner.setSelection(i);
+                break;
+            }
+        }
+        root.addView(typeSpinner);
+
+        final TextView ifaceLbl = new TextView(this);
+        ifaceLbl.setText(R.string.storage_interface);
+        ifaceLbl.setPadding(0, 16, 0, 0);
+        root.addView(ifaceLbl);
+
+        final Spinner ifaceSpinner = new Spinner(this);
+        root.addView(ifaceSpinner);
+        final ArrayList<String> currentIfaceCodes = new ArrayList<>();
+
+        populateStorageInterfaces(typeCodes[typeSpinner.getSelectedItemPosition()], dev.getInterfaceType(), currentIfaceCodes, ifaceSpinner);
+
+        // Disk cache selector (only visible for Hard Disk)
+        final TextView cacheLbl = new TextView(this);
+        cacheLbl.setText(R.string.diskCache);
+        cacheLbl.setPadding(0, 16, 0, 0);
+        root.addView(cacheLbl);
+
+        final String[] cacheLabels = getResources().getStringArray(R.array.diskCacheLabels);
+        final String[] cacheValues = getResources().getStringArray(R.array.diskCacheValues);
+        final Spinner cacheSpinner = new Spinner(this);
+        ArrayAdapter<String> cacheAdapter = new ArrayAdapter<>(this, R.layout.custom_spinner_item, cacheLabels);
+        cacheAdapter.setDropDownViewResource(R.layout.custom_spinner_dropdown_item);
+        cacheSpinner.setAdapter(cacheAdapter);
+        String curCache = dev.getCache();
+        for (int i = 0; i < cacheValues.length; i++) {
+            if (cacheValues[i].equals(curCache)) {
+                cacheSpinner.setSelection(i);
+                break;
+            }
+        }
+        root.addView(cacheSpinner);
+
+        final TextView pathView = new TextView(this);
+        pathView.setPadding(0, 16, 0, 8);
+        pathView.setText(dev.getPath() != null && !dev.getPath().isEmpty()
+                ? FileUtils.getFullPathFromDocumentFilePath(dev.getPath())
+                : getString(R.string.none));
+        root.addView(pathView);
+
+        final String[] chosenPath = {dev.getPath() != null ? dev.getPath() : ""};
+        LinearLayout btnRow = new LinearLayout(this);
+        btnRow.setOrientation(LinearLayout.HORIZONTAL);
+
+        // Use Material3 tonal pill buttons matching the main screen's Add button
+        MaterialButton browseBtn = new MaterialButton(
+                this, null, com.google.android.material.R.attr.materialButtonTonalStyle);
+        browseBtn.setText(R.string.browse_file);
+        LinearLayout.LayoutParams browseLp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        browseLp.setMarginEnd(16);
+        browseBtn.setLayoutParams(browseLp);
+        browseBtn.setOnClickListener(new OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                String selType = typeCodes[typeSpinner.getSelectedItemPosition()];
+                FileType ft = FileType.HDA;
+                int reqCode = Config.OPEN_IMAGE_FILE_REQUEST_CODE;
+                if (StorageDeviceConfig.TYPE_CDROM.equals(selType)) {
+                    ft = FileType.CDROM;
+                } else if (StorageDeviceConfig.TYPE_USB.equals(selType)) {
+                    ft = FileType.USB;
+                } else if (StorageDeviceConfig.TYPE_FLOPPY.equals(selType)) {
+                    ft = FileType.FDA;
+                } else if (StorageDeviceConfig.TYPE_SHARED.equals(selType)) {
+                    ft = FileType.SHARED_DIR;
+                    reqCode = Config.OPEN_SHARED_DIR_REQUEST_CODE;
+                }
+                pendingStorageFileCallback = new StorageFileCallback() {
+                    @Override
+                    public void onFileSelected(String path) {
+                        chosenPath[0] = path;
+                        pathView.setText(FileUtils.getFullPathFromDocumentFilePath(path));
+                    }
+                };
+                browseFileType = ft;
+                FileUtils.browse(QubeActivity.this, ft, reqCode);
+            }
+        });
+        btnRow.addView(browseBtn);
+
+        final MaterialButton createBtn = new MaterialButton(
+                this, null, com.google.android.material.R.attr.materialButtonTonalStyle);
+        final AlertDialog[] storageDialogRef = new AlertDialog[1];
+        createBtn.setText(R.string.create_new_disk);
+        createBtn.setOnClickListener(new OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                pendingStorageFileCallback = new StorageFileCallback() {
+                    @Override
+                    public void onFileSelected(String path) {
+                        chosenPath[0] = path;
+                        pathView.setText(FileUtils.getFullPathFromDocumentFilePath(path));
+                    }
+                };
+                storageDialogRef[0].dismiss();
+                promptImageName(QubeActivity.this, FileType.HDA, () -> storageDialogRef[0].show());
+            }
+        });
+        btnRow.addView(createBtn);
+        root.addView(btnRow);
+
+        final MaterialSwitch roSwitch = new MaterialSwitch(this);
+        roSwitch.setText(R.string.read_only);
+        roSwitch.setChecked(dev.isReadOnly());
+        root.addView(roSwitch);
+
+        updateStorageDialogVisibility(typeCodes[typeSpinner.getSelectedItemPosition()], createBtn, cacheLbl, cacheSpinner, ifaceLbl, ifaceSpinner, roSwitch);
+
+        typeSpinner.setOnItemSelectedListener(new OnItemSelectedListener() {
+            @Override
+            public void onItemSelected(AdapterView<?> parent, View view, int position, long id) {
+                if (!isEdit) {
+                    String selType = typeCodes[position];
+                    // Select default interface for chosen device type so spinner follows type changes
+                    if (StorageDeviceConfig.TYPE_DISK.equals(selType)) {
+                        dev.setInterfaceType(getMachine().getDefaultInterfaceType());
+                    } else {
+                        dev.setInterfaceType(StorageDeviceConfig.getDefaultInterface(QubeApplication.arch, selType));
+                    }
+                    roSwitch.setChecked(StorageDeviceConfig.TYPE_CDROM.equals(selType));
+                }
+                String selType = typeCodes[position];
+                populateStorageInterfaces(selType, dev.getInterfaceType(), currentIfaceCodes, ifaceSpinner);
+                updateStorageDialogVisibility(selType, createBtn, cacheLbl, cacheSpinner, ifaceLbl, ifaceSpinner, roSwitch);
+            }
+
+            @Override
+            public void onNothingSelected(AdapterView<?> parent) {
+            }
+        });
+
+        storageDialogRef[0] = new MaterialAlertDialogBuilder(this)
+                .setTitle(isEdit ? R.string.edit_storage_device : R.string.add_storage_device)
+                .setIcon(R.drawable.hard_drive_24px)
+                .setCancelable(false)
+                .setView(root)
+                .setPositiveButton(android.R.string.ok, new DialogInterface.OnClickListener() {
+                    @Override
+                    public void onClick(DialogInterface d, int w) {
+                        String chosenType = typeCodes[typeSpinner.getSelectedItemPosition()];
+                        String chosenIface = dev.getInterfaceType();
+                        int ifacePos = ifaceSpinner.getSelectedItemPosition();
+                        if (ifacePos >= 0 && ifacePos < currentIfaceCodes.size()) {
+                            chosenIface = currentIfaceCodes.get(ifacePos);
+                        }
+                        int excludeIdx = -1;
+                        if (isEdit) {
+                            excludeIdx = editIndex;
+                        }
+                        // Cancel saving if the controller limit is reached
+                        if (StorageDeviceConfig.isDeviceLimitReached(devices, chosenType, chosenIface, excludeIdx)) {
+                            int max = StorageDeviceConfig.getMaxDevices(chosenType, chosenIface);
+                            ToastUtils.toastShort(QubeActivity.this, getString(R.string.drive_limit_reached, max));
+                            return;
+                        }
+                        dev.setDeviceType(chosenType);
+                        if (ifacePos >= 0 && ifacePos < currentIfaceCodes.size()) {
+                            dev.setInterfaceType(chosenIface);
+                        }
+                        int cachePos = cacheSpinner.getSelectedItemPosition();
+                        if (cachePos >= 0 && cachePos < cacheValues.length) {
+                            dev.setCache(cacheValues[cachePos]);
+                        }
+                        dev.setPath(chosenPath[0]);
+                        dev.setReadOnly(roSwitch.isChecked());
+                        if (!isEdit) {
+                            devices.add(dev);
+                        }
+                        getMachine().setStorageDevices(devices);
+                        refreshStorageDevicesUI();
+                        updateStorageSummary(false);
+                    }
+                })
+                .setNegativeButton(android.R.string.cancel, null)
+                .create();
+        storageDialogRef[0].show();
+    }
+
+    // Rebuild dynamic serial port rows with enable toggle, edit, and delete confirmation
+    private void refreshSerialPortsUI() {
+        if (mSerialPortsList == null)
+            return;
+        mSerialPortsList.removeAllViews();
+        if (getMachine() == null) {
+            if (mSerialPortsEmptyStr != null)
+                mSerialPortsEmptyStr.setVisibility(View.VISIBLE);
+            return;
+        }
+        final ArrayList<SerialPortConfig> ports = getMachine().getSerialPorts();
+        if (mSerialPortsEmptyStr != null) {
+            mSerialPortsEmptyStr.setVisibility(ports.isEmpty() ? View.VISIBLE : View.GONE);
+        }
+        final boolean rowEnabled = fieldsEnabled && !MachineController.getInstance().isRunning();
+        for (int i = 0; i < ports.size(); i++) {
+            final int index = i;
+            final SerialPortConfig port = ports.get(i);
+            View row = getLayoutInflater().inflate(R.layout.item_serial_port, mSerialPortsList, false);
+            TextView title = row.findViewById(R.id.serialItemTitle);
+            TextView subtitle = row.findViewById(R.id.serialItemSubtitle);
+            MaterialSwitch enableSwitch = row.findViewById(R.id.serialItemEnableSwitch);
+            ImageButton editBtn = row.findViewById(R.id.serialItemEditBtn);
+            ImageButton delBtn = row.findViewById(R.id.serialItemDeleteBtn);
+
+            title.setText((port.getLabel() != null && !port.getLabel().isEmpty()) ? port.getLabel() : (getMachine().getDefaultSerialLabel() + " " + i));
+            String extra = "";
+            if (SerialPortConfig.BACKEND_TCP.equals(port.getBackend())) {
+                extra = " :" + port.getTcpPort();
+            }
+            subtitle.setText(port.getType() + ", " + port.getBackend().toLowerCase() + extra);
+
+            enableSwitch.setOnCheckedChangeListener(null);
+            enableSwitch.setChecked(port.isEnabled());
+            enableSwitch.setEnabled(rowEnabled);
+            editBtn.setEnabled(rowEnabled);
+            delBtn.setEnabled(rowEnabled);
+            editBtn.setAlpha(rowEnabled ? 1.0f : 0.4f);
+            delBtn.setAlpha(rowEnabled ? 1.0f : 0.4f);
+
+            enableSwitch.setOnCheckedChangeListener(new OnCheckedChangeListener() {
+                @Override
+                public void onCheckedChanged(CompoundButton btn, boolean checked) {
+                    ArrayList<SerialPortConfig> updated = getMachine().getSerialPorts();
+                    if (index >= 0 && index < updated.size()) {
+                        updated.get(index).setEnabled(checked);
+                        getMachine().setSerialPorts(updated);
+                        updateSerialSummary(false);
+        updateSerialConsoleButton();
+                    }
+                }
+            });
+            editBtn.setOnClickListener(new OnClickListener() {
+                @Override
+                public void onClick(View v) {
+                    promptSerialPortDialog(index);
+                }
+            });
+            delBtn.setOnClickListener(new OnClickListener() {
+                @Override
+                public void onClick(View v) {
+                    new MaterialAlertDialogBuilder(QubeActivity.this)
+                            .setTitle(R.string.section_serial)
+                            .setMessage(R.string.confirm_delete_serial)
+                            .setIcon(R.drawable.delete_24px)
+                            .setCancelable(false)
+                            .setPositiveButton(android.R.string.yes, new DialogInterface.OnClickListener() {
+                                @Override
+                                public void onClick(DialogInterface d, int w) {
+                                    ArrayList<SerialPortConfig> updated = getMachine().getSerialPorts();
+                                    if (index >= 0 && index < updated.size()) {
+                                        updated.remove(index);
+                                        getMachine().setSerialPorts(updated);
+                                        refreshSerialPortsUI();
+                                        updateSerialSummary(false);
+        updateSerialConsoleButton();
+                                    }
+                                }
+                            })
+                            .setNegativeButton(android.R.string.no, null)
+                            .show();
+                }
+            });
+            mSerialPortsList.addView(row);
+        }
+    }
+
+    // Add or edit a serial port, show TCP port or file path only for matching backends
+    private void promptSerialPortDialog(final Integer editIndex) {
+        if (getMachine() == null)
+            return;
+        final ArrayList<SerialPortConfig> ports = getMachine().getSerialPorts();
+        final boolean isEdit = editIndex != null && editIndex >= 0 && editIndex < ports.size();
+        final SerialPortConfig port = isEdit
+                ? ports.get(editIndex)
+                : new SerialPortConfig(null, getMachine().getDefaultSerialLabel() + " " + ports.size(),
+                        getMachine().getDefaultSerialType(), getMachine().getDefaultSerialBackend(), getMachine().getDefaultSerialTcpPort(), true);
+
+        LinearLayout root = TextInputs.newContainer(this);
+
+        TextInputLayout labelLayout = TextInputs.add(root);
+        labelLayout.setHint(R.string.serial_port_label);
+        final EditText labelInput = labelLayout.getEditText();
+        labelInput.setText(port.getLabel());
+
+        TextView typeTitle = new TextView(this);
+        typeTitle.setText(R.string.serial_port_type);
+        typeTitle.setPadding(0, 12, 0, 0);
+        root.addView(typeTitle);
+
+        final String[] typeCodes = SerialPortConfig.getAvailableTypes(QubeApplication.arch);
+        int selType = 0;
+        for (int i = 0; i < typeCodes.length; i++) {
+            if (typeCodes[i].equals(port.getType())) selType = i;
+        }
+        final Spinner typeSpinner = new Spinner(this);
+        ArrayAdapter<String> typeAdapter = new ArrayAdapter<>(this, R.layout.custom_spinner_item, typeCodes);
+        typeAdapter.setDropDownViewResource(R.layout.custom_spinner_dropdown_item);
+        typeSpinner.setAdapter(typeAdapter);
+        typeSpinner.setSelection(selType);
+        root.addView(typeSpinner);
+
+        TextView backendTitle = new TextView(this);
+        backendTitle.setText(R.string.serial_port_backend);
+        backendTitle.setPadding(0, 12, 0, 0);
+        root.addView(backendTitle);
+
+        final String[] backendCodes = SerialPortConfig.getAvailableBackends();
+        int selBackend = 0;
+        for (int i = 0; i < backendCodes.length; i++) {
+            if (backendCodes[i].equals(port.getBackend())) selBackend = i;
+        }
+        final Spinner backendSpinner = new Spinner(this);
+        ArrayAdapter<String> backendAdapter = new ArrayAdapter<>(this, R.layout.custom_spinner_item, backendCodes);
+        backendAdapter.setDropDownViewResource(R.layout.custom_spinner_dropdown_item);
+        backendSpinner.setAdapter(backendAdapter);
+        backendSpinner.setSelection(selBackend);
+        root.addView(backendSpinner);
+
+        final TextInputLayout tcpLayout = TextInputs.add(root);
+        tcpLayout.setHint(R.string.serial_port_tcp_port);
+        final EditText tcpInput = tcpLayout.getEditText();
+        tcpInput.setInputType(android.text.InputType.TYPE_CLASS_NUMBER);
+        tcpInput.setText(String.valueOf(port.getTcpPort()));
+
+        final Runnable updateBackendVisibility = new Runnable() {
+            @Override
+            public void run() {
+                String b = backendCodes[backendSpinner.getSelectedItemPosition()];
+                boolean isTcp = SerialPortConfig.BACKEND_TCP.equals(b);
+                tcpLayout.setVisibility(isTcp ? View.VISIBLE : View.GONE);
+            }
+        };
+        updateBackendVisibility.run();
+        backendSpinner.setOnItemSelectedListener(new OnItemSelectedListener() {
+            @Override
+            public void onItemSelected(AdapterView<?> parent, View view, int position, long id) {
+                updateBackendVisibility.run();
+            }
+
+            @Override
+            public void onNothingSelected(AdapterView<?> parent) {
+            }
+        });
+
+        android.widget.ScrollView scroll = new android.widget.ScrollView(this);
+        scroll.addView(root);
+
+        AlertDialog dialog = new MaterialAlertDialogBuilder(this)
+                .setTitle(isEdit ? R.string.edit_serial_port : R.string.add_serial_port)
+                .setIcon(R.drawable.terminal_24px)
+                .setCancelable(false)
+                .setView(scroll)
+                .setPositiveButton(android.R.string.ok, new DialogInterface.OnClickListener() {
+                    @Override
+                    public void onClick(DialogInterface d, int w) {
+                        String lbl = labelInput.getText().toString().trim();
+                        port.setLabel(lbl);
+                        port.setType(typeCodes[typeSpinner.getSelectedItemPosition()]);
+                        port.setBackend(backendCodes[backendSpinner.getSelectedItemPosition()]);
+                        try {
+                            port.setTcpPort(Integer.parseInt(tcpInput.getText().toString().trim()));
+                        } catch (NumberFormatException ignored) {
+                            port.setTcpPort(getMachine().getDefaultSerialTcpPort());
+                        }
+                        if (!isEdit) {
+                            ports.add(port);
+                        }
+                        getMachine().setSerialPorts(ports);
+                        refreshSerialPortsUI();
+                        updateSerialSummary(false);
+        updateSerialConsoleButton();
+                    }
+                })
+                .setNegativeButton(android.R.string.cancel, null)
+                .create();
+        KeyboardUtils.clearImeFocus(dialog.getWindow().getDecorView(), root);
+        dialog.show();
     }
 
     public void updateBootSummary(boolean clear) {
@@ -3141,14 +3473,8 @@ public class QubeActivity extends AppCompatActivity
 
     private void postLoadMachineUI() {
 
-        mFDAenable.setChecked(getMachine().getFdaImagePath() != null);
-        mFDBenable.setChecked(getMachine().getFdbImagePath() != null);
-        mUSBenable.setChecked(getMachine().getUsbImagePath() != null);
-        mCDenable.setChecked(getMachine().getCdImagePath() != null);
-
         changeStatus(MachineController.getInstance().getCurrStatus());
         enableNonRemovableDeviceOptions(true);
-        enableRemovableDeviceOptions(true);
         setUserPressed(true);
         machineLoaded = false;
         mMachine.setEnabled(!MachineController.getInstance().isRunning());
@@ -3164,6 +3490,11 @@ public class QubeActivity extends AppCompatActivity
         }
         populateArchitecture(getMachine().getArch());
         refreshArchDependentSpinners();
+        refreshStorageDevicesUI();
+        refreshSerialPortsUI();
+        updateStorageSummary(false);
+        updateSerialSummary(false);
+        updateSerialConsoleButton();
         int cpuNumValue = getMachine().getCpuNum();
         if (cpuNumValue < 1) cpuNumValue = 1;
         if (cpuNumValue > Config.MAX_CPU_NUM) cpuNumValue = Config.MAX_CPU_NUM;
@@ -3207,25 +3538,6 @@ public class QubeActivity extends AppCompatActivity
         else
             mDNS.setText(Config.defaultDNSServer);
 
-        // CDROM
-        seMachineDriveValue(FileType.CDROM, getMachine().getCdImagePath());
-
-        // Floppy
-        seMachineDriveValue(FileType.FDA, getMachine().getFdaImagePath());
-        seMachineDriveValue(FileType.FDB, getMachine().getFdbImagePath());
-
-        // USB drive
-        seMachineDriveValue(FileType.USB, getMachine().getUsbImagePath());
-
-        // HDD
-        seMachineDriveValue(FileType.HDA, getMachine().getHdaImagePath());
-        seMachineDriveValue(FileType.HDB, getMachine().getHdbImagePath());
-        seMachineDriveValue(FileType.HDC, getMachine().getHdcImagePath());
-        seMachineDriveValue(FileType.HDD, getMachine().getHddImagePath());
-
-        //sharedfolder
-        seMachineDriveValue(FileType.SHARED_DIR, getMachine().getSharedFolderPath());
-
         // Advanced
         SpinnerAdapter.setDiskAdapterValue(mBootDevices, getMachine().getBootDevice());
         SpinnerAdapter.setDiskAdapterValue(mNetConfig, getMachine().getNetwork());
@@ -3259,7 +3571,6 @@ public class QubeActivity extends AppCompatActivity
             mEnableVenus.setChecked(getMachine().getEnableVenus() == 1);
 
         enableNonRemovableDeviceOptions(true);
-        enableRemovableDeviceOptions(!MachineController.getInstance().isRunning());
 
         if (Config.enableQGESound) {
             updateSoundCardEnabledState(getMachine().getRenderer() != 1);
@@ -3278,7 +3589,8 @@ public class QubeActivity extends AppCompatActivity
         updateUISummary(false);
         updateCPUSummary(false);
         updateStorageSummary(false);
-        updateRemovableStorageSummary(false);
+        updateSerialSummary(false);
+        updateSerialConsoleButton();
         updateBiosSummary(false);
         updateGraphicsSummary(false);
         updateAudioSummary(false);
@@ -3292,12 +3604,11 @@ public class QubeActivity extends AppCompatActivity
         alertDialog = new MaterialAlertDialogBuilder(activity).create();
         alertDialog.setTitle(getString(R.string.NewMachineName));
         alertDialog.setIcon(R.drawable.developer_board_24px);
-        final EditText vmNameTextView = new EditText(activity);
-        vmNameTextView.setPadding(20, 20, 20, 20);
-        vmNameTextView.setEnabled(true);
-        vmNameTextView.setVisibility(View.VISIBLE);
-        vmNameTextView.setSingleLine();
-        alertDialog.setView(vmNameTextView);
+        LinearLayout root = TextInputs.newContainer(activity);
+        TextInputLayout nameInput = TextInputs.add(root);
+        nameInput.setHint(R.string.MachineNameHint);
+        final EditText vmNameTextView = nameInput.getEditText();
+        alertDialog.setView(root);
         alertDialog.setCanceledOnTouchOutside(false);
         alertDialog.setButton(DialogInterface.BUTTON_POSITIVE, getString(R.string.Create), (DialogInterface.OnClickListener) null);
 
@@ -3321,26 +3632,25 @@ public class QubeActivity extends AppCompatActivity
                 imm.hideSoftInputFromWindow(vmNameTextView.getWindowToken(), 0);
             }
         });
+        KeyboardUtils.clearImeFocus(alertDialog.getWindow().getDecorView(), root);
     }
 
     public void promptImageName(final Activity activity, final FileType fileType) {
+        promptImageName(activity, fileType, null);
+    }
+
+    private void promptImageName(final Activity activity, final FileType fileType,
+            final Runnable onDismiss) {
 
         final AlertDialog alertDialog;
         alertDialog = new MaterialAlertDialogBuilder(activity).create();
         alertDialog.setTitle(getString(R.string.ImageName));
         alertDialog.setIcon(R.drawable.hard_drive_24px);
 
-        LinearLayout mLayout = new LinearLayout(this);
-        mLayout.setPadding(20, 20, 20, 20);
-        mLayout.setOrientation(LinearLayout.VERTICAL);
-
-        final EditText imageNameView = new EditText(activity);
-        imageNameView.setEnabled(true);
-        imageNameView.setVisibility(View.VISIBLE);
-        imageNameView.setSingleLine();
-        LinearLayout.LayoutParams imageNameViewParams = new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-        mLayout.addView(imageNameView, imageNameViewParams);
+        LinearLayout mLayout = TextInputs.newContainer(activity);
+        TextInputLayout imageNameLayout = TextInputs.add(mLayout);
+        imageNameLayout.setHint(R.string.ImageNameHint);
+        final EditText imageNameView = imageNameLayout.getEditText();
 
         final Spinner size = new Spinner(this);
         LinearLayout.LayoutParams spinnerParams = new LinearLayout.LayoutParams(
@@ -3354,11 +3664,15 @@ public class QubeActivity extends AppCompatActivity
         mLayout.addView(size, spinnerParams);
 
         alertDialog.setView(mLayout);
+        if (onDismiss != null) {
+            alertDialog.setOnDismissListener(dialog -> onDismiss.run());
+        }
 
         alertDialog.setButton(DialogInterface.BUTTON_POSITIVE, getString(R.string.Create), (DialogInterface.OnClickListener) null);
         alertDialog.setButton(DialogInterface.BUTTON_NEGATIVE, getString(R.string.ChangeDirectory), (DialogInterface.OnClickListener) null);
 
         alertDialog.show();
+        KeyboardUtils.clearImeFocus(alertDialog.getWindow().getDecorView(), mLayout);
 
         Button positiveButton = alertDialog.getButton(AlertDialog.BUTTON_POSITIVE);
         positiveButton.setOnClickListener(new View.OnClickListener() {
@@ -3497,6 +3811,13 @@ public class QubeActivity extends AppCompatActivity
     }
 
     private void updateDrive(FileType fileType, String diskValue) {
+        // Route file picker / create-image result back to the active storage device dialog
+        if (pendingStorageFileCallback != null && diskValue != null && !diskValue.trim().isEmpty()) {
+            StorageFileCallback cb = pendingStorageFileCallback;
+            pendingStorageFileCallback = null;
+            cb.onFileSelected(diskValue);
+            return;
+        }
         //FIXME: sometimes the array adapters try to set invalid values
         if (fileType == null || diskValue == null) {
             return;
@@ -3542,6 +3863,7 @@ public class QubeActivity extends AppCompatActivity
 
     @Override
     public void onDestroy() {
+        serialConsoleDialog.stop();
         savePendingEditText();
         MachineController.getInstance().removeOnStatusChangeListener(this);
         Machine machine = getMachine();
@@ -3612,11 +3934,11 @@ public class QubeActivity extends AppCompatActivity
     private void populateBootDevices() {
         ArrayList<String> bootDevicesList = new ArrayList<>();
         bootDevicesList.add(getString(R.string.default_option));
-        bootDevicesList.add("CDROM");
-        bootDevicesList.add("Hard Disk");
+        bootDevicesList.add(Config.CDROM);
+        bootDevicesList.add(Config.HARD_DISK);
         if (Config.enableEmulatedFloppy)
-            bootDevicesList.add("Floppy");
-        bootDevicesList.add("USB");
+            bootDevicesList.add(Config.FLOPPY);
+        bootDevicesList.add(Config.USB);
 
         String[] arraySpinner = bootDevicesList.toArray(new String[0]);
 
@@ -3627,7 +3949,7 @@ public class QubeActivity extends AppCompatActivity
     }
 
     private void populateNet() {
-        String[] arraySpinner = {getString(R.string.none), "User"};
+        String[] arraySpinner = {getString(R.string.none), Config.USER};
         ArrayAdapter<String> netAdapter = new ArrayAdapter<>(this, R.layout.custom_spinner_item, arraySpinner);
         netAdapter.setDropDownViewResource(R.layout.custom_spinner_dropdown_item);
         mNetConfig.setAdapter(netAdapter);
@@ -3774,7 +4096,7 @@ public class QubeActivity extends AppCompatActivity
                 final boolean uefiFirmware = fileType == FileType.BIOS_CODE || fileType == FileType.BIOS_VARS;
                 arraySpinner.add(uefiFirmware ? getString(R.string.default_option) : getString(R.string.none));
                 if (createOption)
-                    arraySpinner.add("New");
+                    arraySpinner.add(Config.NEW);
                 arraySpinner.add(getString(R.string.open));
                 final int index = arraySpinner.size();
                 if (oldHDs != null) {
@@ -3884,16 +4206,16 @@ public class QubeActivity extends AppCompatActivity
             ToastUtils.toastShort(this, getString(R.string.NoMachineSelected));
             return;
         }
-        EditText nameInput = new EditText(this);
-        nameInput.setSingleLine(true);
+        LinearLayout content = TextInputs.newContainer(this);
+        EditText nameInput = TextInputs.add(content).getEditText();
+        TextInputLayout nameLayout = (TextInputLayout) content.getChildAt(0);
+        nameLayout.setHint(R.string.MachineNameHint);
         nameInput.setText(machine.getName());
         nameInput.setSelectAllOnFocus(true);
-        int padding = (int) (24 * getResources().getDisplayMetrics().density);
-        nameInput.setPadding(padding, padding / 2, padding, padding / 2);
         AlertDialog dialog = new MaterialAlertDialogBuilder(this)
                 .setTitle(R.string.renameMachine)
                 .setIcon(R.drawable.edit_note_24px)
-                .setView(nameInput)
+                .setView(content)
                 .setPositiveButton(R.string.Save, null)
                 .setNegativeButton(android.R.string.cancel, null)
                 .create();
@@ -3911,6 +4233,7 @@ public class QubeActivity extends AppCompatActivity
             populateMachines(newName);
         }));
         dialog.show();
+        KeyboardUtils.clearImeFocus(dialog.getWindow().getDecorView(), content);
     }
 
     public void promptDeleteMachine() {
@@ -3932,10 +4255,7 @@ public class QubeActivity extends AppCompatActivity
     }
 
     public void onPause() {
-        View currentView = getCurrentFocus();
-        if (currentView instanceof EditText) {
-            currentView.setFocusable(false);
-        }
+        savePendingEditText();
         super.onPause();
     }
 
@@ -3957,24 +4277,12 @@ public class QubeActivity extends AppCompatActivity
                     @Override
                     public void run() {
                         changeStatus(MachineController.getInstance().getCurrStatus());
-                        updateRemovableDiskValues();
                         updateSummary();
                     }
                 });
             }
         });
         t.start();
-    }
-
-    private void updateRemovableDiskValues() {
-        if (getMachine() != null) {
-            disableRemovableDiskListeners();
-            updateDrive(FileType.CDROM, getMachine().getCdImagePath());
-            updateDrive(FileType.FDA, getMachine().getFdaImagePath());
-            updateDrive(FileType.FDB, getMachine().getFdbImagePath());
-            updateDrive(FileType.USB, getMachine().getUsbImagePath());
-            enableRemovableDiskListeners();
-        }
     }
 
     public boolean isLandscapeOrientation(Activity activity) {

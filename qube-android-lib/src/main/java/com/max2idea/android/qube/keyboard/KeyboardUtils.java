@@ -9,6 +9,9 @@ import android.content.Context;
 import android.view.View;
 import android.view.inputmethod.InputMethodManager;
 
+import androidx.core.view.ViewCompat;
+import androidx.core.view.WindowInsetsCompat;
+
 import com.max2idea.android.qube.jni.QubeInput;
 import com.max2idea.android.qube.main.Config;
 import com.max2idea.android.qube.main.QubeActivity;
@@ -38,6 +41,20 @@ public class KeyboardUtils {
         if (view != null) {
             inputMgr.hideSoftInputFromWindow(view.getWindowToken(), 0);
         }
+    }
+
+    // Don't keep focus after the IME is dismissed so text input doesn't stay active
+    public static void clearImeFocus(View windowRoot, View focusTarget) {
+        if (windowRoot == null || focusTarget == null)
+            return;
+        boolean[] imeShown = {false};
+        ViewCompat.setOnApplyWindowInsetsListener(windowRoot, (v, insets) -> {
+            boolean visible = insets.isVisible(WindowInsetsCompat.Type.ime());
+            if (imeShown[0] && !visible)
+                focusTarget.requestFocus();
+            imeShown[0] = visible;
+            return ViewCompat.onApplyWindowInsets(v, insets);
+        });
     }
 
     // takes the BQL so it stays off the UI thread

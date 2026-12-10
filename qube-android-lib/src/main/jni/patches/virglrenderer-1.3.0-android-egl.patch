@@ -55,7 +55,7 @@ diff -ru --no-dereference pristine/meson.build final/meson.build
 -if not with_host_windows
 +if not with_host_windows and not with_host_android
 +   # QUBE: vtest isn't needed for QEMU, and it links against a
-+   # legacy GCC toolchain path that doesn't exist in NDK r23+.
++   # legacy GCC toolchain path that doesn't exist in NDK r23+
     subdir('vtest')
  endif
 diff -ru --no-dereference pristine/src/mesa/util/os_misc.c final/src/mesa/util/os_misc.c

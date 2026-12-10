@@ -74,10 +74,10 @@ https://github.com/rhn-1k/QubeVM
     cd pixman && bash autogen.sh && cd ..
 
     ##### GET libslirp (QEMU 7.2+ need to build it separately, built as a subproject)
-    wget https://gitlab.freedesktop.org/slirp/libslirp/-/archive/v4.9.5/libslirp-v4.9.5.zip
+    wget https://gitlab.freedesktop.org/slirp/libslirp/-/archive/v4.9.8/libslirp-v4.9.8.zip
     mkdir -p qemu/subprojects
-    unzip libslirp-v4.9.5.zip -d qemu/subprojects/
-    mv qemu/subprojects/libslirp-v4.9.5 qemu/subprojects/libslirp
+    unzip libslirp-v4.9.8.zip -d qemu/subprojects/
+    mv qemu/subprojects/libslirp-v4.9.8 qemu/subprojects/libslirp
 
     ##### GET libepoxy (required for virgl/OpenGL)
     wget https://github.com/anholt/libepoxy/archive/refs/tags/1.5.10.zip -O libepoxy-1.5.10.zip
@@ -118,7 +118,7 @@ https://github.com/rhn-1k/QubeVM
 
     ### Apply libslirp patches for QubeVM:
     cd ./qube-android-lib/src/main/jni/qemu/subprojects/libslirp/
-    patch -p1 < ../../../patches/libslirp-4.9.5.patch
+    patch -p1 < ../../../patches/libslirp-4.9.8.patch
 
     ### Apply virglrenderer patch for QubeVM (Hardware Acceleration):
     cd ./qube-android-lib/src/main/jni/virglrenderer/

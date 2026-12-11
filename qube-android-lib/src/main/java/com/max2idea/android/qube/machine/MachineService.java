@@ -129,11 +129,6 @@ public class MachineService extends Service {
                 //set the exit code
                 QubeSettingsManager.setExitCode(service, Config.EXIT_SUCCESS);
             }
-            try {
-                Thread.sleep(2000);
-            } catch (InterruptedException e) {
-                e.printStackTrace();
-            }
             // wait for the toast to be queued, System.exit below would kill it
             ToastUtils.toastLongSync(service, res);
         }

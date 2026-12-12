@@ -16,13 +16,13 @@ ROOT = Path(__file__).resolve().parent.parent
 SKIP_DIRS = {".git", ".gradle", ".idea", "build"}
 # never touch changelog
 SKIP_FILES = {
-    ROOT / "qube-android-lib/src/main/assets/CHANGELOG",
+    ROOT / "qubevm/src/main/assets/CHANGELOG",
     Path(__file__).resolve(),
 }
 # a real qemu version always has one of these
 VERSION_DIRS = [
-    "qube-android-lib/src/main/jni/qemu-addons",
-    "qube-android-lib/qemu-values",
+    "qubevm/src/main/jni/qemu-addons",
+    "qubevm/qemu-values",
 ]
 
 

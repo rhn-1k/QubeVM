@@ -1,2 +1,1 @@
-include ':qube-android-lib'
-include ':qube-android-app'
+include ':qubevm'

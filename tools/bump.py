@@ -25,7 +25,7 @@ major, minor, patch = (int(p) for p in parts)
 # raw 00000 format
 version_code = major * 10000 + minor * 100 + patch
 
-manifest = ROOT / "qube-android-app/src/main/AndroidManifest.xml"
+manifest = ROOT / "qubevm/src/main/AndroidManifest.xml"
 if not manifest.exists():
     print("No AndroidManifest found. Are you inside QubeVM directory?")
     sys.exit(1)

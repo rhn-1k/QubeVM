@@ -1,0 +1,122 @@
+apply plugin: 'com.android.application'
+
+def qemuVersion = rootProject.findProperty('qemuVersion') ?: '11.1.4' // fallback
+
+// This is for giving the specific qemu version it's values, copies to raw directory
+tasks.register('syncQemuValues') {
+    doLast {
+        def srcDir = file("${projectDir}/qemu-values/${qemuVersion}")
+        def destDir = file("${projectDir}/src/main/res/raw")
+        destDir.mkdirs()
+        copy {
+            from(srcDir) {
+                include '*.txt'
+            }
+            into destDir
+        }
+    }
+}
+
+// Ensure the qemu values copied before resources are compiled
+tasks.named('preBuild') {
+    dependsOn syncQemuValues
+}
+
+android {
+    namespace = 'com.qube.emu.lib'
+    compileSdk = 37
+    ndkVersion = rootProject.ext.ndkVersion
+
+    defaultConfig {
+        applicationId = "com.qubevm.main"
+        minSdk = 30
+        targetSdk = 37
+        ndk { abiFilters "arm64-v8a", "x86_64" }
+        // Controls whether Venus is enabled into the app (show or hide)
+        // fallbacks to false
+        buildConfigField "boolean", "USE_VENUS", "${rootProject.findProperty('useVenus') ?: 'false'}"
+    }
+
+    buildFeatures {
+        buildConfig = true
+    }
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }
+    signingConfigs {
+        release {
+            storeFile = file("${rootProject.projectDir}/keystore/testkey.keystore")
+            storePassword = "android"
+            keyAlias = "androidtestkey"
+            keyPassword = "android"
+            enableV1Signing = true
+            enableV2Signing = true
+            enableV3Signing = true
+        }
+    }
+    buildTypes {
+        release {
+            signingConfig = signingConfigs.release
+            minifyEnabled = false
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+        }
+        debug {
+            jniDebuggable = true
+        }
+    }
+    lint {
+        abortOnError = false
+        disable += ['MissingTranslation']
+    }
+
+    sourceSets {
+        main {
+            jniLibs.srcDirs = ['src/main/jniLibs']
+        }
+    }
+
+//    externalNativeBuild {
+//        ndkBuild {
+//            path 'src/main/jni/Android.mk'
+//        }
+//    }
+}
+
+// Naming apk on host ABI(s) the native libs were built for
+// if not found, name to unknown
+def hostArch = new File(projectDir, 'src/main/jniLibs').list()?.sort()?.join('+') ?: 'unknown'
+
+androidComponents {
+    onVariants(selector()) { variant ->
+        variant.outputs.each { output ->
+            output.outputFileName.set("qube-q${rootProject.ext.qemuVersion}-android-${hostArch}-${variant.buildType}.apk")
+        }
+    }
+}
+
+dependencies {
+    implementation fileTree(include: ['*.jar'], dir: 'libs')
+
+    implementation 'androidx.legacy:legacy-support-v4:1.0.0'
+    implementation 'androidx.appcompat:appcompat:1.7.1'
+    implementation 'androidx.legacy:legacy-support-v13:1.0.0'
+    implementation 'androidx.recyclerview:recyclerview:1.3.2'
+    implementation 'com.google.android.material:material:1.14.0'
+    implementation 'androidx.constraintlayout:constraintlayout:2.1.4'
+    implementation 'androidx.coordinatorlayout:coordinatorlayout:1.2.0'
+    implementation 'androidx.preference:preference:1.2.1'
+    implementation 'androidx.multidex:multidex:2.0.1'
+    implementation 'org.nanohttpd:nanohttpd:2.3.1'
+    implementation 'androidx.window:window:1.5.1'
+    implementation 'androidx.window:window-java:1.5.1'
+    implementation 'androidx.lifecycle:lifecycle-extensions:2.2.0'
+    implementation "androidx.lifecycle:lifecycle-runtime:2.2.0"
+    annotationProcessor "androidx.lifecycle:lifecycle-compiler:2.2.0"
+}
+
+tasks.all { task ->
+    if (task.name.startsWith('compile') && task.name.endsWith('Ndk')) {
+        task.enabled = false
+    }
+}

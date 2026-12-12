@@ -39,9 +39,8 @@ apply plugin: 'idea'
 idea {
   module {
     //Exclude C source code from indexing
-    excludeDirs.add(file('qube-android-lib/src/main/jni'))
-    excludeDirs.add(file('qube-android-lib/build'))
-    excludeDirs.add(file('qube-android-app/build'))
+    excludeDirs.add(file('qubevm/src/main/jni'))
+    excludeDirs.add(file('qubevm/build'))
     excludeDirs.add(file('gradle'))	
   }
 }

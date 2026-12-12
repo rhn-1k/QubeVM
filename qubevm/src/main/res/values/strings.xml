@@ -81,6 +81,7 @@
     <string name="CouldNotOpenDocFile">Could not open DocumentFile</string>
     <string name="PleaseReassingYourDiskFiles">Please re-open your disk files from the file manager</string>
     <string name="RemovableDrives">Removable Drives</string>
+    <string name="eject">Eject</string>
     <string name="EjectedDevice">Ejected device</string>
     <string name="ChangedDevice">Changed device</string>
     <string name="Error">Error</string>

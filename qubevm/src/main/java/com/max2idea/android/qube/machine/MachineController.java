@@ -57,10 +57,15 @@ public class MachineController {
             }
             return MachineController.MachineStatus.Stopped;
         }
-        else if (remoteStatus == MachineStatus.Running)
-            return MachineController.MachineStatus.Running;
-        else
+        // in the main process, verify the vm process is still alive when running
+        else if (remoteStatus == MachineStatus.Ready || remoteStatus == MachineStatus.Stopped)
             return MachineController.MachineStatus.Ready;
+        else if (MachineService.isProcessRunning(QubeApplication.getInstance()))
+            return MachineController.MachineStatus.Running;
+        else {
+            remoteStatus = MachineStatus.Ready;
+            return MachineController.MachineStatus.Ready;
+        }
     }
 
     public void addOnStatusChangeListener(OnMachineStatusChangeListener listener) {

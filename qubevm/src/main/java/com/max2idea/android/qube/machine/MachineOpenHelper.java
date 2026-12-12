@@ -91,7 +91,7 @@ public class MachineOpenHelper extends SQLiteOpenHelper implements IMachineDatab
         getDB();
     }
 
-    static MachineOpenHelper getInstance() {
+    public static MachineOpenHelper getInstance() {
         return sInstance;
     }
 

@@ -28,7 +28,9 @@ import android.view.KeyEvent;
 import android.view.Menu;
 import android.view.MenuItem;
 import android.view.MotionEvent;
+import android.transition.TransitionManager;
 import android.view.View;
+import android.view.ViewGroup;
 import android.view.Window;
 import android.view.WindowManager;
 import android.widget.EditText;
@@ -124,6 +126,8 @@ public class QubeQGEActivity extends AppCompatActivity
     QubeQGESurface mSurface;
     private static QubeQGEActivity mSingleton;
     private Bitmap frameBitmap;
+    private volatile int vmWidth = 0;
+    private volatile int vmHeight = 0;
     // Frame pull is straight from qemu, see startGfxLoop()
     private int lastGfxGeneration = -1;
     private boolean gfxLoopRunning = false;
@@ -661,6 +665,10 @@ public class QubeQGEActivity extends AppCompatActivity
                     return;
                 }
                 frameBitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888);
+                // keep the vm size across activity recreation
+                vmWidth = width;
+                vmHeight = height;
+                updateLayout(getResources().getConfiguration().orientation);
                 cursorX = width / 2f;
                 cursorY = height / 2f;
                 mSurface.setFrameBitmap(frameBitmap);
@@ -762,6 +770,14 @@ public class QubeQGEActivity extends AppCompatActivity
         if (frameBitmap == null || w != frameBitmap.getWidth() || h != frameBitmap.getHeight()) {
             frameBitmap = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
             mSurface.setFrameBitmap(frameBitmap);
+            vmWidth = w;
+            vmHeight = h;
+            runOnUiThread(new Runnable() {
+                @Override
+                public void run() {
+                    updateLayout(getResources().getConfiguration().orientation);
+                }
+            });
         }
 
         int generation = QubeGfx.nativeCopyFrame(frameBitmap);
@@ -1006,10 +1022,19 @@ public class QubeQGEActivity extends AppCompatActivity
     }
 
     public void updateLayout(int orientation) {
-        if (orientation == Configuration.ORIENTATION_PORTRAIT)
-            mGap.setVisibility(View.VISIBLE);
-        else
-            mGap.setVisibility(View.GONE);
+        if (mGap == null)
+            return;
+        // center by default, in portrait push wide (3:2 or wider) vm screens to the top
+        boolean isWideVm = vmWidth > 0 && vmHeight > 0 && vmWidth * 2 >= vmHeight * 3;
+        int targetVisibility = View.GONE;
+        if (orientation == Configuration.ORIENTATION_PORTRAIT && isWideVm)
+            targetVisibility = View.VISIBLE;
+        if (mGap.getVisibility() != targetVisibility) {
+            // animate layout shift so boot resolution changes don't snap abruptly
+            if (mGap.getParent() instanceof ViewGroup)
+                TransitionManager.beginDelayedTransition((ViewGroup) mGap.getParent());
+            mGap.setVisibility(targetVisibility);
+        }
     }
 
     protected void setupAudio() {

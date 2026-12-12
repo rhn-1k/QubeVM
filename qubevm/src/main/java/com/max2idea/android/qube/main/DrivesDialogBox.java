@@ -31,6 +31,8 @@ import com.max2idea.android.qube.ui.SpinnerAdapter;
 import com.max2idea.android.qube.files.FileUtils;
 
 import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.HashSet;
 
 /** A simple custom dialog that serves as a way to change removable drives for Qube.
  * This class communicates passively with the ViewController which observes for changes on the ui.
@@ -42,8 +44,8 @@ public class DrivesDialogBox {
     private final AlertDialog dialog;
     private LinearLayout container;
     public FileType fileType;
-    private final ArrayList<Spinner> dynamicSpinners = new ArrayList<>();
-    private final ArrayList<StorageDeviceConfig> dynamicDevices = new ArrayList<>();
+    private final HashMap<Spinner, Integer> lastSelectedPositions = new HashMap<>();
+    private final HashSet<Spinner> suppressedSpinners = new HashSet<>();
     // Remember which dynamic spinner opened the file picker so result updates that exact drive
     private StorageDeviceConfig pendingStorageDev;
     private Spinner pendingStorageSpinner;
@@ -103,21 +105,69 @@ public class DrivesDialogBox {
         return FileType.CDROM;
     }
 
+    private int getLastPos(Spinner spinner) {
+        Integer pos = lastSelectedPositions.get(spinner);
+        if (pos == null) {
+            return 0;
+        }
+        return pos;
+    }
+
     // Position 0 ejects media, 1 opens file picker, and 2+ swaps to selected recent image
     private void setupDynamicListener(final Spinner spinner, final StorageDeviceConfig dev, final FileType ft) {
         spinner.setOnItemSelectedListener(new OnItemSelectedListener() {
             public void onItemSelected(AdapterView<?> parentView, View selectedItemView, int position, long id) {
-                String diskValue = (String) ((ArrayAdapter<?>) spinner.getAdapter()).getItem(position);
+                // skip selection updates from code so they don't trigger qmp
+                if (suppressedSpinners.remove(spinner)) {
+                    return;
+                }
+                final int prevPos = getLastPos(spinner);
+                if (position == prevPos) {
+                    return;
+                }
+                final String diskValue = (String) ((ArrayAdapter<?>) spinner.getAdapter()).getItem(position);
                 if (position == 0) {
-                    MachineController.getInstance().changeRemovableStorageDevice(dev, "");
+                    lastSelectedPositions.put(spinner, 0);
+                    new Thread(new Runnable() {
+                        @Override
+                        public void run() {
+                            if (!MachineController.getInstance().changeRemovableStorageDevice(dev, "")) {
+                                new Handler(Looper.getMainLooper()).post(new Runnable() {
+                                    @Override
+                                    public void run() {
+                                        suppressedSpinners.add(spinner);
+                                        lastSelectedPositions.put(spinner, prevPos);
+                                        spinner.setSelection(prevPos, false);
+                                    }
+                                });
+                            }
+                        }
+                    }).start();
+                // restore previous selection instead of ejecting
                 } else if (position == 1) {
                     fileType = ft;
                     pendingStorageDev = dev;
                     pendingStorageSpinner = spinner;
+                    suppressedSpinners.add(spinner);
+                    spinner.setSelection(prevPos, false);
                     FileUtils.browse(activity, ft, Config.OPEN_IMAGE_FILE_REQUEST_CODE);
-                    spinner.setSelection(0);
                 } else if (position > 1) {
-                    MachineController.getInstance().changeRemovableStorageDevice(dev, diskValue);
+                    lastSelectedPositions.put(spinner, position);
+                    new Thread(new Runnable() {
+                        @Override
+                        public void run() {
+                            if (!MachineController.getInstance().changeRemovableStorageDevice(dev, diskValue)) {
+                                new Handler(Looper.getMainLooper()).post(new Runnable() {
+                                    @Override
+                                    public void run() {
+                                        suppressedSpinners.add(spinner);
+                                        lastSelectedPositions.put(spinner, prevPos);
+                                        spinner.setSelection(prevPos, false);
+                                    }
+                                });
+                            }
+                        }
+                    }).start();
                 }
             }
 
@@ -126,8 +176,8 @@ public class DrivesDialogBox {
         });
     }
 
-    public void populateDiskAdapter(final Spinner spinner, final FileType fileType, final boolean createOption,
-                                    final String value) {
+    public void populateDiskAdapter(final Spinner spinner, final StorageDeviceConfig dev, final FileType fileType,
+                                    final boolean createOption, final String value) {
         Thread t = new Thread(new Runnable() {
             public void run() {
                 ArrayList<String> oldHDs = MachineFilePaths.getRecentFilePaths(fileType);
@@ -142,13 +192,27 @@ public class DrivesDialogBox {
                         arraySpinner.add(file);
                     }
                 }
+                // include current disk path so reopening the dialog doesn't reset to none
+                if (value != null && !value.trim().isEmpty() && !arraySpinner.contains(value)) {
+                    arraySpinner.add(value);
+                }
                 new Handler(Looper.getMainLooper()).post(new Runnable() {
                     public void run() {
+                        suppressedSpinners.add(spinner);
                         SpinnerAdapter adapter = new SpinnerAdapter(activity, R.layout.custom_spinner_item, arraySpinner, index);
                         adapter.setDropDownViewResource(R.layout.custom_spinner_dropdown_item);
                         spinner.setAdapter(adapter);
+                        int pos = 0;
+                        if (value != null && !value.trim().isEmpty()) {
+                            pos = SpinnerAdapter.getItemPosition(spinner, value);
+                            if (pos <= 1) {
+                                pos = 0;
+                            }
+                        }
+                        lastSelectedPositions.put(spinner, pos);
+                        spinner.setSelection(pos, false);
                         spinner.invalidate();
-                        setDiskValue(spinner, value);
+                        setupDynamicListener(spinner, dev, fileType);
                     }
                 });
             }
@@ -160,12 +224,12 @@ public class DrivesDialogBox {
         Thread thread = new Thread(new Runnable() {
             public void run() {
                 final ArrayList<StorageDeviceConfig> storageDevices = currMachine.getStorageDevices();
-                // Build one row per active removable drive so QGE shows all CD, USB, and Floppy drives
+                // Build one row per removable drive so QGE shows all CD, USB, and Floppy drives
                 final ArrayList<StorageDeviceConfig> removable = new ArrayList<>();
                 int floppyCount = 0;
                 for (int i = 0; i < storageDevices.size(); i++) {
                     StorageDeviceConfig dev = storageDevices.get(i);
-                    if (dev.isRemovable() && dev.getPath() != null && !dev.getPath().trim().isEmpty()) {
+                    if (dev.isRemovable()) {
                         // QEMU limits floppy controller to 2 drives, index 0 and 1
                         if (StorageDeviceConfig.TYPE_FLOPPY.equals(dev.getDeviceType())) {
                             int maxFloppy = StorageDeviceConfig.getMaxDevices(StorageDeviceConfig.TYPE_FLOPPY);
@@ -180,8 +244,8 @@ public class DrivesDialogBox {
                 if (!removable.isEmpty()) {
                     new Handler(Looper.getMainLooper()).post(new Runnable() {
                         public void run() {
-                            dynamicSpinners.clear();
-                            dynamicDevices.clear();
+                            lastSelectedPositions.clear();
+                            suppressedSpinners.clear();
                             int pad = (int) (10 * activity.getResources().getDisplayMetrics().density);
                             int iconSize = (int) (48 * activity.getResources().getDisplayMetrics().density);
                             int iconPad = (int) (5 * activity.getResources().getDisplayMetrics().density);
@@ -210,21 +274,10 @@ public class DrivesDialogBox {
                                 sp.setLayoutParams(spLp);
                                 row.addView(sp);
                                 container.addView(row);
-                                dynamicSpinners.add(sp);
-                                dynamicDevices.add(dev);
-                                populateDiskAdapter(sp, ft, false, dev.getPath());
+                                populateDiskAdapter(sp, dev, ft, false, dev.getPath());
                             }
                         }
                     });
-                    new Handler(Looper.getMainLooper()).postDelayed(new Runnable() {
-                        public void run() {
-                            for (int i = 0; i < dynamicSpinners.size(); i++) {
-                                StorageDeviceConfig dev = dynamicDevices.get(i);
-                                FileType ft = getRemovableFileType(dev.getDeviceType());
-                                setupDynamicListener(dynamicSpinners.get(i), dev, ft);
-                            }
-                        }
-                    }, 500);
                 }
             }
         });
@@ -235,11 +288,18 @@ public class DrivesDialogBox {
     public void setDriveAttr(FileType fileType, final String file) {
         notifyAction(MachineAction.INSERT_FAV, new Object[]{file, fileType});
         if (pendingStorageDev != null && pendingStorageSpinner != null && file != null && !file.trim().equals("")) {
-            MachineController.getInstance().changeRemovableStorageDevice(pendingStorageDev, file);
-            setSpinnerValue(pendingStorageSpinner, file);
+            final StorageDeviceConfig targetDev = pendingStorageDev;
+            final Spinner targetSpinner = pendingStorageSpinner;
             pendingStorageDev = null;
             pendingStorageSpinner = null;
-            return;
+            new Thread(new Runnable() {
+                @Override
+                public void run() {
+                    if (MachineController.getInstance().changeRemovableStorageDevice(targetDev, file)) {
+                        setSpinnerValue(targetSpinner, file);
+                    }
+                }
+            }).start();
         }
     }
 
@@ -249,31 +309,15 @@ public class DrivesDialogBox {
                 if (SpinnerAdapter.getItemPosition(spinner, value) < 0) {
                     SpinnerAdapter.addItem(spinner, value);
                 }
-                setDiskValue(spinner, value);
-                int res = spinner.getSelectedItemPosition();
-                if (res == 1) {
-                    spinner.setSelection(0);
+                int pos = SpinnerAdapter.getItemPosition(spinner, value);
+                if (pos <= 1) {
+                    pos = 0;
                 }
+                suppressedSpinners.add(spinner);
+                lastSelectedPositions.put(spinner, pos);
+                spinner.setSelection(pos, false);
             }
         });
-    }
-
-
-    private void setDiskValue(final Spinner spinner, final String value) {
-        activity.runOnUiThread(new Runnable() {
-            @Override
-            public void run() {
-                if (spinner != null) {
-                    int pos = SpinnerAdapter.getItemPosition(spinner, value);
-                    if (pos > 1) {
-                        spinner.setSelection(pos);
-                    } else {
-                        spinner.setSelection(0);
-                    }
-                }
-            }
-        });
-
     }
 
     public void notifyAction(MachineAction action, Object value) {

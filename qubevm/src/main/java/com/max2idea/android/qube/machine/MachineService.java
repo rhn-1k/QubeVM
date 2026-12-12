@@ -4,6 +4,7 @@ Copyright (C) Rhn 2026
  */
 package com.max2idea.android.qube.machine;
 
+import android.app.ActivityManager;
 import android.app.Activity;
 import android.app.Notification;
 import android.app.NotificationChannel;
@@ -20,6 +21,8 @@ import android.os.IBinder;
 import android.os.PowerManager;
 import android.os.PowerManager.WakeLock;
 import android.util.Log;
+
+import java.util.List;
 
 import androidx.core.app.NotificationCompat;
 import androidx.core.content.ContextCompat;
@@ -59,6 +62,25 @@ public class MachineService extends Service {
             }
         }
     };
+
+    // check if the vm process is alive
+    public static boolean isProcessRunning(Context context) {
+        ActivityManager am = (ActivityManager) context.getSystemService(Context.ACTIVITY_SERVICE);
+        if (am == null) {
+            return false;
+        }
+        String vmProcess = context.getPackageName() + ":vm";
+        List<ActivityManager.RunningAppProcessInfo> procs = am.getRunningAppProcesses();
+        if (procs == null) {
+            return false;
+        }
+        for (ActivityManager.RunningAppProcessInfo proc : procs) {
+            if (vmProcess.equals(proc.processName)) {
+                return true;
+            }
+        }
+        return false;
+    }
 
     public static MachineService getService() {
         return service;

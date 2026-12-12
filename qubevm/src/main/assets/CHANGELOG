@@ -1,12 +1,13 @@
 * QubeVM v7.1.8 (Emergency Update)
 - VMs now run in an isolated process
-- Improved VM shutdown and its responsiveness
+- QGE screen is now centered in portrait orientation unless 3:2 ratio or wider
 - Something Went Wrong dialog no longer dismisses when tapping outside
-- Fixed the app staying in the background when something goes wrong
 - Unsupported options (Disable ACPI, Disable HPET, Disable TSC, MTTCG, KVM, Boot Menu) are now disabled on unsupported architectures
 - Floppy is now hidden on unsupported architectures
 - SPARC is now limited to 1 CD-ROM
+- Improved VM shutdown and its responsiveness
 - Fixed networking on SPARC and m68k board network cards
+- Fixed the app staying in the background when something goes wrong
 
 
 * QubeVM v7.1.7

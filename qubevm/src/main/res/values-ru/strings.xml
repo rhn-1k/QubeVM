@@ -81,6 +81,7 @@
     <string name="CouldNotOpenDocFile">Не удалось открыть DocumentFile</string>
     <string name="PleaseReassingYourDiskFiles">Пожалуйста, заново откройте файлы дисков через файловый менеджер</string>
     <string name="RemovableDrives">Съёмные диски</string>
+    <string name="eject">Извлечь</string>
     <string name="EjectedDevice">Устройство извлечено</string>
     <string name="ChangedDevice">Устройство изменено</string>
     <string name="Error">Ошибка</string>

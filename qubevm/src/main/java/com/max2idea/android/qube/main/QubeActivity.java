@@ -88,11 +88,14 @@ import com.max2idea.android.qube.machine.MachineAction;
 import com.max2idea.android.qube.machine.MachineController;
 import com.max2idea.android.qube.machine.MachineController.MachineStatus;
 import com.max2idea.android.qube.machine.MachineFilePaths;
+import com.max2idea.android.qube.machine.MachineOpenHelper;
 import com.google.android.material.button.MaterialButton;
 import com.google.android.material.textfield.TextInputLayout;
 import com.max2idea.android.qube.machine.MachineProperty;
+import com.max2idea.android.qube.machine.MachineService;
 import com.max2idea.android.qube.serial.SerialPortConfig;
 import com.max2idea.android.qube.machine.StorageDeviceConfig;
+import com.max2idea.android.qube.qmp.QmpClient;
 import com.max2idea.android.qube.serial.SerialConsoleDialog;
 import com.max2idea.android.qube.server.SharedFolderServer;
 import com.max2idea.android.qube.utils.ClipboardUtils;
@@ -158,7 +161,7 @@ public class QubeActivity extends AppCompatActivity
                 int exitCode = intent.getIntExtra(Config.EXTRA_EXIT_CODE, Config.EXIT_UNKNOWN);
                 QubeSettingsManager.setExitCode(QubeActivity.this, exitCode);
                 if (exitCode != Config.EXIT_SUCCESS) {
-                    checkLog();
+                    checkLog(true);
                 }
             }
         }
@@ -318,7 +321,7 @@ public class QubeActivity extends AppCompatActivity
                     mMachine.setEnabled(false);
                     updateStatusLayout(true);
                     updateMachinePill();
-                    if ((isNoGraphic() || getMachine().getRenderer() == 1) && !serialConsoleDialog.hasPorts()) {
+                    if (getMachine() != null && (isNoGraphic() || getMachine().getRenderer() == 1) && !serialConsoleDialog.hasPorts()) {
                         serialConsoleDialog.startClients(getMachine());
                     }
                     updateSerialConsoleButton();
@@ -941,7 +944,6 @@ public class QubeActivity extends AppCompatActivity
         // some archs don't support floppy
         if (!Config.enableEmulatedFloppy && Config.FLOPPY.equals(bootDevice)) {
             bootDevice = Config.DEFAULT;
-            getMachine().setBootDevice(bootDevice);
             notifyFieldChange(MachineProperty.BOOT_CONFIG, bootDevice);
         }
         SpinnerAdapter.setDiskAdapterValue(mBootDevices, bootDevice);
@@ -979,14 +981,34 @@ public class QubeActivity extends AppCompatActivity
         QubeApplication.applyArchQuirks();
         Thread thread = new Thread(new Runnable() {
             public void run() {
+                ArrayList<StorageDeviceConfig> devices = getMachine().getStorageDevices();
+                boolean storageChanged = false;
                 // remove floppy devices when unavailable
                 if (!Config.enableEmulatedFloppy) {
-                    ArrayList<StorageDeviceConfig> devices = getMachine().getStorageDevices();
                     for (int i = devices.size() - 1; i >= 0; i--) {
                         if (StorageDeviceConfig.TYPE_FLOPPY.equals(devices.get(i).getDeviceType())) {
                             devices.remove(i);
+                            storageChanged = true;
                         }
                     }
+                }
+                // remove extra cdroms when the new arch has a lower limit so the list stays valid
+                int maxCdrom = StorageDeviceConfig.getMaxDevices(StorageDeviceConfig.TYPE_CDROM);
+                if (maxCdrom >= 0) {
+                    int cdromCount = 0;
+                    for (int i = 0; i < devices.size(); ) {
+                        if (StorageDeviceConfig.TYPE_CDROM.equals(devices.get(i).getDeviceType())) {
+                            cdromCount++;
+                            if (cdromCount > maxCdrom) {
+                                devices.remove(i);
+                                storageChanged = true;
+                                continue;
+                            }
+                        }
+                        i++;
+                    }
+                }
+                if (storageChanged) {
                     getMachine().setStorageDevices(devices);
                 }
                 getMachine().resetBoardDefaultsForArchChange();
@@ -996,6 +1018,7 @@ public class QubeActivity extends AppCompatActivity
                         // Refresh options for the selected architecture
                         enableNonRemovableDeviceOptions(true);
                         setCPUOptions();
+                        updateStorageSummary(false);
                     }
                 });
             }
@@ -1391,8 +1414,15 @@ public class QubeActivity extends AppCompatActivity
     }
 
     private void checkLog() {
+        checkLog(false);
+    }
+
+    private void checkLog(final boolean force) {
         Thread t = new Thread(new Runnable() {
             public void run() {
+                if (!force && MachineService.isProcessRunning(QubeActivity.this)) {
+                    return;
+                }
                 if (QubeSettingsManager.getExitCode(QubeActivity.this) != Config.EXIT_SUCCESS) {
                     if (MachineController.getInstance().isRunning())
                         QubeSettingsManager.setExitCode(QubeActivity.this, Config.EXIT_UNKNOWN);
@@ -1620,6 +1650,11 @@ public class QubeActivity extends AppCompatActivity
             return;
         if (mEnableVenus == null || mVGAConfig == null)
             return;
+        if (!fieldsEnabled) {
+            fadeViewEnabledState(mEnableVenus, false, true, true, Config.FADE_IN_MS, Config.FADE_OUT_MS);
+            updateVenusHostMemEnabledState();
+            return;
+        }
         boolean venusSupported = GraphicsCapabilities.supportsVenus(getSelectedVga());
 
         if (!venusSupported && mEnableVenus.isEnabled()) {
@@ -1639,6 +1674,11 @@ public class QubeActivity extends AppCompatActivity
             return;
         if (mVenusHostMem == null || mEnableVenus == null)
             return;
+        if (!fieldsEnabled) {
+            fadeViewEnabledState(mVenusHostMem, false, true, true, Config.FADE_IN_MS, Config.FADE_OUT_MS);
+            fadeViewEnabledState(mVenusHostMemDisplay, false, true, false, Config.FADE_IN_MS, Config.FADE_OUT_MS);
+            return;
+        }
         boolean enabled = GraphicsCapabilities.supportsVenus(getSelectedVga()) && mEnableVenus.isChecked();
         fadeViewEnabledState(mVenusHostMem, enabled, true, true, Config.FADE_IN_MS, Config.FADE_OUT_MS);
         fadeViewEnabledState(mVenusHostMemDisplay, enabled, true, false, Config.FADE_IN_MS, Config.FADE_OUT_MS);
@@ -1689,6 +1729,7 @@ public class QubeActivity extends AppCompatActivity
         //graphics
         mVGAConfig.setEnabled(flag);
         mVideoMemory.setEnabled(flag);
+        updateVenusEnabledState();
 
         //audio
         if (Config.enableQGESound && getMachine() != null
@@ -2792,10 +2833,19 @@ public class QubeActivity extends AppCompatActivity
                 ifaceBtn.setVisibility(View.GONE);
             }
             ifaceBtn.setEnabled(rowEnabled);
-            editBtn.setEnabled(rowEnabled);
             delBtn.setEnabled(rowEnabled);
-            editBtn.setAlpha(rowEnabled ? 1.0f : 0.4f);
             delBtn.setAlpha(rowEnabled ? 1.0f : 0.4f);
+            // keep edit enabled for removable drives so media can be swapped while running
+            if (rowEnabled) {
+                editBtn.setEnabled(true);
+                editBtn.setAlpha(1.0f);
+            } else if (MachineController.getInstance().isRunning() && dev.isRemovable()) {
+                editBtn.setEnabled(true);
+                editBtn.setAlpha(1.0f);
+            } else {
+                editBtn.setEnabled(false);
+                editBtn.setAlpha(0.4f);
+            }
 
             ifaceBtn.setOnClickListener(new OnClickListener() {
                 @Override
@@ -3079,6 +3129,25 @@ public class QubeActivity extends AppCompatActivity
             }
         });
         btnRow.addView(createBtn);
+
+        if (MachineController.getInstance().isRunning() && isEdit && dev.isRemovable()) {
+            MaterialButton ejectBtn = new MaterialButton(
+                    this, null, com.google.android.material.R.attr.materialButtonTonalStyle);
+            ejectBtn.setText(R.string.eject);
+            LinearLayout.LayoutParams ejectLp = new LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+            ejectLp.setMarginStart(16);
+            ejectBtn.setLayoutParams(ejectLp);
+            ejectBtn.setOnClickListener(new OnClickListener() {
+                @Override
+                public void onClick(View v) {
+                    chosenPath[0] = "";
+                    pathView.setText(getString(R.string.none));
+                }
+            });
+            btnRow.addView(ejectBtn);
+        }
+
         root.addView(btnRow);
 
         final MaterialSwitch roSwitch = new MaterialSwitch(this);
@@ -3087,6 +3156,13 @@ public class QubeActivity extends AppCompatActivity
         root.addView(roSwitch);
 
         updateStorageDialogVisibility(typeCodes[typeSpinner.getSelectedItemPosition()], createBtn, cacheLbl, cacheSpinner, ifaceLbl, ifaceSpinner, roSwitch);
+        // disable disk options while running so only the media path can change
+        if (MachineController.getInstance().isRunning() && isEdit && dev.isRemovable()) {
+            typeSpinner.setEnabled(false);
+            ifaceSpinner.setEnabled(false);
+            cacheSpinner.setEnabled(false);
+            roSwitch.setEnabled(false);
+        }
 
         typeSpinner.setOnItemSelectedListener(new OnItemSelectedListener() {
             @Override
@@ -3119,6 +3195,25 @@ public class QubeActivity extends AppCompatActivity
                 .setPositiveButton(android.R.string.ok, new DialogInterface.OnClickListener() {
                     @Override
                     public void onClick(DialogInterface d, int w) {
+                        // send qmp media change instead of saving json so the running vm updates
+                        if (MachineController.getInstance().isRunning() && isEdit && dev.isRemovable()) {
+                            final String newPath = chosenPath[0];
+                            new Thread(new Runnable() {
+                                @Override
+                                public void run() {
+                                    QmpClient.setExternal(QubeSettingsManager.getEnableExternalQMP(QubeActivity.this));
+                                    MachineController.getInstance().changeRemovableStorageDevice(dev, newPath);
+                                    runOnUiThread(new Runnable() {
+                                        @Override
+                                        public void run() {
+                                            refreshStorageDevicesUI();
+                                            updateStorageSummary(false);
+                                        }
+                                    });
+                                }
+                            }).start();
+                            return;
+                        }
                         String chosenType = typeCodes[typeSpinner.getSelectedItemPosition()];
                         String chosenIface = dev.getInterfaceType();
                         int ifacePos = ifaceSpinner.getSelectedItemPosition();
@@ -3387,8 +3482,13 @@ public class QubeActivity extends AppCompatActivity
             text = appendDriveFilename(SpinnerAdapter.getDisplayValue(mBiosCode, getMachine().getBiosCode()), text, getString(R.string.bios_code_label), false);
             text = appendDriveFilename(SpinnerAdapter.getDisplayValue(mBiosVars, getMachine().getBiosVars()), text, getString(R.string.bios_vars_label), false);
         } else {
-            text = appendDriveFilename(getMachine().getBios(), text,
-                    getString(R.string.bios_label), false);
+            String bios = getMachine().getBios();
+            // show bios none when no bios file is loaded
+            if (bios == null || bios.trim().isEmpty() || Config.NONE.equals(bios)) {
+                text = appendOption(getString(R.string.bios_label) + ": " + getString(R.string.none), text);
+            } else {
+                text = appendDriveFilename(bios, text, getString(R.string.bios_label), false);
+            }
         }
         if (mBootMenu.isChecked())
             text = appendOption(getString(R.string.boot_menu_label), text);
@@ -4318,9 +4418,27 @@ public class QubeActivity extends AppCompatActivity
     }
 
     private void updateValues() {
+        // reload storage devices from db so changes in the vm process appear here
+        if (getMachine() != null) {
+            Machine fresh = MachineOpenHelper.getInstance().getMachine(getMachine().getName());
+            if (fresh != null) {
+                String freshJson = fresh.getStorageDevicesJson();
+                String curJson = getMachine().getStorageDevicesJson();
+                if (freshJson == null) {
+                    if (curJson != null) {
+                        getMachine().setStorageDevicesJson(null);
+                    }
+                } else if (!freshJson.equals(curJson)) {
+                    getMachine().setStorageDevicesJson(freshJson);
+                }
+            }
+        }
         MachineStatus status = MachineController.getInstance().getCurrStatus();
         changeStatus(status);
         updateSummary();
+        if (status != MachineStatus.Running) {
+            checkLog();
+        }
     }
 
     public boolean isLandscapeOrientation(Activity activity) {

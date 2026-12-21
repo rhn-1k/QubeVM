@@ -161,6 +161,14 @@ public class QubeSettingsManager extends AppCompatActivity {
         return getPrefBoolean(context, "logToStorage", false);
     }
 
+    public static boolean getDisableLogging(Context context) {
+        return getPrefBoolean(context, "disableLogging", false);
+    }
+
+    public static boolean getDisableSummaryLog(Context context) {
+        return getPrefBoolean(context, "disableSummaryLog", false);
+    }
+
     // exit code
     public static int getExitCode(Context context) {
         return getPrefInt(context, "exitCode", Config.EXIT_SUCCESS);
@@ -372,7 +380,7 @@ public class QubeSettingsManager extends AppCompatActivity {
                 .setTitle(getString(R.string.ClearDirHistory))
                 .setMessage(getString(R.string.ClearDirHistoryConfirm))
                 .setPositiveButton(R.string.Yes, (dialog, which) -> {
-                    MachineFilePaths.clearAllRecentFilePaths();
+                    MachineFilePaths.clearUnusedRecentFilePaths();
                     ToastUtils.toastShort(activity, getString(R.string.DirHistoryCleared));
                 })
                 .setNegativeButton(getString(R.string.Cancel), null)

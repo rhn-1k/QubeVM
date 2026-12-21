@@ -132,6 +132,30 @@ public class FavOpenHelper extends SQLiteOpenHelper {
         }
     }
 
+    // delete saved paths except those currently assigned to a machine
+    synchronized boolean deleteUnusedFavs(java.util.Set<String> keepPaths) {
+        if (keepPaths == null || keepPaths.isEmpty()) {
+            return deleteAllFavs();
+        }
+        try {
+            StringBuilder placeholders = new StringBuilder();
+            String[] args = new String[keepPaths.size()];
+            int i = 0;
+            for (String path : keepPaths) {
+                if (i > 0) {
+                    placeholders.append(", ");
+                }
+                placeholders.append("?");
+                args[i++] = path;
+            }
+            db.delete(TABLE_NAME_FAV_FILES, FAVFILE + " NOT IN (" + placeholders + ")", args);
+            return true;
+        } catch (Exception e) {
+            Log.w(TAG, "Error while deleting unused favs: " + e.getMessage());
+            return false;
+        }
+    }
+
     synchronized boolean deleteFavsByType(String favType) {
         try {
             db.delete(TABLE_NAME_FAV_FILES, FAVFILETYPE + " = ?", new String[]{favType});

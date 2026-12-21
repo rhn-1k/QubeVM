@@ -4,6 +4,7 @@
 - Added ability to add custom resolutions
 - Added DTB alongisde Initrd and Kernel
 - Added eject button to main UI drives dialog
+- Added settings options to turn off logging and turn off the summary log dialog
 - Improved the built-in BIOS with more options and GUI support
 - Improved QGE audio output and fixed stuttering
 - Improved UI animations
@@ -12,6 +13,9 @@
 - Fixed an issue where Samsung Keyboard clipboard wouldn't paste text into the VM
 - Fixed removable drive dialog inside QGE failing to switch drive
 - Fixed removable drives can't be changed from the main UI
+- Fixed exit code desync between the main and VM processes
+- Fixed logcat logger crash on exit and log corruption between VM runs
+- Fixed Clear Directory History removing file paths currently used by existing VMs
 
 
 * QubeVM v7.1.8 (Emergency Update)

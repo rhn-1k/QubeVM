@@ -204,6 +204,10 @@
     <string name="DirHistoryCleared">Directory history cleared</string>
     <string name="LogToStorage">Save log to internal storage</string>
     <string name="LogToStorageSummary">Write the log to the QubeVM folder, applies on next VM start</string>
+    <string name="DisableLogging">Turn off logging</string>
+    <string name="DisableLoggingSummary">Stop recording logs for better performance, errors won\'t be available if something goes wrong</string>
+    <string name="DisableSummaryLog">Turn off summary log</string>
+    <string name="DisableSummaryLogSummary">Hide the error summary dialog when the VM fails to start or crashes</string>
 
     <!-- Main activity -->
 

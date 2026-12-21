@@ -203,6 +203,10 @@
     <string name="DirHistoryCleared">История каталогов очищена</string>
     <string name="LogToStorage">Сохранять журнал во внутреннюю память</string>
     <string name="LogToStorageSummary">Записывать журнал в папку QubeVM, применяется при следующем запуске ВМ</string>
+    <string name="DisableLogging">Отключить ведение журнала</string>
+    <string name="DisableLoggingSummary">Останавливает запись журналов для повышения производительности, при ошибке журнал будет недоступен</string>
+    <string name="DisableSummaryLog">Отключить сводку ошибок</string>
+    <string name="DisableSummaryLogSummary">Скрывает диалог сводки ошибок при сбое или завершении ВМ с ошибкой</string>
 
     <!-- Main activity -->
 

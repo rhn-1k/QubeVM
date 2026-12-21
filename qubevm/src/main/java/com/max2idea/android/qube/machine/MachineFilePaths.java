@@ -5,6 +5,8 @@ Copyright (C) Rhn 2026
 package com.max2idea.android.qube.machine;
 
 import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.Set;
 
 public class MachineFilePaths {
 
@@ -24,8 +26,37 @@ public class MachineFilePaths {
         return FavOpenHelper.getInstance().getFav(fileType.toString().toLowerCase());
     }
 
-    public static synchronized boolean clearAllRecentFilePaths() {
-        return FavOpenHelper.getInstance().deleteAllFavs();
+    // remove only paths that are not used by any existing machine
+    public static synchronized boolean clearUnusedRecentFilePaths() {
+        Set<String> inUse = new HashSet<>();
+        MachineOpenHelper db = MachineOpenHelper.getInstance();
+        if (db != null) {
+            for (String name : db.getMachineNames()) {
+                Machine m = db.getMachine(name);
+                if (m == null) {
+                    continue;
+                }
+                addIfNotEmpty(inUse, m.getKernel());
+                addIfNotEmpty(inUse, m.getInitRd());
+                addIfNotEmpty(inUse, m.getDtb());
+                addIfNotEmpty(inUse, m.getBios());
+                addIfNotEmpty(inUse, m.getBiosCode());
+                addIfNotEmpty(inUse, m.getBiosVars());
+                ArrayList<StorageDeviceConfig> drives = m.getStorageDevices();
+                if (drives != null) {
+                    for (StorageDeviceConfig drive : drives) {
+                        addIfNotEmpty(inUse, drive.getPath());
+                    }
+                }
+            }
+        }
+        return FavOpenHelper.getInstance().deleteUnusedFavs(inUse);
+    }
+
+    private static void addIfNotEmpty(Set<String> set, String path) {
+        if (path != null && !path.isEmpty()) {
+            set.add(path);
+        }
     }
 
     public static synchronized boolean clearRecentFilePathsByType(Machine.FileType fileType) {

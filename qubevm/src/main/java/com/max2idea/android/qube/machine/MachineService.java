@@ -133,8 +133,10 @@ public class MachineService extends Service {
             setUpAsForeground(text);
 
             // start logging
-            Logger.refreshLogFile();
-            FileUtils.startLogging();
+            if (!QubeSettingsManager.getDisableLogging(this)) {
+                Logger.refreshLogFile();
+                FileUtils.startLogging();
+            }
 
             // start the thread in the background
             ThreadGroup group = new ThreadGroup("threadGroup");
@@ -172,37 +174,32 @@ public class MachineService extends Service {
         MachineController.getInstance().onServiceStarted();
         sendVmStartedBroadcast();
 
-        //set the exit code before we start
-        QubeSettingsManager.setExitCode(this, Config.EXIT_UNKNOWN);
-
         String res = MachineController.getInstance().start();
 
-        // If the vm exits with a use requested shutdown
+        //set the exit code
         // TODO: create int return codes instead of strings
+        int exitCode = Config.EXIT_UNKNOWN;
         if (res != null) {
             if (!res.equals("VM shutdown")) {
                 Log.e(TAG, res);
             } else {
                 Log.d(TAG, res);
-                //set the exit code
-                QubeSettingsManager.setExitCode(this, Config.EXIT_SUCCESS);
+                exitCode = Config.EXIT_SUCCESS;
             }
-            // wait for the toast to be queued, System.exit below would kill it
+            // wait for the toast to be queued, killProcess below would kill it
             ToastUtils.toastLongSync(service, res);
         }
-
-        int exitCode = QubeSettingsManager.getExitCode(this);
 
         // notify listeners in this process and the main UI
         MachineController.getInstance().onServiceStopped();
 
-        // notify main process before stopping so exitCode arrives before onResume
+        cleanUp();
+        stopService();
+        // include exit code so the main process shows the log dialog on failure
         Intent stopIntent = new Intent(Config.ACTION_VM_STOPPED);
         stopIntent.setPackage(getPackageName());
         stopIntent.putExtra(Config.EXTRA_EXIT_CODE, exitCode);
         sendBroadcast(stopIntent);
-        cleanUp();
-        stopService();
 
         // wait for the display activity to finish so android returns
         // to the main ui instead of backgrounding when something went wrong
@@ -214,8 +211,11 @@ public class MachineService extends Service {
         }
 
         Log.d(TAG, "Exiting Qube");
-        //XXX: We exit here to force unload the native libs
-        System.exit(0);
+        // stop logcat before killing the vm process so the file flushes cleanly
+        FileUtils.stopLogging();
+        //XXX: We kill the process here to force unload the native libs
+        // without triggering libc exit crashes
+        android.os.Process.killProcess(android.os.Process.myPid());
 
     }
 

@@ -1463,6 +1463,9 @@ public class QubeActivity extends AppCompatActivity
                         return;
                     }
                     QubeSettingsManager.setExitCode(QubeActivity.this, Config.EXIT_SUCCESS);
+                    if (QubeSettingsManager.getDisableSummaryLog(QubeActivity.this)) {
+                        return;
+                    }
                     runOnUiThread(new Runnable() {
                         @Override
                         public void run() {
@@ -4388,7 +4391,9 @@ public class QubeActivity extends AppCompatActivity
         }
         menu.add(0, SETTINGS, 0, R.string.Settings).setIcon(R.drawable.settings_24px);
         menu.add(0, TOOLS, 0, R.string.advancedTools).setIcon(R.drawable.build_24px);
-        menu.add(0, VIEWLOG, 0, R.string.ViewLog).setIcon(R.drawable.notes_24px);
+        if (!QubeSettingsManager.getDisableLogging(this)) {
+            menu.add(0, VIEWLOG, 0, R.string.ViewLog).setIcon(R.drawable.notes_24px);
+        }
         menu.add(0, HELP, 0, R.string.help).setIcon(R.drawable.help_24px);
         menu.add(0, CHANGELOG, 0, R.string.Changelog).setIcon(R.drawable.notes_24px);
         menu.add(0, LICENSE, 0, R.string.License).setIcon(R.drawable.copyright_24px);

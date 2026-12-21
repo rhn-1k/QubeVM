@@ -53,6 +53,18 @@
         android:key="logToStorage"
         android:summary="@string/LogToStorageSummary"
         android:title="@string/LogToStorage" />
+
+    <SwitchPreference
+        android:defaultValue="false"
+        android:key="disableLogging"
+        android:summary="@string/DisableLoggingSummary"
+        android:title="@string/DisableLogging" />
+
+    <SwitchPreference
+        android:defaultValue="false"
+        android:key="disableSummaryLog"
+        android:summary="@string/DisableSummaryLogSummary"
+        android:title="@string/DisableSummaryLog" />
     </PreferenceCategory>
 
     <PreferenceCategory android:title="@string/pref_category_ui">

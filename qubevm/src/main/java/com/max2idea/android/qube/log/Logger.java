@@ -181,6 +181,9 @@ public class Logger {
 
     // Shows a crash summary dialog and asks if the user wants to see the log.
     public static void promptShowLog(final Activity activity) {
+        if (QubeSettingsManager.getDisableSummaryLog(activity)) {
+            return;
+        }
         String logFilePath = getLogFilePath();
         String contents = FileUtils.getFileContents(logFilePath);
         String errorSummary = extractErrorSummary(activity, contents);
@@ -205,16 +208,18 @@ public class Logger {
         stateView.setText(message);
         stateView.setPadding(20, 20, 20, 20);
         final String summary = message;
-        AlertDialog dialog = new MaterialAlertDialogBuilder(activity)
+        MaterialAlertDialogBuilder builder = new MaterialAlertDialogBuilder(activity)
                 .setTitle(R.string.SomethingWentWrong)
                 .setIcon(R.drawable.outline_bug_report_24)
                 .setView(stateView)
                 .setPositiveButton(R.string.Ok, null)
-                .setNegativeButton(R.string.ViewLog, (d, which) -> viewQubeLog(activity))
                 .setNeutralButton(R.string.CopySummary, (d, which) ->
                         ClipboardUtils.copyToClipboard(activity,
-                                activity.getString(R.string.CopySummary), summary))
-                .create();
+                                activity.getString(R.string.CopySummary), summary));
+        if (!QubeSettingsManager.getDisableLogging(activity)) {
+            builder.setNegativeButton(R.string.ViewLog, (d, which) -> viewQubeLog(activity));
+        }
+        AlertDialog dialog = builder.create();
         dialog.setCanceledOnTouchOutside(false);
         dialog.show();
     }

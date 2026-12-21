@@ -445,14 +445,20 @@ public class FileUtils {
     }
 
 
+    private static volatile Process logcatProcess;
+    private static volatile Thread loggerThread;
+
     public static void startLogging() {
         if (Config.logFilePath == null) {
             Log.w(TAG, "Log file is not ready");
             return;
         }
+        stopLogging();
         Thread t = new Thread(new Runnable() {
             public void run() {
                 FileOutputStream os = null;
+                BufferedReader bufferedReader = null;
+                Process process = null;
                 File logFile = null;
                 try {
                     logFile = new File(Config.logFilePath);
@@ -462,10 +468,13 @@ public class FileUtils {
                         }
                     }
                     logFile.createNewFile();
-                    Runtime.getRuntime().exec("logcat -c");
-                    Process process = Runtime.getRuntime().exec("logcat v main");
+                    // wait for clear to finish so old entries don't leak into the new log
+                    Process clear = Runtime.getRuntime().exec(new String[]{"logcat", "-c"});
+                    clear.waitFor();
+                    process = Runtime.getRuntime().exec(new String[]{"logcat", "-b", "main", "-b", "crash", "-v", "threadtime"});
+                    logcatProcess = process;
                     os = new FileOutputStream(logFile);
-                    BufferedReader bufferedReader = new BufferedReader(new InputStreamReader(process.getInputStream()));
+                    bufferedReader = new BufferedReader(new InputStreamReader(process.getInputStream()));
 
                     StringBuilder log = new StringBuilder("");
                     String line = "";
@@ -475,25 +484,53 @@ public class FileUtils {
                         os.write(log.toString().getBytes("UTF-8"));
                         os.flush();
                     }
-                } catch (IOException e) {
+                } catch (IOException | InterruptedException e) {
                     e.printStackTrace();
                 } finally {
+                    if (logcatProcess == process) {
+                        logcatProcess = null;
+                    }
+                    if (process != null) {
+                        process.destroy();
+                    }
+                    try {
+                        if (bufferedReader != null) {
+                            bufferedReader.close();
+                        }
+                    } catch (IOException e) {
+                        e.printStackTrace();
+                    }
                     try {
                         if (os != null) {
                             os.flush();
                             os.close();
                         }
                     } catch (IOException e) {
-
                         e.printStackTrace();
                     }
-
                 }
-
             }
         });
+        loggerThread = t;
         t.setName("QubeLogger");
         t.start();
+    }
+
+    // stop logcat before killing the vm process so the file flushes cleanly
+    public static void stopLogging() {
+        Process p = logcatProcess;
+        logcatProcess = null;
+        if (p != null) {
+            p.destroy();
+        }
+        Thread t = loggerThread;
+        loggerThread = null;
+        if (t != null) {
+            try {
+                t.join(300);
+            } catch (InterruptedException ignored) {
+            }
+        }
     }
 
     public static String LoadFile(Context context, String fileName, boolean loadFromRawFolder) throws IOException {

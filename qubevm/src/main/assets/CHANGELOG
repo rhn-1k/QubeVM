@@ -1,21 +1,22 @@
 * QubeVM v7.1.9
 - Rebased with QEMU 11.2.0
-- Initial 3D acceleration for VMWare SVGA II (Experimental, Read the docs)
+- Added Initial 3D acceleration via VMWare SVGA II (Experimental, Read the docs)
 - Added ability to add custom resolutions
 - Added DTB alongisde Initrd and Kernel
 - Added eject button to main UI drives dialog
 - Added settings options to turn off logging and turn off the summary log dialog
 - Improved the built-in BIOS with more options and GUI support
-- Improved QGE audio output and fixed stuttering
+- Improved QGE audio output
 - Improved UI animations
 - Fixed empty summary when no BIOS image is loaded on archs that doesn't support UEFI
 - Fixed storage drives dialog content layout in landscape orientation
 - Fixed an issue where Samsung Keyboard clipboard wouldn't paste text into the VM
 - Fixed removable drive dialog inside QGE failing to switch drive
 - Fixed removable drives can't be changed from the main UI
-- Fixed exit code desync between the main and VM processes
-- Fixed logcat logger crash on exit and log corruption between VM runs
+- Fixed logger crash on unknown exit causes and log corruption between VM runs
 - Fixed Clear Directory History removing file paths currently used by existing VMs
+- Fixed VM crashing on startup when launching virgl_render_server with Venus
+- Fixed VM failing to start when Venus Host Memory is set to Default
 
 
 * QubeVM v7.1.8 (Emergency Update)

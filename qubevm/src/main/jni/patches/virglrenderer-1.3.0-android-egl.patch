@@ -1,7 +1,18 @@
-diff -ru --no-dereference pristine/meson.build final/meson.build
---- pristine/meson.build	2026-09-17 03:18:37.005933927 +0000
-+++ final/meson.build	2026-09-17 03:18:37.020664719 +0000
-@@ -56,6 +56,9 @@
+diff -ruN --no-dereference pristine/config.h.meson final/config.h.meson
+--- pristine/config.h.meson	2026-02-10 13:43:59.000000000 +0000
++++ final/config.h.meson	2026-12-20 20:56:57.961610947 +0000
+@@ -49,6 +49,7 @@
+ #mesondefine ENABLE_RENDER_SERVER_WORKER_PROCESS
+ #mesondefine ENABLE_RENDER_SERVER_WORKER_THREAD
+ #mesondefine ENABLE_RENDER_SERVER_WORKER_MINIJAIL
++#mesondefine ENABLE_RENDER_SERVER_EMBEDDED
+ #mesondefine RENDER_SERVER_EXEC_PATH
+ #mesondefine HAVE_EVENTFD_H
+ #mesondefine HAVE_DMABUF_H
+diff -ruN --no-dereference pristine/meson.build final/meson.build
+--- pristine/meson.build	2026-02-10 13:43:59.000000000 +0000
++++ final/meson.build	2026-12-20 20:56:57.961610947 +0000
+@@ -81,11 +81,23 @@
  
  with_host_windows = host_machine.system() == 'windows'
  with_host_darwin = host_machine.system() == 'darwin'
@@ -9,9 +20,7 @@ diff -ru --no-dereference pristine/meson.build final/meson.build
 +# treat it like Windows/Darwin below so EGL doesn't require GBM.
 +with_host_android = host_machine.system() == 'android'
  
- warnings = [
-    '-Werror=enum-int-mismatch',
-@@ -86,4 +86,13 @@
+ not_found = dependency('', required: false)
  gbm_dep = not_found
  thread_dep = dependency('threads')
 -epoxy_dep = dependency('epoxy', version: '>= 1.5.4')
@@ -26,7 +35,9 @@ diff -ru --no-dereference pristine/meson.build final/meson.build
 +  epoxy_dep = dependency('epoxy', version: '>= 1.5.4')
 +endif
  m_dep = cc.find_library('m', required : false)
-@@ -307,8 +319,10 @@
+ dl_dep = not_found
+ if not with_host_windows and not with_host_darwin
+@@ -294,8 +306,10 @@
  have_glx = false
  
  if with_egl
@@ -39,7 +50,7 @@ diff -ru --no-dereference pristine/meson.build final/meson.build
           have_egl = true
        else
           if libdrm_dep.found()
-@@ -329,7 +343,9 @@
+@@ -316,7 +330,9 @@
  endif
  
  if with_glx
@@ -50,7 +61,33 @@ diff -ru --no-dereference pristine/meson.build final/meson.build
        glx_dep = dependency('x11', required: require_glx)
        have_glx = glx_dep.found()
        conf_data.set('HAVE_EPOXY_GLX_H', 1)
-@@ -432,4 +432,6 @@
+@@ -348,6 +364,7 @@
+ with_venus = get_option('venus')
+ with_render_server = with_venus
+ with_render_server_worker = get_option('render-server-worker')
++with_render_server_embedded = get_option('render-server-embedded') and with_render_server
+ render_server_install_dir = get_option('prefix') / get_option('libexecdir')
+ if with_venus
+    venus_dep = []
+@@ -395,6 +412,15 @@
+    else
+      error('unknown render server worker ' + with_render_server_worker)
+    endif
++
++   if with_render_server_embedded
++      # QUBE: the render server runs on a thread inside the client
++      # process, so its contexts must be threads too.
++      if with_render_server_worker != 'thread'
++         error('render-server-embedded requires render-server-worker=thread')
++      endif
++      conf_data.set('ENABLE_RENDER_SERVER_EMBEDDED', 1)
++   endif
+ endif
+ 
+ with_video = get_option('video')
+@@ -430,7 +456,9 @@
+ endif
+ 
  subdir('src')
 -if not with_host_windows
 +if not with_host_windows and not with_host_android
@@ -58,9 +95,196 @@ diff -ru --no-dereference pristine/meson.build final/meson.build
 +   # legacy GCC toolchain path that doesn't exist in NDK r23+
     subdir('vtest')
  endif
-diff -ru --no-dereference pristine/src/mesa/util/os_misc.c final/src/mesa/util/os_misc.c
---- pristine/src/mesa/util/os_misc.c	2026-09-17 03:18:37.008288913 +0000
-+++ final/src/mesa/util/os_misc.c	2026-09-17 03:18:37.017685697 +0000
+ 
+@@ -457,6 +485,7 @@
+         'drm-panfrost': with_drm_panfrost,
+         'drm-msm': with_drm_msm,
+         'render server worker': with_render_server ? with_render_server_worker : 'none',
++        'render server embedded': with_render_server_embedded,
+         'video': with_video,
+         'tests': with_tests,
+         'fuzzer': with_fuzzer,
+diff -ruN --no-dereference pristine/meson_options.txt final/meson_options.txt
+--- pristine/meson_options.txt	2026-02-10 13:43:59.000000000 +0000
++++ final/meson_options.txt	2026-12-20 20:56:57.962610947 +0000
+@@ -94,6 +94,13 @@
+ )
+ 
+ option(
++  'render-server-embedded',
++  type : 'boolean',
++  value : false,
++  description : 'run the render server on a thread inside the client process instead of fork+exec of virgl_render_server (for platforms that cannot exec it, e.g. Android apps); requires render-server-worker=thread'
++)
++
++option(
+   'video',
+   type : 'boolean',
+   value : 'false',
+diff -ruN --no-dereference pristine/server/meson.build final/server/meson.build
+--- pristine/server/meson.build	2026-02-10 13:43:59.000000000 +0000
++++ final/server/meson.build	2026-12-20 20:56:57.962610947 +0000
+@@ -24,6 +24,9 @@
+    virgl_render_server_depends += [percetto_dep]
+ endif
+ 
++# QUBE: with an embedded render server there is no separate executable,
++# the server is part of libvirglrenderer (see src/meson.build).
++if not with_render_server_embedded
+ virgl_render_server = executable(
+    'virgl_render_server',
+    virgl_render_server_sources,
+@@ -31,3 +34,4 @@
+    install : true,
+    install_dir : render_server_install_dir,
+ )
++endif
+diff -ruN --no-dereference pristine/server/render_context.c final/server/render_context.c
+--- pristine/server/render_context.c	2026-02-10 13:43:59.000000000 +0000
++++ final/server/render_context.c	2026-12-20 20:56:57.962610947 +0000
+@@ -322,10 +322,13 @@
+ 
+    strcpy(ctx->name, ctx_name);
+ 
++#ifndef ENABLE_RENDER_SERVER_EMBEDDED
++   // QUBE: skip setenv() in-process to avoid racing getenv() on other threads.
+    /* Overrides the executable name used only by mesa to load app-specific
+     * driver configuration.
+     */
+    setenv("MESA_DRICONF_EXECUTABLE_OVERRIDE", ctx->name, 0);
++#endif
+ 
+    /* Host Mesa still sees the process name as "virgl_render_server" unless
+     * additionally overridden by setenv("MESA_PROCESS_NAME", ...).
+diff -ruN --no-dereference pristine/server/render_server.c final/server/render_server.c
+--- pristine/server/render_server.c	2026-02-10 13:43:59.000000000 +0000
++++ final/server/render_server.c	2026-12-20 20:56:57.962610947 +0000
+@@ -11,6 +11,7 @@
+ #include <unistd.h>
+ 
+ #include "render_client.h"
++#include "render_context.h"
+ #include "render_worker.h"
+ 
+ #define RENDER_SERVER_MAX_WORKER_COUNT 256
+@@ -156,20 +157,10 @@
+    return true;
+ }
+ 
++// QUBE: expects valid client_fd; cleans up srv on failure.
+ static bool
+-render_server_init(struct render_server *srv,
+-                   int argc,
+-                   char **argv,
+-                   struct render_context_args *ctx_args)
++render_server_setup(struct render_server *srv)
+ {
+-   memset(srv, 0, sizeof(*srv));
+-   srv->state = RENDER_SERVER_STATE_RUN;
+-   srv->context_args = ctx_args;
+-   srv->client_fd = -1;
+-
+-   if (!render_server_parse_options(srv, argc, argv))
+-      return false;
+-
+    enum render_worker_jail_seccomp_filter seccomp_filter =
+       RENDER_WORKER_JAIL_SECCOMP_NONE;
+    const char *seccomp_path = NULL;
+@@ -206,6 +197,23 @@
+    return false;
+ }
+ 
++static bool
++render_server_init(struct render_server *srv,
++                   int argc,
++                   char **argv,
++                   struct render_context_args *ctx_args)
++{
++   memset(srv, 0, sizeof(*srv));
++   srv->state = RENDER_SERVER_STATE_RUN;
++   srv->context_args = ctx_args;
++   srv->client_fd = -1;
++
++   if (!render_server_parse_options(srv, argc, argv))
++      return false;
++
++   return render_server_setup(srv);
++}
++
+ bool
+ render_server_main(int argc, char **argv, struct render_context_args *ctx_args)
+ {
+@@ -218,3 +226,40 @@
+ 
+    return ok;
+ }
++
++#ifdef ENABLE_RENDER_SERVER_EMBEDDED
++
++#ifndef ENABLE_RENDER_SERVER_WORKER_THREAD
++#error "the embedded render server requires render-server-worker=thread"
++#endif
++
++bool
++render_server_main_embedded(int client_fd)
++{
++   // QUBE: unused when workers are threads.
++   struct render_context_args ctx_args = { 0 };
++
++   struct render_server srv;
++   memset(&srv, 0, sizeof(srv));
++   srv.state = RENDER_SERVER_STATE_RUN;
++   srv.context_args = &ctx_args;
++   srv.client_fd = client_fd;
++
++   if (client_fd < 0 || !render_socket_is_seqpacket(client_fd)) {
++      render_log("no valid client fd specified");
++      if (client_fd >= 0)
++         close(client_fd);
++      return false;
++   }
++
++   if (!render_server_setup(&srv))
++      return false;
++
++   // QUBE: returns once client closes its socket end.
++   const bool ok = render_server_run(&srv);
++   render_server_fini(&srv);
++
++   return ok;
++}
++
++#endif
+diff -ruN --no-dereference pristine/server/render_server.h final/server/render_server.h
+--- pristine/server/render_server.h	2026-02-10 13:43:59.000000000 +0000
++++ final/server/render_server.h	2026-12-20 20:56:57.962610947 +0000
+@@ -34,4 +34,10 @@
+ bool
+ render_server_main(int argc, char **argv, struct render_context_args *ctx_args);
+ 
++#ifdef ENABLE_RENDER_SERVER_EMBEDDED
++// QUBE: runs server on calling thread; takes ownership of client_fd.
++bool
++render_server_main_embedded(int client_fd);
++#endif
++
+ #endif /* RENDER_SERVER_H */
+diff -ruN --no-dereference pristine/server/render_state.c final/server/render_state.c
+--- pristine/server/render_state.c	2026-02-10 13:43:59.000000000 +0000
++++ final/server/render_state.c	2026-12-20 20:56:57.962610947 +0000
+@@ -33,7 +33,8 @@
+    struct list_head contexts;
+ };
+ 
+-struct render_state state = {
++// QUBE: static to avoid clashing with other "state" globals in-process.
++static struct render_state state = {
+ #ifdef ENABLE_RENDER_SERVER_WORKER_THREAD
+    .renderer_mutex = _MTX_INITIALIZER_NP,
+    .state_mutex = _MTX_INITIALIZER_NP,
+diff -ruN --no-dereference pristine/src/mesa/util/os_misc.c final/src/mesa/util/os_misc.c
+--- pristine/src/mesa/util/os_misc.c	2026-02-10 13:43:59.000000000 +0000
++++ final/src/mesa/util/os_misc.c	2026-12-20 20:56:57.959610947 +0000
 @@ -55,8 +55,8 @@
  #if DETECT_OS_ANDROID
  #  define LOG_TAG "MESA"
@@ -103,9 +327,9 @@ diff -ru --no-dereference pristine/src/mesa/util/os_misc.c final/src/mesa/util/o
     if (len > 1) {
        opt = ralloc_strdup(options_tbl, value);
     }
-diff -ru --no-dereference pristine/src/mesa/util/u_thread.h final/src/mesa/util/u_thread.h
---- pristine/src/mesa/util/u_thread.h	2026-09-17 03:18:37.008846028 +0000
-+++ final/src/mesa/util/u_thread.h	2026-09-17 03:18:37.017448808 +0000
+diff -ruN --no-dereference pristine/src/mesa/util/u_thread.h final/src/mesa/util/u_thread.h
+--- pristine/src/mesa/util/u_thread.h	2026-02-10 13:43:59.000000000 +0000
++++ final/src/mesa/util/u_thread.h	2026-12-20 20:56:57.959610947 +0000
 @@ -289,7 +289,7 @@
   * util_barrier
   */
@@ -115,9 +339,202 @@ diff -ru --no-dereference pristine/src/mesa/util/u_thread.h final/src/mesa/util/
  
  typedef pthread_barrier_t util_barrier;
  
-diff -ru --no-dereference pristine/src/virgl_util.c final/src/virgl_util.c
---- pristine/src/virgl_util.c	2026-09-17 03:18:37.010287866 +0000
-+++ final/src/virgl_util.c	2026-09-17 03:18:37.017697851 +0000
+diff -ruN --no-dereference pristine/src/meson.build final/src/meson.build
+--- pristine/src/meson.build	2026-02-10 13:43:59.000000000 +0000
++++ final/src/meson.build	2026-12-20 20:56:57.962610947 +0000
+@@ -230,6 +230,21 @@
+    virgl_sources += proxy_sources
+ endif
+ 
++if with_render_server_embedded
++   # QUBE: the render server runs on a thread inside libvirglrenderer
++   # (see proxy_server.c), so it is compiled in instead of being a
++   # separate virgl_render_server executable. main.c is not needed.
++   virgl_sources += [
++      '../server/render_client.c',
++      '../server/render_common.c',
++      '../server/render_context.c',
++      '../server/render_server.c',
++      '../server/render_socket.c',
++      '../server/render_state.c',
++      '../server/render_worker.c',
++   ]
++endif
++
+ if with_video
+   virgl_sources += video_sources
+   virgl_depends += [libva_dep, libvadrm_dep]
+diff -ruN --no-dereference pristine/src/proxy/proxy_renderer.c final/src/proxy/proxy_renderer.c
+--- pristine/src/proxy/proxy_renderer.c	2026-02-10 13:43:59.000000000 +0000
++++ final/src/proxy/proxy_renderer.c	2026-12-20 20:56:57.962610947 +0000
+@@ -39,11 +39,20 @@
+ void
+ proxy_renderer_fini(void)
+ {
++#ifdef ENABLE_RENDER_SERVER_EMBEDDED
++   // QUBE: destroy client first so proxy_server_destroy() can join the thread.
++   if (proxy_renderer.client)
++      proxy_client_destroy(proxy_renderer.client);
++
++   if (proxy_renderer.server)
++      proxy_server_destroy(proxy_renderer.server);
++#else
+    if (proxy_renderer.server)
+       proxy_server_destroy(proxy_renderer.server);
+ 
+    if (proxy_renderer.client)
+       proxy_client_destroy(proxy_renderer.client);
++#endif
+ 
+    memset(&proxy_renderer, 0, sizeof(struct proxy_renderer));
+ }
+diff -ruN --no-dereference pristine/src/proxy/proxy_server.c final/src/proxy/proxy_server.c
+--- pristine/src/proxy/proxy_server.c	2026-02-10 13:43:59.000000000 +0000
++++ final/src/proxy/proxy_server.c	2026-12-20 20:56:57.962610947 +0000
+@@ -11,6 +11,10 @@
+ 
+ #include "server/render_protocol.h"
+ 
++#ifdef ENABLE_RENDER_SERVER_EMBEDDED
++#include "server/render_server.h"
++#endif
++
+ int
+ proxy_server_connect(struct proxy_server *srv)
+ {
+@@ -33,9 +37,54 @@
+    if (srv->client_fd >= 0)
+       close(srv->client_fd);
+ 
++#ifdef ENABLE_RENDER_SERVER_EMBEDDED
++   // QUBE: client end must already be closed or pthread_join() hangs.
++   if (srv->thread_started)
++      pthread_join(srv->thread, NULL);
++#endif
++
+    free(srv);
+ }
+ 
++#ifdef ENABLE_RENDER_SERVER_EMBEDDED
++
++static void *
++proxy_server_thread_main(void *arg)
++{
++   const int remote_fd = (int)(intptr_t)arg;
++
++   // QUBE: takes ownership of remote_fd; server logs its own errors.
++   (void)render_server_main_embedded(remote_fd);
++
++   return NULL;
++}
++
++// QUBE: run render server on a thread; Android apps cannot fork+exec it.
++static bool
++proxy_server_start_thread(struct proxy_server *srv)
++{
++   int socket_fds[2];
++   if (!proxy_socket_pair(socket_fds))
++      return false;
++   const int client_fd = socket_fds[0];
++   const int remote_fd = socket_fds[1];
++
++   if (pthread_create(&srv->thread, NULL, proxy_server_thread_main,
++                      (void *)(intptr_t)remote_fd)) {
++      proxy_log("failed to create the render server thread");
++      close(client_fd);
++      close(remote_fd);
++      return false;
++   }
++
++   srv->thread_started = true;
++   srv->client_fd = client_fd;
++
++   return true;
++}
++
++#else
++
+ static bool
+ proxy_server_fork(struct proxy_server *srv)
+ {
+@@ -78,12 +127,16 @@
+ 
+       proxy_log("failed to exec %s: %s", argv[0], strerror(errno));
+       close(remote_fd);
+-      exit(-1);
++
++      // QUBE: use _exit() so the child doesn't run host EGL/GLES destructors.
++      _exit(-1);
+    }
+ 
+    return true;
+ }
+ 
++#endif
++
+ static bool
+ proxy_server_init_fd(struct proxy_server *srv)
+ {
+@@ -108,7 +161,11 @@
+       /* start the render server on demand when the client does not provide a
+        * server fd
+        */
++#ifdef ENABLE_RENDER_SERVER_EMBEDDED
++      if (!proxy_server_start_thread(srv)) {
++#else
+       if (!proxy_server_fork(srv)) {
++#endif
+          free(srv);
+          return NULL;
+       }
+@@ -117,10 +174,21 @@
+    if (!proxy_socket_is_seqpacket(srv->client_fd)) {
+       proxy_log("invalid client fd type");
+       close(srv->client_fd);
++      srv->client_fd = -1;
++#ifdef ENABLE_RENDER_SERVER_EMBEDDED
++      // QUBE: closing our end unblocks the server thread.
++      if (srv->thread_started)
++         pthread_join(srv->thread, NULL);
++#endif
+       free(srv);
+       return NULL;
+    }
+ 
++#ifdef ENABLE_RENDER_SERVER_EMBEDDED
++   if (srv->thread_started)
++      proxy_log("proxy server running on a thread");
++   else
++#endif
+    proxy_log("proxy server with pid %d", srv->pid);
+ 
+    return srv;
+diff -ruN --no-dereference pristine/src/proxy/proxy_server.h final/src/proxy/proxy_server.h
+--- pristine/src/proxy/proxy_server.h	2026-02-10 13:43:59.000000000 +0000
++++ final/src/proxy/proxy_server.h	2026-12-20 20:56:57.962610947 +0000
+@@ -10,9 +10,19 @@
+ 
+ #include <sys/types.h>
+ 
++#ifdef ENABLE_RENDER_SERVER_EMBEDDED
++#include <pthread.h>
++#endif
++
+ struct proxy_server {
+    pid_t pid;
+    int client_fd;
++
++#ifdef ENABLE_RENDER_SERVER_EMBEDDED
++   // QUBE: render server thread when embedded in-process.
++   pthread_t thread;
++   bool thread_started;
++#endif
+ };
+ 
+ struct proxy_server *
+diff -ruN --no-dereference pristine/src/virgl_util.c final/src/virgl_util.c
+--- pristine/src/virgl_util.c	2026-02-10 13:43:59.000000000 +0000
++++ final/src/virgl_util.c	2026-12-20 20:56:57.959610947 +0000
 @@ -43,6 +43,10 @@
  #include <stdio.h>
  
@@ -129,10 +546,10 @@ diff -ru --no-dereference pristine/src/virgl_util.c final/src/virgl_util.c
  #include <linux/dma-buf.h>
  #include <sys/ioctl.h>
  #endif
-diff -ru --no-dereference pristine/src/vrend/vrend_renderer.c final/src/vrend/vrend_renderer.c
---- pristine/src/vrend/vrend_renderer.c	2026-09-17 03:18:37.010583376 +0000
-+++ final/src/vrend/vrend_renderer.c	2026-09-17 03:18:37.019123357 +0000
-@@ -7663,6 +7663,14 @@
+diff -ruN --no-dereference pristine/src/vrend/vrend_renderer.c final/src/vrend/vrend_renderer.c
+--- pristine/src/vrend/vrend_renderer.c	2026-02-10 13:43:59.000000000 +0000
++++ final/src/vrend/vrend_renderer.c	2026-12-20 20:56:57.960610947 +0000
+@@ -7661,6 +7661,14 @@
     init_features(gles ? 0 : gl_ver,
                   gles ? gl_ver : 0);
  

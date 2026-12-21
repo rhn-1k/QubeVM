@@ -251,7 +251,7 @@ public class QubeQGEActivity extends AppCompatActivity
             KeyboardUtils.hideKeyboard(this, mSurface);
             QubeActivityCommon.promptStopVM(this, viewListener);
         } else if (item.getItemId() == R.id.itemMinimize) {
-            finish();
+            finishWithSystemBars();
         } else if (item.getItemId() == R.id.itemMouse) {
             promptMouseMode();
         } else if (item.getItemId() == R.id.itemZoom) {
@@ -846,11 +846,20 @@ public class QubeQGEActivity extends AppCompatActivity
         }
 
         WindowManager.LayoutParams params = window.getAttributes();
-        params.preferredDisplayModeId = best.getModeId();
-        window.setAttributes(params);
+        if (params.preferredDisplayModeId != best.getModeId()) {
+            params.preferredDisplayModeId = best.getModeId();
+            window.setAttributes(params);
+        }
         Log.d(TAG, "applyRefreshRate: requested=" + hz + "hz current=" + current.getRefreshRate()
                 + "hz chosen=" + best.getRefreshRate() + "hz modeId=" + best.getModeId()
                 + " hasFocus=" + window.getDecorView().hasWindowFocus());
+    }
+
+    // show system bars before leaving fullscreen to avoid transition stutter
+    private void finishWithSystemBars() {
+        WindowInsetsControllerCompat controller = WindowCompat.getInsetsController(getWindow(), getWindow().getDecorView());
+        controller.show(WindowInsetsCompat.Type.systemBars());
+        finish();
     }
 
     private void stopGfxLoop() {
@@ -1160,7 +1169,7 @@ public class QubeQGEActivity extends AppCompatActivity
             }
         } else {
             KeyboardUtils.hideKeyboard(this, mSurface);
-            finish();
+            finishWithSystemBars();
         }
     }
 
@@ -1414,7 +1423,7 @@ public class QubeQGEActivity extends AppCompatActivity
             // finish if the guest powered off from inside the VM
             runOnUiThread(() -> {
                 if (!isFinishing() && !isDestroyed()) {
-                    finish();
+                    finishWithSystemBars();
                 }
             });
         }

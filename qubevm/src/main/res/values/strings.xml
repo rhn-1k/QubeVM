@@ -87,6 +87,10 @@
     <string name="Error">Error</string>
     <string name="ChangeDirectory">Change Directory</string>
     <string name="InstallRoms">Install Roms</string>
+    <string name="recovery_menu_title">Recovery Menu</string>
+    <string name="recovery_menu_message">This is for recovery purposes only. Use it only if the VM fails to boot or something broke, as these issues are often caused by saved settings.\n\nNOTE: This will wipe your saved settings for the chosen option.</string>
+    <string name="recovery_uefi_reset">UEFI settings reset</string>
+    <string name="recovery_bios_reset">BIOS settings reset</string>
     <string name="CreateMachine">Create Machine</string>
     <string name="renameMachine">Rename Machine</string>
     <string name="DeleteMachine">Delete Machine</string>
@@ -261,6 +265,7 @@
     <string name="section_boot">Boot</string>
     <string name="boot_from_label">Boot from Device</string>
     <string name="bios_label">BIOS</string>
+    <string name="uefi_label">UEFI</string>
     <string name="kernel_label">Kernel</string>
     <string name="initrd_label">Initrd</string>
     <string name="dtb_label">DTB</string>

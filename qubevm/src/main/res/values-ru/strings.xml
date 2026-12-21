@@ -87,6 +87,10 @@
     <string name="Error">Ошибка</string>
     <string name="ChangeDirectory">Изменить каталог</string>
     <string name="InstallRoms">Установить ROM</string>
+    <string name="recovery_menu_title">Меню восстановления</string>
+    <string name="recovery_menu_message">Это меню предназначено только для восстановления. Используйте его только если ВМ не загружается или что-то сломалось, так как такие проблемы часто возникают из-за сохранённых настроек.\n\nПРИМЕЧАНИЕ: это сотрёт сохранённые настройки для выбранного варианта.</string>
+    <string name="recovery_uefi_reset">Настройки UEFI сброшены</string>
+    <string name="recovery_bios_reset">Настройки BIOS сброшены</string>
     <string name="CreateMachine">Создать машину</string>
     <string name="renameMachine">Переименовать машину</string>
     <string name="DeleteMachine">Удалить машину</string>
@@ -260,6 +264,7 @@
     <string name="section_boot">Загрузка</string>
     <string name="boot_from_label">Загрузка с устройства</string>
     <string name="bios_label">BIOS</string>
+    <string name="uefi_label">UEFI</string>
     <string name="kernel_label">Ядро</string>
     <string name="initrd_label">Initrd</string>
     <string name="dtb_label">DTB</string>

@@ -28,6 +28,11 @@ import com.max2idea.android.qube.toast.ToastUtils;
 
 
 import java.io.File;
+import java.io.FileInputStream;
+import java.io.FileOutputStream;
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.OutputStream;
 import java.util.ArrayList;
 import java.util.Arrays;
 
@@ -554,9 +559,33 @@ class VMExecutor extends MachineExecutor {
         if (configuredPath == null || configuredPath.trim().isEmpty()
                 || Config.DEFAULT.equalsIgnoreCase(configuredPath.trim())) {
             String bundledFilename = getBundledUefiFilename(vars);
-            return new File(QubeApplication.getBasefileDir(), bundledFilename).getAbsolutePath();
+            File bundledFile = new File(QubeApplication.getBasefileDir(), bundledFilename);
+            if (vars) {
+                return getUefiVars(bundledFile, bundledFilename).getAbsolutePath();
+            }
+            return bundledFile.getAbsolutePath();
         }
         return getDriveFilePath(configuredPath);
+    }
+
+    // keep the default UEFI vars file in filesDir so cache clears
+    // and installer updates to the bundled EFI/template files don't wipe saved settings
+    private File getUefiVars(File templateFile, String filename) {
+        File vars = new File(QubeApplication.getInstance().getFilesDir(), filename);
+        if (!vars.exists()) {
+            try (InputStream in = new FileInputStream(templateFile);
+                 OutputStream out = new FileOutputStream(vars)) {
+                byte[] buf = new byte[8192];
+                int n;
+                while ((n = in.read(buf)) > 0) {
+                    out.write(buf, 0, n);
+                }
+            } catch (IOException e) {
+                vars.delete();
+                throw new IllegalStateException("Failed to copy UEFI vars: " + e.getMessage(), e);
+            }
+        }
+        return vars;
     }
 
     // Select the bundled UEFI filename for the active architecture

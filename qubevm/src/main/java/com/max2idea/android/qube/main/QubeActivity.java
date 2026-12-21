@@ -4406,7 +4406,35 @@ public class QubeActivity extends AppCompatActivity
         for (int i = 0; i < 2; i++) {
             menu.getItem(i).setShowAsAction(MenuItem.SHOW_AS_ACTION_IF_ROOM);
         }
+        getWindow().getDecorView().post(() -> {
+            View installView = findViewById(INSTALL);
+            if (installView != null) {
+                installView.setOnLongClickListener(v -> {
+                    showRecoveryMenu();
+                    return true;
+                });
+            }
+        });
         return true;
+    }
+
+    private void showRecoveryMenu() {
+        new MaterialAlertDialogBuilder(this)
+                .setIcon(R.drawable.warning)
+                .setTitle(R.string.recovery_menu_title)
+                .setMessage(R.string.recovery_menu_message)
+                .setPositiveButton(R.string.uefi_label, (dialog, which) -> {
+                    File filesDir = getFilesDir();
+                    new File(filesDir, Config.UEFI_X86_VARS).delete();
+                    new File(filesDir, Config.UEFI_ARM_VARS).delete();
+                    ToastUtils.toastShort(this, getString(R.string.recovery_uefi_reset));
+                })
+                .setNeutralButton(R.string.bios_label, (dialog, which) -> {
+                    new File(getFilesDir(), "bios.cmos").delete();
+                    ToastUtils.toastShort(this, getString(R.string.recovery_bios_reset));
+                })
+                .setNegativeButton(android.R.string.cancel, null)
+                .show();
     }
 
     @Override

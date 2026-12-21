@@ -72,7 +72,7 @@ public class Machine {
     private String vga = "std";
     private int videoMemory = 0; // qemu decides value if 0
     private int enableVenus = 0;
-    private int venusHostMem = 0; // qemu decides value if 0
+    private int venusHostMem = Config.VENUS_HOST_MEMORY_STEP; // venus host memory can't be 0, we select 32mb as default
     //sound
     private String soundCard = null;
     //extra qemu params

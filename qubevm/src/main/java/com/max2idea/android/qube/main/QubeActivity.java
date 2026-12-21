@@ -645,7 +645,7 @@ public class QubeActivity extends AppCompatActivity
                     return;
                 vibrateTick();
                 int venusHostMemInt = (int) value;
-                if (venusHostMemInt == 0) {
+                if (venusHostMemInt == Config.VENUS_HOST_MEMORY_STEP) {
                     mVenusHostMemDisplay.setText(getString(R.string.default_option));
                 } else {
                     mVenusHostMemDisplay.setText(venusHostMemInt + "M");
@@ -1301,6 +1301,9 @@ public class QubeActivity extends AppCompatActivity
             @Override
             public void onReceive(Context context, Intent intent) {
                 if (getResultCode() != Activity.RESULT_OK) {
+                    // stop foreground service and notification if the vm process died abruptly
+                    stopService(new Intent(QubeActivity.this, com.max2idea.android.qube.machine.MachineService.class));
+                    clearNotifications();
                     checkLog();
                 }
             }
@@ -3580,7 +3583,7 @@ public class QubeActivity extends AppCompatActivity
             if (venusSupported && machine.getEnableVenus() == 1) {
                 text = appendOption(getString(R.string.use_venus_accelerator_label), text);
                 String venusMemStr;
-                if (machine.getVenusHostMem() == 0) {
+                if (machine.getVenusHostMem() <= Config.VENUS_HOST_MEMORY_STEP) {
                     venusMemStr = getString(R.string.default_option);
                 } else {
                     venusMemStr = machine.getVenusHostMem() + "M";
@@ -3768,11 +3771,11 @@ public class QubeActivity extends AppCompatActivity
             mVideoMemoryDisplay.setText(videoMemory + "M");
         }
         int venusHostMem = getMachine().getVenusHostMem();
-        if (venusHostMem < 0) venusHostMem = 0;
+        if (venusHostMem < Config.VENUS_HOST_MEMORY_STEP) venusHostMem = Config.VENUS_HOST_MEMORY_STEP;
         if (venusHostMem > Config.VENUS_HOST_MEMORY_MAX) venusHostMem = Config.VENUS_HOST_MEMORY_MAX;
         venusHostMem = (venusHostMem / Config.VENUS_HOST_MEMORY_STEP) * Config.VENUS_HOST_MEMORY_STEP;
         mVenusHostMem.setValue(venusHostMem);
-        if (venusHostMem == 0) {
+        if (venusHostMem == Config.VENUS_HOST_MEMORY_STEP) {
             mVenusHostMemDisplay.setText(getString(R.string.default_option));
         } else {
             mVenusHostMemDisplay.setText(venusHostMem + "M");
@@ -4147,10 +4150,10 @@ public class QubeActivity extends AppCompatActivity
     }
 
     private void populateVenusHostMem() {
-        mVenusHostMem.setValueFrom(0);
+        mVenusHostMem.setValueFrom(Config.VENUS_HOST_MEMORY_STEP);
         mVenusHostMem.setValueTo(Config.VENUS_HOST_MEMORY_MAX);
         mVenusHostMem.setStepSize(Config.VENUS_HOST_MEMORY_STEP);
-        mVenusHostMem.setValue(0);
+        mVenusHostMem.setValue(Config.VENUS_HOST_MEMORY_STEP);
         mVenusHostMemDisplay.setText(getString(R.string.default_option));
     }
 

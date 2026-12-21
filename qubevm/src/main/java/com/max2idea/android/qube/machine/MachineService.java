@@ -307,7 +307,4 @@ public class MachineService extends Service {
         }
     }
 
-    public void onTaskRemoved(Intent intent) {
-        QubeSettingsManager.setExitCode(this, Config.EXIT_SUCCESS);
-    }
 }

@@ -1,5 +1,7 @@
 * QubeVM v7.1.9
 - Rebased with QEMU 11.2.0
+- Added new ARM cpus: cortex-m85, max-v8, max-v9
+- Added new ARM machine types: mps3-an555, axiado-scm3003
 - Added Initial 3D acceleration via VMWare SVGA II (Experimental, Read the docs)
 - Added ability to add custom resolutions
 - Added DTB alongisde Initrd and Kernel

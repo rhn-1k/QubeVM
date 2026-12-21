@@ -28,6 +28,8 @@ cortex-r5
 cortex-r52
 cortex-r5f
 host
+max-v8
+max-v9
 max
 neoverse-n1
 neoverse-n2

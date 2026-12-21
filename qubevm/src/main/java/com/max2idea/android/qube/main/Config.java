@@ -81,6 +81,8 @@ public class Config {
     public static final String guidesLink = "https://qubevm.vercel.app/docs/index.html";
     public static final String CpuLink = "https://qubevm.vercel.app/docs/board.html";
     public static final String toolsLink = "https://qubevm.vercel.app/docs/advanced.html";
+    public static final String videoLink = "https://qubevm.vercel.app/docs/video.html";
+    public static final String uiLink = "https://qubevm.vercel.app/docs/user-interface.html";
     public static final String versionLink = "https://raw.githubusercontent.com/rhn-1k/QubeVM/refs/heads/main/VERSION";
     public static final String newVersionLink = "https://github.com/rhn-1k/QubeVM/releases/tag/";
     public static final String changelogLink = "https://raw.githubusercontent.com/rhn-1k/QubeVM/refs/heads/main/qubevm/src/main/assets/CHANGELOG";
@@ -97,6 +99,8 @@ public class Config {
     public static final boolean debug = false;
     public static final boolean debugQmp = false;
     public static final boolean debugStrictMode = false;
+    // Show debug variants for vmvga cards
+    public static final boolean VMVGA_DEBUG = false;
 
     public static final int EXIT_SUCCESS = 1;
     public static final int EXIT_UNKNOWN = 2;

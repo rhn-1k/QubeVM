@@ -48,7 +48,7 @@ public class Help {
                 .setTitle(activity.getString(R.string.app_name) + " " + QubeApplication.getQubeVersionString())
                 .setIcon(R.drawable.help_24px)
                 .setView(mLayout)
-                .setPositiveButton(activity.getString(R.string.GoToWiki),
+                .setPositiveButton(activity.getString(R.string.GoToDocs),
                         new DialogInterface.OnClickListener() {
                             public void onClick(DialogInterface dialog, int which) {
                                 NetworkUtils.openURL(activity, Config.guidesLink);

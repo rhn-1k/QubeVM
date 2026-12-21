@@ -7,6 +7,7 @@ ast2600-evb
 ast2700a1-evb
 ast2700a2-evb
 ast2700fc
+axiado-scm3003
 b-l475e-iot01a
 bletchley-bmc
 bpim2u
@@ -41,9 +42,9 @@ mps2-an521
 mps3-an524
 mps3-an536
 mps3-an547
+mps3-an555
 musca-a
 musca-b1
-musicpal
 netduino2
 netduinoplus2
 none

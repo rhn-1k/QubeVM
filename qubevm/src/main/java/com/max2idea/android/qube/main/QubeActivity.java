@@ -664,6 +664,8 @@ public class QubeActivity extends AppCompatActivity
                             .setIcon(R.drawable.desktop_windows_24px)
                             .setMessage(message)
                             .setCancelable(false)
+                            .setNeutralButton(R.string.GoToDocs, (dialog, which) ->
+                                    QubeActivityCommon.goToURL(QubeActivity.this, Config.videoLink))
                             .setPositiveButton(android.R.string.ok, null)
                             .show();
                 }
@@ -680,6 +682,8 @@ public class QubeActivity extends AppCompatActivity
                             .setIcon(R.drawable.cast_24px)
                             .setMessage(message)
                             .setCancelable(false)
+                            .setNeutralButton(R.string.GoToDocs, (dialog, which) ->
+                                    QubeActivityCommon.goToURL(QubeActivity.this, Config.uiLink))
                             .setPositiveButton(android.R.string.ok, null)
                             .show();
                 }
@@ -1892,9 +1896,28 @@ public class QubeActivity extends AppCompatActivity
                 return false;
             }
         }
+        if ("UEFI".equalsIgnoreCase(getMachine().getBiosType())) {
+            String code = getMachine().getBiosCode();
+            String vars = getMachine().getBiosVars();
+            if ((isCustomFile(code) && !FileUtils.fileValid(code))
+                    || (isCustomFile(vars) && !FileUtils.fileValid(vars))) {
+                return false;
+            }
+        } else {
+            String bios = getMachine().getBios();
+            if (isCustomFile(bios) && !FileUtils.fileValid(bios)) {
+                return false;
+            }
+        }
         return FileUtils.fileValid(getMachine().getKernel())
                 && FileUtils.fileValid(getMachine().getInitRd())
                 && FileUtils.fileValid(getMachine().getDtb());
+    }
+
+    private boolean isCustomFile(String path) {
+        return path != null && !path.trim().isEmpty()
+                && !Config.DEFAULT.equalsIgnoreCase(path.trim())
+                && !Config.NONE.equalsIgnoreCase(path.trim());
     }
 
     private void onStopButton(boolean exitApp) {
@@ -4423,17 +4446,17 @@ public class QubeActivity extends AppCompatActivity
                 .setIcon(R.drawable.warning)
                 .setTitle(R.string.recovery_menu_title)
                 .setMessage(R.string.recovery_menu_message)
+                .setNeutralButton(android.R.string.cancel, null)
+                .setNegativeButton(R.string.bios_label, (dialog, which) -> {
+                    new File(getFilesDir(), "bios.cmos").delete();
+                    ToastUtils.toastShort(this, getString(R.string.recovery_bios_reset));
+                })
                 .setPositiveButton(R.string.uefi_label, (dialog, which) -> {
                     File filesDir = getFilesDir();
                     new File(filesDir, Config.UEFI_X86_VARS).delete();
                     new File(filesDir, Config.UEFI_ARM_VARS).delete();
                     ToastUtils.toastShort(this, getString(R.string.recovery_uefi_reset));
                 })
-                .setNeutralButton(R.string.bios_label, (dialog, which) -> {
-                    new File(getFilesDir(), "bios.cmos").delete();
-                    ToastUtils.toastShort(this, getString(R.string.recovery_bios_reset));
-                })
-                .setNegativeButton(android.R.string.cancel, null)
                 .show();
     }
 

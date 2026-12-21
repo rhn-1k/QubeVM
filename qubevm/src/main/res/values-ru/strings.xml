@@ -167,7 +167,7 @@
     <string name="SendText">Отправить текст</string>
     <string name="send_text_hint">Введите текст для отправки</string>
     <string name="Send">Отправить</string>
-    <string name="GoToWiki">Вики</string>
+    <string name="GoToDocs">Документация</string>
     <string name="Discord">Discord</string>
     <string name="DoNotShowAgain">Больше не показывать</string>
     <string name="GenNewVersion">Получить</string>
@@ -297,9 +297,9 @@
     <string name="videoDisplayInfoMessage"><![CDATA[
         <b>std (x86, ARM, PowerPC)</b> является стандартным и стабильным вариантом, поставляемым вместе с QEMU<br/><br/>
         <b>cirrus (x86)</b> подходит для старых операционных систем 90-х годов<br/><br/>
-        <b>vmvga (x86)</b> эмулирует VMware SVGA II, хорошо подходит для Windows<br/><br/>
-        <b>vmvga (9.0c, 10, 11) (x86)</b> VMware SVGA II с фиксированной версией гостевого драйвера<br/><br/>
-        <b>ati-vga (x86, PowerPC)</b> эмулирует ATI Rage 128 Pro, подходит для старых Mac OS<br/><br/>
+        <b>vmvga (x86)</b> эмулирует VMware SVGA II с 3D-ускорением, рекомендуется для Windows<br/><br/>
+        <b>vmvga (9.0c, 10, 11) (x86)</b> VMware SVGA II 3D с фиксированной версией Direct3D<br/><br/>
+        <b>ati-vga (x86, PowerPC)</b> эмулирует ATI Rage 128 Pro, рекомендуется для старых Mac OS<br/><br/>
         <b>bochs-display (x86, PowerPC)</b> простой дисплей Bochs VBE без совместимости со старым VGA<br/><br/>
         <b>isa-cirrus-vga (x86)</b> Cirrus VGA на шине ISA, для очень старых систем<br/><br/>
         <b>virtio (x86)</b> является паравиртуализированным GPU без 3D-ускорения<br/><br/>

@@ -37,6 +37,7 @@ public class FavOpenHelper extends SQLiteOpenHelper {
 
     private FavOpenHelper(Context context) {
         super(context, DATABASE_NAME, null, DATABASE_VERSION);
+        setWriteAheadLoggingEnabled(true);
         getDB();
     }
 
@@ -47,7 +48,6 @@ public class FavOpenHelper extends SQLiteOpenHelper {
     public static synchronized void initialize(Context context) {
         if (sInstance == null) {
             sInstance = new FavOpenHelper(context.getApplicationContext());
-            sInstance.setWriteAheadLoggingEnabled(true);
         }
     }
     @Override

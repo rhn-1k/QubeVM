@@ -4,7 +4,11 @@ Copyright (C) Rhn 2026
  */
 package com.max2idea.android.qube.main;
 
+import android.animation.Animator;
+import android.animation.AnimatorListenerAdapter;
+import android.animation.ValueAnimator;
 import android.content.ClipData;
+import android.view.animation.PathInterpolator;
 import android.content.ClipboardManager;
 import android.content.Context;
 import android.content.DialogInterface;
@@ -48,8 +52,10 @@ import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.graphics.Insets;
 import androidx.core.view.MenuItemCompat;
+import androidx.annotation.NonNull;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowCompat;
+import androidx.core.view.WindowInsetsAnimationCompat;
 import androidx.core.view.WindowInsetsCompat;
 import androidx.core.view.WindowInsetsControllerCompat;
 
@@ -90,6 +96,7 @@ import java.io.IOException;
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
 import java.util.Date;
+import java.util.List;
 import java.util.Locale;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -112,6 +119,10 @@ public class QubeQGEActivity extends AppCompatActivity
     private final ExecutorService screenshotExecutor = Executors.newSingleThreadExecutor();
     private final ExecutorService shareFolderExecutor = Executors.newSingleThreadExecutor();
     public DrivesDialogBox drives = null;
+    // track latest orientation from onConfigurationChanged so menu doesn't read stale resources
+    private int currentOrientation = Configuration.ORIENTATION_UNDEFINED;
+    private ValueAnimator toolbarAnimator;
+    private boolean toolbarTargetShown;
     public AudioManager am;
     protected int maxVolume;
     private VirtualKeys mVirtualKeys;
@@ -192,6 +203,15 @@ public class QubeQGEActivity extends AppCompatActivity
     @Override
     protected void onResume() {
         super.onResume();
+        setupScreen();
+        setupUserInterface();
+        if (mSurface != null)
+            mSurface.reloadPointerSpeed();
+        if (mVirtualKeys != null)
+            mVirtualKeys.reloadLayout();
+        ActionBar bar = getSupportActionBar();
+        if (bar != null && QubeSettingsManager.getAlwaysShowMenuToolbar(this))
+            bar.show();
         if (machineRunning)
             startGfxLoop();
     }
@@ -220,7 +240,7 @@ public class QubeQGEActivity extends AppCompatActivity
         } else if (item.getItemId() == R.id.itemDrives) {
             // Show up removable devices dialog
             if (MachineController.getInstance().getMachine().hasRemovableDevices()) {
-                drives = new DrivesDialogBox(QubeQGEActivity.this, R.style.AppMaterialAlertDialogTheme, MachineController.getInstance().getMachine());
+                drives = new DrivesDialogBox(QubeQGEActivity.this, MachineController.getInstance().getMachine());
                 drives.show();
             } else {
                 ToastUtils.toastShort(this, getString(R.string.NoRemovableDevicesAttached));
@@ -415,10 +435,89 @@ public class QubeQGEActivity extends AppCompatActivity
     }
 
     public void hideToolbar() {
-        ActionBar bar = getSupportActionBar();
-        if (bar != null) {
-            bar.hide();
+        setToolbarVisibleAnimated(false);
+    }
+
+    // Keep toolbar at fixed full height and slide it via translationY so text doesn't stutter
+    private void setToolbarVisibleAnimated(final boolean show) {
+        final ActionBar bar = getSupportActionBar();
+        final View appBar = findViewById(R.id.top_app_bar);
+        final View toolbar = findViewById(R.id.toolbar);
+        if (bar == null || appBar == null || toolbar == null) {
+            return;
         }
+        final int startHeight;
+        if (toolbarAnimator != null || (bar.isShowing() && appBar.getVisibility() == View.VISIBLE)) {
+            startHeight = appBar.getHeight();
+        } else {
+            startHeight = 0;
+        }
+        toolbarTargetShown = show;
+        if (toolbarAnimator != null) {
+            toolbarAnimator.cancel();
+            toolbarAnimator = null;
+        }
+        if (show) {
+            bar.show();
+            appBar.setVisibility(View.VISIBLE);
+        }
+        int width = ((View) appBar.getParent()).getWidth();
+        appBar.measure(
+                View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED));
+        final int targetHeight = appBar.getMeasuredHeight();
+        if (targetHeight <= 0) {
+            if (show) bar.show(); else bar.hide();
+            return;
+        }
+        final int endHeight = show ? targetHeight : 0;
+        if (startHeight == endHeight) {
+            if (show) bar.show(); else bar.hide();
+            return;
+        }
+        final ViewGroup.LayoutParams appBarLp = appBar.getLayoutParams();
+        final ViewGroup.LayoutParams toolbarLp = toolbar.getLayoutParams();
+        toolbarLp.height = targetHeight;
+        toolbar.setLayoutParams(toolbarLp);
+        appBarLp.height = startHeight;
+        appBar.setLayoutParams(appBarLp);
+        toolbar.setTranslationY(startHeight - targetHeight);
+
+        ValueAnimator anim = ValueAnimator.ofInt(startHeight, endHeight);
+        anim.setDuration(Config.TOOLBAR_ANIM_MS);
+        anim.setInterpolator(new PathInterpolator(0.2f, 0.0f, 0.0f, 1.0f));
+        anim.addUpdateListener(a -> {
+            int h = (int) a.getAnimatedValue();
+            appBarLp.height = h;
+            appBar.setLayoutParams(appBarLp);
+            toolbar.setTranslationY(h - targetHeight);
+        });
+        anim.addListener(new AnimatorListenerAdapter() {
+            private boolean cancelled;
+
+            @Override
+            public void onAnimationCancel(Animator animation) {
+                cancelled = true;
+            }
+
+            @Override
+            public void onAnimationEnd(Animator animation) {
+                if (cancelled) {
+                    return;
+                }
+                toolbarAnimator = null;
+                toolbarLp.height = ViewGroup.LayoutParams.WRAP_CONTENT;
+                toolbar.setTranslationY(0f);
+                toolbar.setLayoutParams(toolbarLp);
+                appBarLp.height = ViewGroup.LayoutParams.WRAP_CONTENT;
+                appBar.setLayoutParams(appBarLp);
+                if (!show) {
+                    bar.hide();
+                }
+            }
+        });
+        toolbarAnimator = anim;
+        anim.start();
     }
 
     private void promptKeyboardLayout() {
@@ -542,16 +641,18 @@ public class QubeQGEActivity extends AppCompatActivity
                     MaterialColors.getColor(this, androidx.appcompat.R.attr.colorPrimary, Color.CYAN)));
         }
 
-        int maxMenuItemsShown = 4;
+        int maxMenuItemsShown = 2;
         int actionShow = MenuItem.SHOW_AS_ACTION_IF_ROOM;
-        if (ScreenUtils.isLandscapeOrientation(this)) {
-            maxMenuItemsShown = 6;
+        if (currentOrientation == Configuration.ORIENTATION_LANDSCAPE) {
+            maxMenuItemsShown = 9;
             actionShow = MenuItem.SHOW_AS_ACTION_ALWAYS;
         }
 
         if (MachineController.getInstance().getMachine().getSoundCard() == null) {
-            menu.removeItem(menu.findItem(R.id.itemVolume).getItemId());
-            maxMenuItemsShown--;
+            MenuItem volumeItem = menu.findItem(R.id.itemVolume);
+            if (volumeItem != null) {
+                menu.removeItem(volumeItem.getItemId());
+            }
         }
 
         for (int i = 0; i < menu.size() && i < maxMenuItemsShown; i++) {
@@ -564,6 +665,10 @@ public class QubeQGEActivity extends AppCompatActivity
     // grave and send it as text
     @Override
     public boolean dispatchKeyEvent(KeyEvent event) {
+        if (event.getAction() == KeyEvent.ACTION_MULTIPLE && event.getKeyCode() == KeyEvent.KEYCODE_UNKNOWN && event.getCharacters() != null) {
+            sendText(event.getCharacters());
+            return true;
+        }
         if (event.getKeyCode() == KeyEvent.KEYCODE_UNKNOWN && event.getUnicodeChar() != 0) {
             sendText(new String(Character.toChars(event.getUnicodeChar())));
             return true;
@@ -590,11 +695,14 @@ public class QubeQGEActivity extends AppCompatActivity
 
     // each character goes straight to a keysym,
     // KeyCharacterMap has no Cyrillic and would drop it
-    private void sendText(String string) {
+    void sendText(String string) {
         for (int i = 0; i < string.length(); i += Character.charCount(string.codePointAt(i))) {
             long keysym = KeySymMap.unicodeToKeysym(string.codePointAt(i));
             sendKeysym(keysym, true);
             sendKeysym(keysym, false);
+        }
+        if (mVirtualKeys != null && !string.isEmpty()) {
+            mVirtualKeys.releaseUnlockedMetaKeys();
         }
     }
 
@@ -605,6 +713,7 @@ public class QubeQGEActivity extends AppCompatActivity
         WindowCompat.setDecorFitsSystemWindows(getWindow(), false);
         setupScreen();
         super.onCreate(savedInstanceState);
+        currentOrientation = getResources().getConfiguration().orientation;
         active = true;
         mSingleton = this;
         QubeApplication.initVmProcess(this, getIntent());
@@ -843,6 +952,8 @@ public class QubeQGEActivity extends AppCompatActivity
 
     // Pad mTopLayout bottom to lift virtual_keys_container above keyboard, with listener on main_layout to catch insets early
     private int imeBottomInset = 0;
+    private int navBarBottomInset = 0;
+    private boolean imeAnimationRunning = false;
 
     private void initKeyboardInsets() {
         View root = findViewById(R.id.main_layout);
@@ -864,11 +975,48 @@ public class QubeQGEActivity extends AppCompatActivity
                 toolbar.setPadding(cutout.left, cutout.top, cutout.right, 0);
             }
             v.setPadding(navBars.left, 0, navBars.right, navBars.bottom);
+            navBarBottomInset = navBars.bottom;
             imeBottomInset = Math.max(0, imeInsets.bottom - navBars.bottom);
-            applyKeyboardInset(imeBottomInset);
+            if (!imeAnimationRunning) {
+                applyKeyboardInset(imeBottomInset);
+            }
             updateToolbarForKeyboard(insets.isVisible(WindowInsetsCompat.Type.ime()));
             return insets;
         });
+
+        ViewCompat.setWindowInsetsAnimationCallback(root,
+                new WindowInsetsAnimationCompat.Callback(
+                        WindowInsetsAnimationCompat.Callback.DISPATCH_MODE_CONTINUE_ON_SUBTREE) {
+                    @Override
+                    public void onPrepare(@NonNull WindowInsetsAnimationCompat animation) {
+                        if ((animation.getTypeMask() & WindowInsetsCompat.Type.ime()) != 0) {
+                            imeAnimationRunning = true;
+                        }
+                    }
+
+                    @NonNull
+                    @Override
+                    public WindowInsetsCompat onProgress(
+                            @NonNull WindowInsetsCompat insets,
+                            @NonNull List<WindowInsetsAnimationCompat> runningAnimations) {
+                        for (WindowInsetsAnimationCompat anim : runningAnimations) {
+                            if ((anim.getTypeMask() & WindowInsetsCompat.Type.ime()) != 0) {
+                                int imeBottom = insets.getInsets(WindowInsetsCompat.Type.ime()).bottom;
+                                applyKeyboardInset(Math.max(0, imeBottom - navBarBottomInset));
+                                break;
+                            }
+                        }
+                        return insets;
+                    }
+
+                    @Override
+                    public void onEnd(@NonNull WindowInsetsAnimationCompat animation) {
+                        if ((animation.getTypeMask() & WindowInsetsCompat.Type.ime()) != 0) {
+                            imeAnimationRunning = false;
+                            applyKeyboardInset(imeBottomInset);
+                        }
+                    }
+                });
     }
 
     private void applyKeyboardInset(int bottom) {
@@ -1002,10 +1150,12 @@ public class QubeQGEActivity extends AppCompatActivity
         if (!QubeSettingsManager.getAlwaysShowMenuToolbar(this)) {
             ActionBar bar = getSupportActionBar();
             if (bar != null) {
-                if (bar.isShowing())
-                    bar.hide();
+                if (toolbarAnimator != null)
+                    setToolbarVisibleAnimated(!toolbarTargetShown);
+                else if (bar.isShowing())
+                    setToolbarVisibleAnimated(false);
                 else {
-                    bar.show();
+                    setToolbarVisibleAnimated(true);
                 }
             }
         } else {
@@ -1017,6 +1167,7 @@ public class QubeQGEActivity extends AppCompatActivity
     @Override
     public void onConfigurationChanged(Configuration newConfig) {
         super.onConfigurationChanged(newConfig);
+        currentOrientation = newConfig.orientation;
         invalidateOptionsMenu();
         updateLayout(newConfig.orientation);
     }

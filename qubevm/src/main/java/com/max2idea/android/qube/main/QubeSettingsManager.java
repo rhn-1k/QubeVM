@@ -7,6 +7,15 @@ package com.max2idea.android.qube.main;
 import android.annotation.SuppressLint;
 import android.app.Activity;
 import android.content.Context;
+import android.content.ContentProvider;
+import android.content.ContentValues;
+import android.database.Cursor;
+import android.net.Uri;
+import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
+import java.util.ArrayList;
+import java.util.Map;
+import java.util.Set;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.pm.PackageInfo;
@@ -36,29 +45,71 @@ public class QubeSettingsManager extends AppCompatActivity {
     private static final String TAG = "QubeSettingsManager";
     private SettingsFragment settingsFragment;
 
+    private static Bundle readRemotePrefs(Context context) {
+        if (!QubeApplication.isVmProcess()) {
+            return null;
+        }
+        try {
+            return context.getContentResolver().call(
+                    SettingsProvider.getUri(context),
+                    SettingsProvider.METHOD_GET_ALL,
+                    null,
+                    null);
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
+    private static boolean getPrefBoolean(Context context, String key, boolean def) {
+        Bundle remote = readRemotePrefs(context);
+        if (remote != null) {
+            return remote.getBoolean(key, def);
+        }
+        return PreferenceManager.getDefaultSharedPreferences(context).getBoolean(key, def);
+    }
+
+    private static int getPrefInt(Context context, String key, int def) {
+        Bundle remote = readRemotePrefs(context);
+        if (remote != null) {
+            return remote.getInt(key, def);
+        }
+        return PreferenceManager.getDefaultSharedPreferences(context).getInt(key, def);
+    }
+
+    private static String getPrefString(Context context, String key, String def) {
+        Bundle remote = readRemotePrefs(context);
+        if (remote != null) {
+            return remote.getString(key, def);
+        }
+        return PreferenceManager.getDefaultSharedPreferences(context).getString(key, def);
+    }
+
+    private static boolean hasPref(Context context, String key) {
+        Bundle remote = readRemotePrefs(context);
+        if (remote != null) {
+            return remote.containsKey(key);
+        }
+        return PreferenceManager.getDefaultSharedPreferences(context).contains(key);
+    }
+
     // Screen
     public static int getOrientationSetting(Context context) {
-        SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(context);
-        int orientation = Integer.parseInt(prefs.getString("orientationPref", "0"));
-        return orientation;
+        return Integer.parseInt(getPrefString(context, "orientationPref", "0"));
     }
 
     public static boolean getAlwaysShowMenuToolbar(Context activity) {
-        SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(activity);
-        return prefs.getBoolean("AlwaysShowMenuToolbar", false);
+        return getPrefBoolean(activity, "AlwaysShowMenuToolbar", false);
     }
 
     public static boolean getFullscreen(Context activity) {
-        SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(activity);
-        return prefs.getBoolean("ShowFullscreen", true);
+        return getPrefBoolean(activity, "ShowFullscreen", true);
     }
 
     // updates
     public static boolean getPromptUpdateVersion(Context context) {
         if(!Config.enableSoftwareUpdates)
             return false;
-        SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(context);
-        return prefs.getBoolean("updateVersionPrompt", Config.defaultCheckNewVersion);
+        return getPrefBoolean(context, "updateVersionPrompt", Config.defaultCheckNewVersion);
     }
 
     public static void setPromptUpdateVersion(Context context, boolean value) {
@@ -72,8 +123,7 @@ public class QubeSettingsManager extends AppCompatActivity {
     // REMOVED: getEnableLegacyFileManager - no longer needed, we always use SAF
 
     public static String getLastDir(Context context) {
-        SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(context);
-        return prefs.getString("lastDir", null);
+        return getPrefString(context, "lastDir", null);
     }
 
     public static void setLastDir(Context context, String imagesPath) {
@@ -84,8 +134,7 @@ public class QubeSettingsManager extends AppCompatActivity {
     }
 
     public static String getImagesDir(Context context) {
-        SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(context);
-        return prefs.getString("imagesDir", null);
+        return getPrefString(context, "imagesDir", null);
     }
 
     public static void setImagesDir(Context context, String imagesPath) {
@@ -97,8 +146,7 @@ public class QubeSettingsManager extends AppCompatActivity {
 
     public static String getSharedDir(Context context) {
         String lastDir = Environment.getExternalStorageDirectory().getPath();
-        SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(context);
-        return prefs.getString("sharedDir", lastDir);
+        return getPrefString(context, "sharedDir", lastDir);
     }
 
     public static void setSharedDir(Context context, String lastDir) {
@@ -110,14 +158,12 @@ public class QubeSettingsManager extends AppCompatActivity {
 
     // log
     public static boolean getLogToStorage(Context context) {
-        SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(context);
-        return prefs.getBoolean("logToStorage", false);
+        return getPrefBoolean(context, "logToStorage", false);
     }
 
     // exit code
     public static int getExitCode(Context context) {
-        SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(context);
-        return prefs.getInt("exitCode", Config.EXIT_SUCCESS);
+        return getPrefInt(context, "exitCode", Config.EXIT_SUCCESS);
     }
 
     //XXX: we need to make sure this gets written to preferences right before we call System.exit()
@@ -131,8 +177,7 @@ public class QubeSettingsManager extends AppCompatActivity {
     }
 
     public static boolean isFirstLaunch(Context context) {
-        SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(context);
-        return prefs.getBoolean("firstTime" + QubeApplication.getQubeVersionString(), true);
+        return getPrefBoolean(context, "firstTime" + QubeApplication.getQubeVersionString(), true);
     }
 
     public static void setFirstLaunch(Context context) {
@@ -144,39 +189,31 @@ public class QubeSettingsManager extends AppCompatActivity {
 
     // VNC
     public static boolean getEnableExternalVNC(Context context) {
-        SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(context);
-        return prefs.getBoolean("enableExternalVNC", false);
+        return getPrefBoolean(context, "enableExternalVNC", false);
     }
 
     // QMP
     public static boolean getEnableQmp(Context context) {
-        SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(context);
-        return prefs.getBoolean("enableQMP", true);
+        return getPrefBoolean(context, "enableQMP", true);
     }
 
     public static boolean getEnableExternalQMP(Context context) {
-        SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(context);
-        return prefs.getBoolean("enableExternalQMP", false);
+        return getPrefBoolean(context, "enableExternalQMP", false);
     }
 
     public static int getMouseButtonDelay(Context context) {
-        SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(context);
-        String sizeStr = prefs.getString("mouseButtonDelay", "100");
-        return Integer.parseInt(sizeStr);
+        return Integer.parseInt(getPrefString(context, "mouseButtonDelay", "100"));
     }
 
     // Refresh Rate (Hz), drives both qemu's frame pump (QubeGfx.nativeSetRefreshRate)
     public static int getRefreshRate(Context context) {
-        SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(context);
-        String rateStr = prefs.getString("refreshRatePref", "60");
-        return Integer.parseInt(rateStr);
+        return Integer.parseInt(getPrefString(context, "refreshRatePref", "60"));
     }
 
     // Pointer Speed scale for trackpad/relative mouse movement (PointerAcceleration).
     // Stored as a percentage so it works as a plain ListPreference
     public static float getPointerSpeed(Context context) {
-        SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(context);
-        String pctStr = prefs.getString("pointerSpeedPref", "100");
+        String pctStr = getPrefString(context, "pointerSpeedPref", "100");
         int pct;
         try {
             pct = Integer.parseInt(pctStr);
@@ -196,8 +233,7 @@ public class QubeSettingsManager extends AppCompatActivity {
     // Whether the user (or the first-launch auto-detect below) has ever set this explicitly,
     // vs. still sitting on the "60" fallback default from getRefreshRate() above.
     public static boolean hasRefreshRatePref(Context context) {
-        SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(context);
-        return prefs.contains("refreshRatePref");
+        return hasPref(context, "refreshRatePref");
     }
 
     @Override
@@ -345,29 +381,24 @@ public class QubeSettingsManager extends AppCompatActivity {
 
     // Virtual Keys
     public static boolean getVkShowAll(Context context) {
-        SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(context);
-        return prefs.getBoolean("vkShowAll", false);
+        return getPrefBoolean(context, "vkShowAll", false);
     }
 
     public static boolean getVkOpenWithKeyboard(Context context) {
-        SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(context);
-        return prefs.getBoolean("vkOpenWithKeyboard", false);
+        return getPrefBoolean(context, "vkOpenWithKeyboard", false);
     }
 
     public static boolean getVkUseSuperWithSingleTap(Context context) {
-        SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(context);
-        return prefs.getBoolean("vkUseSuperWithSingleTap", false);
+        return getPrefBoolean(context, "vkUseSuperWithSingleTap", false);
     }
 
     public static int getVkRowCount(Context context) {
-        SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(context);
-        return Integer.parseInt(prefs.getString("vkRowCount", "2"));
+        return Integer.parseInt(getPrefString(context, "vkRowCount", "2"));
     }
 
     // Comma separated list of VirtualKey names, or null if user has not customized the layout
     public static String getVkLayout(Context context) {
-        SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(context);
-        return prefs.getString("vkLayout", null);
+        return getPrefString(context, "vkLayout", null);
     }
 
     public static void setVkLayout(Context context, String layout) {
@@ -380,4 +411,83 @@ public class QubeSettingsManager extends AppCompatActivity {
         edit.apply();
     }
 
+
+    // Exposes default SharedPreferences from the main process to the :vm process
+    // so runtime settings changes apply without restarting the VM
+    public static class SettingsProvider extends ContentProvider {
+        public static final String METHOD_GET_ALL = "getAll";
+
+        public static Uri getUri(Context context) {
+            return Uri.parse("content://" + context.getPackageName() + ".settings");
+        }
+
+        @Override
+        public boolean onCreate() {
+            return true;
+        }
+
+        @Nullable
+        @Override
+        public Bundle call(@NonNull String method, @Nullable String arg, @Nullable Bundle extras) {
+            if (!METHOD_GET_ALL.equals(method) || getContext() == null) {
+                return null;
+            }
+            SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(getContext());
+            Bundle out = new Bundle();
+            for (Map.Entry<String, ?> entry : prefs.getAll().entrySet()) {
+                String key = entry.getKey();
+                Object val = entry.getValue();
+                if (val instanceof Boolean) {
+                    out.putBoolean(key, (Boolean) val);
+                } else if (val instanceof Integer) {
+                    out.putInt(key, (Integer) val);
+                } else if (val instanceof Long) {
+                    out.putLong(key, (Long) val);
+                } else if (val instanceof Float) {
+                    out.putFloat(key, (Float) val);
+                } else if (val instanceof String) {
+                    out.putString(key, (String) val);
+                } else if (val instanceof Set) {
+                    ArrayList<String> list = new ArrayList<>();
+                    for (Object item : (Set<?>) val) {
+                        if (item != null) {
+                            list.add(item.toString());
+                        }
+                    }
+                    out.putStringArrayList(key, list);
+                }
+            }
+            return out;
+        }
+
+        @Nullable
+        @Override
+        public Cursor query(@NonNull Uri uri, @Nullable String[] projection, @Nullable String selection,
+                            @Nullable String[] selectionArgs, @Nullable String sortOrder) {
+            return null;
+        }
+
+        @Nullable
+        @Override
+        public String getType(@NonNull Uri uri) {
+            return null;
+        }
+
+        @Nullable
+        @Override
+        public Uri insert(@NonNull Uri uri, @Nullable ContentValues values) {
+            return null;
+        }
+
+        @Override
+        public int delete(@NonNull Uri uri, @Nullable String selection, @Nullable String[] selectionArgs) {
+            return 0;
+        }
+
+        @Override
+        public int update(@NonNull Uri uri, @Nullable ContentValues values, @Nullable String selection,
+                          @Nullable String[] selectionArgs) {
+            return 0;
+        }
+    }
 }

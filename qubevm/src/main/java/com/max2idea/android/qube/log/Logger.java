@@ -17,8 +17,6 @@ import android.text.SpannableString;
 import android.text.style.ForegroundColorSpan;
 import android.util.Log;
 import android.view.Gravity;
-import android.view.LayoutInflater;
-import android.view.View;
 import android.view.ViewTreeObserver;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
@@ -36,13 +34,21 @@ import com.max2idea.android.qube.utils.ClipboardUtils;
 
 import java.io.File;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 /** Custom logger for android so users can view the log if something went wrong. */
 public class Logger {
     public static final String TAG = "Logger";
     private static final int MAX_DISPLAY_CHARS = 50 * 1024;
     private static final int HALF_DISPLAY_CHARS = MAX_DISPLAY_CHARS / 2;
+    private static final int MAX_SUMMARY_ERROR_LINES = 5;
+    private static final int TRUNCATED_SUMMARY_ERROR_LINES = 4;
+    private static final Pattern LOGCAT_ERROR_PREFIX = Pattern.compile(
+            "^(?:\\d{2}-\\d{2}\\s+\\d{2}:\\d{2}:\\d{2}\\.\\d{3}\\s+\\d+\\s+\\d+\\s+E\\s+|E/)");
     private static String logFileSuffix = null;
 
     private static String getLogFilePath() {
@@ -177,7 +183,21 @@ public class Logger {
     public static void promptShowLog(final Activity activity) {
         String logFilePath = getLogFilePath();
         String contents = FileUtils.getFileContents(logFilePath);
-        String errorSummary = extractErrorSummary(contents);
+        String errorSummary = extractErrorSummary(activity, contents);
+        if (errorSummary.isEmpty() && !contents.isEmpty()) {
+            String tagMarker = Config.LOG_TAG + ":";
+            for (String line : contents.split("\\n", -1)) {
+                if (isLogutilsErrorLine(line)) {
+                    int marker = line.indexOf(tagMarker);
+                    String msg = marker >= 0
+                            ? line.substring(marker + tagMarker.length()).trim()
+                            : line.trim();
+                    if (isIgnoredLog(msg)) {
+                        return;
+                    }
+                }
+            }
+        }
         String message = errorSummary.length() > 0
                 ? errorSummary : activity.getString(R.string.UnknownErrorCause);
 
@@ -189,8 +209,8 @@ public class Logger {
                 .setTitle(R.string.SomethingWentWrong)
                 .setIcon(R.drawable.outline_bug_report_24)
                 .setView(stateView)
-                .setPositiveButton(R.string.ViewLog, (d, which) -> viewQubeLog(activity))
-                .setNegativeButton(R.string.Ok, null)
+                .setPositiveButton(R.string.Ok, null)
+                .setNegativeButton(R.string.ViewLog, (d, which) -> viewQubeLog(activity))
                 .setNeutralButton(R.string.CopySummary, (d, which) ->
                         ClipboardUtils.copyToClipboard(activity,
                                 activity.getString(R.string.CopySummary), summary))
@@ -199,11 +219,49 @@ public class Logger {
         dialog.show();
     }
 
-    public static String extractErrorSummary(String contents) {
+    public static String extractErrorSummary(Context context, String contents) {
         if (contents.length() == 0) {
             return "";
         }
         String[] lines = contents.split("\\n", -1);
+        List<String> summaryLines = new ArrayList<>();
+        String primary = extractPrimaryError(lines);
+        if (!primary.isEmpty()) {
+            summaryLines.add(primary);
+        }
+        Map<String, Integer> errorCounts = new LinkedHashMap<>();
+        for (String line : lines) {
+            String trimmed = line.trim();
+            if (LOGCAT_ERROR_PREFIX.matcher(trimmed).find()
+                    && !isLogutilsErrorLine(trimmed)
+                    && !trimmed.contains("FORTIFY")) {
+                String formatted = formatAndroidErrorLine(trimmed);
+                if (!formatted.isEmpty()) {
+                    Integer count = errorCounts.get(formatted);
+                    errorCounts.put(formatted, count == null ? 1 : count + 1);
+                }
+            }
+        }
+        List<String> errorLines = new ArrayList<>(errorCounts.size());
+        for (Map.Entry<String, Integer> entry : errorCounts.entrySet()) {
+            String text = entry.getKey();
+            int count = entry.getValue();
+            errorLines.add(count > 1 ? text + " (x" + count + ")" : text);
+        }
+        if (errorLines.size() > MAX_SUMMARY_ERROR_LINES) {
+            summaryLines.addAll(errorLines.subList(0, TRUNCATED_SUMMARY_ERROR_LINES));
+            int remaining = errorLines.size() - TRUNCATED_SUMMARY_ERROR_LINES;
+            String moreText = context != null
+                    ? context.getString(R.string.more_errors, remaining)
+                    : remaining + " more...";
+            summaryLines.add(moreText);
+        } else {
+            summaryLines.addAll(errorLines);
+        }
+        return joinLines(summaryLines);
+    }
+
+    private static String extractPrimaryError(String[] lines) {
         List<String> blockLines = new ArrayList<>();
         int lastBlockStart = -1;
         for (int i = 0; i < lines.length; i++) {
@@ -216,14 +274,21 @@ public class Logger {
             int i = lastBlockStart;
             while (i < lines.length && isLogutilsErrorLine(lines[i])) {
                 String message = lines[i];
-                int marker = message.indexOf("qube_logutils.h:");
+                String tagMarker = Config.LOG_TAG + ":";
+                int marker = message.indexOf(tagMarker);
                 if (marker >= 0) {
-                    message = message.substring(marker + "qube_logutils.h:".length()).trim();
+                    message = message.substring(marker + tagMarker.length()).trim();
                 }
                 if (!message.isEmpty()) {
                     blockLines.add(message);
                 }
                 i++;
+            }
+            for (String line : blockLines) {
+                if (isIgnoredLog(line)) {
+                    blockLines.clear();
+                    break;
+                }
             }
             if (!blockLines.isEmpty()) {
                 String binaryName = blockLines.get(0).trim();
@@ -251,16 +316,12 @@ public class Logger {
                 if (binaryName.startsWith("qemu") && errorMessage != null) {
                     return binaryName + ": " + errorMessage;
                 }
-                String joined = joinLines(blockLines);
-                if (!joined.isEmpty()) {
-                    return joined;
-                }
             }
         }
 
         for (int i = lines.length - 1; i >= 0; i--) {
-            if (lines[i].contains("Fatal signal")) {
-                String message = afterMarker(lines[i], "F libc");
+            if (lines[i].contains("Abort message:")) {
+                String message = afterMarker(lines[i], "F DEBUG");
                 if (!message.isEmpty()) {
                     return message;
                 }
@@ -276,11 +337,49 @@ public class Logger {
                 break;
             }
         }
+        for (int i = lines.length - 1; i >= 0; i--) {
+            if (lines[i].contains("Fatal signal")) {
+                String message = afterMarker(lines[i], "F libc");
+                if (!message.isEmpty()) {
+                    return message;
+                }
+                break;
+            }
+        }
+        if (!blockLines.isEmpty()) {
+            return blockLines.get(blockLines.size() - 1);
+        }
         return "";
     }
 
+    // Format logcat E lines as tag: message
+    private static String formatAndroidErrorLine(String line) {
+        String text = line.trim();
+        Matcher matcher = LOGCAT_ERROR_PREFIX.matcher(text);
+        if (matcher.find()) {
+            text = text.substring(matcher.end()).trim();
+        }
+        int colon = text.indexOf(':');
+        if (colon > 0) {
+            String tag = text.substring(0, colon).trim();
+            tag = tag.replaceFirst("\\s*\\(\\s*\\d+\\s*\\)$", "").trim();
+            String msg = text.substring(colon + 1).trim();
+            return msg.isEmpty() ? tag : tag + ": " + msg;
+        }
+        return text;
+    }
+
     private static boolean isLogutilsErrorLine(String line) {
-        return line.contains("qube_logutils.h") && (line.contains(" E ") || line.contains("E/"));
+        return line.contains(Config.LOG_TAG) && LOGCAT_ERROR_PREFIX.matcher(line.trim()).find();
+    }
+
+    private static boolean isIgnoredLog(String message) {
+        for (String prefix : Config.LOG_IGNORE) {
+            if (message.startsWith(prefix)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private static String afterMarker(String line, String marker) {

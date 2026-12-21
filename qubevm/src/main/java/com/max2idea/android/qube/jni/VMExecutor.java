@@ -247,6 +247,10 @@ class VMExecutor extends MachineExecutor {
             if (machineOpt.length() > 0) machineOpt.append(",");
             machineOpt.append("hpet=off"); //disable HPET
         }
+        if (getMachine().getVga() != null && getMachine().getVga().startsWith(GraphicsCapabilities.VMVGA)) {
+            if (machineOpt.length() > 0) machineOpt.append(",");
+            machineOpt.append("vmport=on");
+        }
         if (machineOpt.length() > 0) {
             paramsList.add("-M");
             paramsList.add(machineOpt.toString());
@@ -408,8 +412,11 @@ class VMExecutor extends MachineExecutor {
                     paramsList.add("memory-backend-memfd,id=venusmem,size=" + getMachine().getMemory() + "M");
                     paramsList.add("-machine");
                     paramsList.add("memory-backend=venusmem");
-                    deviceStr += ",blob=on,hostmem=" + getMachine().getVenusHostMem() + "M,venus=on";
-                } else if (GraphicsCapabilities.supportsVideoMemory(vga)) {
+                    deviceStr += ",blob=on,venus=on";
+                    if (getMachine().getVenusHostMem() > 0) {
+                        deviceStr += ",hostmem=" + getMachine().getVenusHostMem() + "M";
+                    }
+                } else if (GraphicsCapabilities.supportsVideoMemory(vga) && getMachine().getVideoMemory() > 0) {
                     if (vga.equals("bochs-display")) {
                         deviceStr += ",vgamem=" + getMachine().getVideoMemory() + "M";
                     } else {
@@ -431,7 +438,7 @@ class VMExecutor extends MachineExecutor {
                 paramsList.add("-vga");
                 paramsList.add(vga);
 
-                if (GraphicsCapabilities.supportsVideoMemory(vga)) {
+                if (GraphicsCapabilities.supportsVideoMemory(vga) && getMachine().getVideoMemory() > 0) {
                     // VGA class for each video card
                     String vgaClass;
                     if (vga.equals("std")) {
@@ -457,6 +464,7 @@ class VMExecutor extends MachineExecutor {
                 paramsList.add("-bios");
                 paramsList.add(bios);
             }
+            addBiosCmos(paramsList);
         }
 
         String bootDevice = getBootDevice();
@@ -488,10 +496,42 @@ class VMExecutor extends MachineExecutor {
             paramsList.add(initrd);
         }
 
+        String dtb = getDtb();
+        if (dtb != null && !dtb.equals("")) {
+            paramsList.add("-dtb");
+            paramsList.add(dtb);
+        }
+
         if (getMachine().getAppend() != null && !getMachine().getAppend().equals("")) {
             paramsList.add("-append");
             paramsList.add(getMachine().getAppend());
         }
+    }
+
+    // QUBE: bundled qube bios runs only when bios type is default and no bios file is selected
+    private boolean isDefaultBios() {
+        if (QubeApplication.arch != Config.Arch.x86 && QubeApplication.arch != Config.Arch.x86_64) {
+            return false;
+        }
+        String biosType = getMachine().getBiosType();
+        if (biosType != null && !biosType.trim().isEmpty() && !Config.DEFAULT.equalsIgnoreCase(biosType.trim())) {
+            return false;
+        }
+        String bios = getMachine().getBios();
+        if (bios == null || bios.trim().isEmpty()) {
+            return true;
+        }
+        return Config.NONE.equalsIgnoreCase(bios.trim()) || Config.DEFAULT.equalsIgnoreCase(bios.trim());
+    }
+
+    // QUBE: keep the bios setup settings of the default bios in one shared file so they survive a shutdown
+    private void addBiosCmos(ArrayList<String> paramsList) {
+        if (!isDefaultBios()) {
+            return;
+        }
+        File cmos = new File(QubeApplication.getInstance().getFilesDir(), "bios.cmos");
+        paramsList.add("-global");
+        paramsList.add("mc146818rtc.cmos-file=" + cmos.getAbsolutePath());
     }
 
     private void addUefiFirmware(ArrayList<String> paramsList) {
@@ -556,6 +596,10 @@ class VMExecutor extends MachineExecutor {
 
     private String getKernel() {
         return getDriveFilePath(getMachine().getKernel());
+    }
+
+    private String getDtb() {
+        return getDriveFilePath(getMachine().getDtb());
     }
 
     // QEMU splits option strings on ',' so a literal comma must be ",,"
@@ -624,11 +668,15 @@ class VMExecutor extends MachineExecutor {
                 continue;
             }
             String imagePath = getDriveFilePath(dev.getPath());
-            if (imagePath == null || imagePath.trim().isEmpty()) {
-                continue;
-            }
             String driveId = dev.getId();
             String devType = dev.getDeviceType();
+            if (imagePath == null || imagePath.trim().isEmpty()) {
+                if (!StorageDeviceConfig.TYPE_CDROM.equals(devType)
+                        && !StorageDeviceConfig.TYPE_USB.equals(devType)) {
+                    continue;
+                }
+                imagePath = "";
+            }
             String iface = dev.getInterfaceType();
             String media = StorageDeviceConfig.TYPE_CDROM.equals(devType) ? "cdrom" : "disk";
             // Disk cache setting only applies to hard disks
@@ -966,9 +1014,9 @@ class VMExecutor extends MachineExecutor {
             return false;
         }
         String driveId = dev.getId();
-        ejectdev(driveId);
+        String ejectResp = ejectdev(driveId);
         if (imagePath == null || imagePath.trim().equals("")) {
-            return true;
+            return ejectResp != null && !ejectResp.contains("\"error\"");
         }
         String imagePathConverted = getDriveFilePath(imagePath);
         if (!FileUtils.fileValid(imagePathConverted)) {
@@ -979,7 +1027,7 @@ class VMExecutor extends MachineExecutor {
             return false;
         }
         String response = changedev(driveId, imagePathConverted);
-        return response != null;
+        return response != null && !response.contains("\"error\"");
     }
 
     /**

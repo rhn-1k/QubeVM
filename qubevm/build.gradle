@@ -1,6 +1,6 @@
 apply plugin: 'com.android.application'
 
-def qemuVersion = rootProject.findProperty('qemuVersion') ?: '11.1.4' // fallback
+def qemuVersion = rootProject.findProperty('qemuVersion') ?: '11.2.0' // fallback
 
 // This is for giving the specific qemu version it's values, copies to raw directory
 tasks.register('syncQemuValues') {

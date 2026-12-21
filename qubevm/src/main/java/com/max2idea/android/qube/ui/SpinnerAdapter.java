@@ -13,6 +13,7 @@ import android.widget.TextView;
 
 import com.qube.emu.lib.R;
 import com.max2idea.android.qube.files.FileUtils;
+import com.max2idea.android.qube.machine.GraphicsCapabilities;
 import com.max2idea.android.qube.main.Config;
 
 import java.util.ArrayList;
@@ -81,7 +82,7 @@ public class SpinnerAdapter extends ArrayAdapter<String> {
             return spinner.getContext().getString(R.string.none);
         if (Config.EMPTY.equals(value))
             return spinner.getContext().getString(R.string.empty);
-        return value;
+        return GraphicsCapabilities.getVgaDisplayName(value);
     }
 
     // Turn localized Default, None and Empty labels back into their original internal values
@@ -95,7 +96,7 @@ public class SpinnerAdapter extends ArrayAdapter<String> {
             return Config.NONE;
         if (spinner.getContext().getString(R.string.empty).equals(value))
             return Config.EMPTY;
-        return value;
+        return GraphicsCapabilities.getVgaFromDisplayName(value);
     }
 
     public static void setDiskAdapterValue(final Spinner spinner, final String value) {

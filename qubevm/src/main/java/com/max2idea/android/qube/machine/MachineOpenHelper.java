@@ -51,6 +51,7 @@ public class MachineOpenHelper extends SQLiteOpenHelper implements IMachineDatab
             new ColumnDef(MachineProperty.BOOT_MENU, "INTEGER"),
             new ColumnDef(MachineProperty.KERNEL, "TEXT"),
             new ColumnDef(MachineProperty.INITRD, "TEXT"),
+            new ColumnDef(MachineProperty.DTB, "TEXT"),
             new ColumnDef(MachineProperty.APPEND, "TEXT"),
             new ColumnDef(MachineProperty.NETCONFIG, "TEXT"),
             new ColumnDef(MachineProperty.NICCONFIG, "TEXT"),
@@ -88,6 +89,7 @@ public class MachineOpenHelper extends SQLiteOpenHelper implements IMachineDatab
     private MachineOpenHelper(Context context) {
         // Fixed floor version, schema is synced by COLUMNS in onOpen
         super(context, DATABASE_NAME, null, 29);
+        setWriteAheadLoggingEnabled(true);
         getDB();
     }
 
@@ -98,7 +100,6 @@ public class MachineOpenHelper extends SQLiteOpenHelper implements IMachineDatab
     public static synchronized void initialize(Context context) {
         if (sInstance == null) {
             sInstance = new MachineOpenHelper(context.getApplicationContext());
-            sInstance.setWriteAheadLoggingEnabled(true);
         }
     }
 
@@ -247,6 +248,7 @@ public class MachineOpenHelper extends SQLiteOpenHelper implements IMachineDatab
         stateValues.put(MachineProperty.SOUNDCARD.name(), machine.getSoundCard());
         stateValues.put(MachineProperty.KERNEL.name(), machine.getKernel());
         stateValues.put(MachineProperty.INITRD.name(), machine.getInitRd());
+        stateValues.put(MachineProperty.DTB.name(), machine.getDtb());
         stateValues.put(MachineProperty.APPEND.name(), machine.getAppend());
         stateValues.put(MachineProperty.MACHINETYPE.name(), machine.getMachineType());
         stateValues.put(MachineProperty.ARCH.name(), machine.getArch());
@@ -370,6 +372,7 @@ public class MachineOpenHelper extends SQLiteOpenHelper implements IMachineDatab
             myMachine.setBootDevice(getStringCol(cur, MachineProperty.BOOT_CONFIG));
             myMachine.setKernel(getStringCol(cur, MachineProperty.KERNEL));
             myMachine.setInitRd(getStringCol(cur, MachineProperty.INITRD));
+            myMachine.setDtb(getStringCol(cur, MachineProperty.DTB));
             myMachine.setAppend(getStringCol(cur, MachineProperty.APPEND));
             myMachine.setCpuNum(getIntCol(cur, MachineProperty.CPUNUM));
             myMachine.setMachineType(getStringCol(cur, MachineProperty.MACHINETYPE));

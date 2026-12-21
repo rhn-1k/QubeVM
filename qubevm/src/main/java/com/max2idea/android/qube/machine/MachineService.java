@@ -164,6 +164,7 @@ public class MachineService extends Service {
             e.printStackTrace();
         }
 
+        QubeApplication.setupEnv(this);
         Log.d(TAG, "Starting VM: " + MachineController.getInstance().getMachine().getName());
         setupLocks();
 
@@ -171,33 +172,37 @@ public class MachineService extends Service {
         MachineController.getInstance().onServiceStarted();
         sendVmStartedBroadcast();
 
+        //set the exit code before we start
+        QubeSettingsManager.setExitCode(this, Config.EXIT_UNKNOWN);
 
         String res = MachineController.getInstance().start();
 
         // If the vm exits with a use requested shutdown
         // TODO: create int return codes instead of strings
-        int exitCode = Config.EXIT_UNKNOWN;
         if (res != null) {
             if (!res.equals("VM shutdown")) {
                 Log.e(TAG, res);
             } else {
                 Log.d(TAG, res);
-                exitCode = Config.EXIT_SUCCESS;
+                //set the exit code
+                QubeSettingsManager.setExitCode(this, Config.EXIT_SUCCESS);
             }
             // wait for the toast to be queued, System.exit below would kill it
             ToastUtils.toastLongSync(service, res);
         }
 
+        int exitCode = QubeSettingsManager.getExitCode(this);
+
         // notify listeners in this process and the main UI
         MachineController.getInstance().onServiceStopped();
 
-        cleanUp();
-        stopService();
-        // include exit code so the main process shows the log dialog on failure
+        // notify main process before stopping so exitCode arrives before onResume
         Intent stopIntent = new Intent(Config.ACTION_VM_STOPPED);
         stopIntent.setPackage(getPackageName());
         stopIntent.putExtra(Config.EXTRA_EXIT_CODE, exitCode);
         sendBroadcast(stopIntent);
+        cleanUp();
+        stopService();
 
         // wait for the display activity to finish so android returns
         // to the main ui instead of backgrounding when something went wrong
@@ -304,9 +309,5 @@ public class MachineService extends Service {
 
     public void onTaskRemoved(Intent intent) {
         QubeSettingsManager.setExitCode(this, Config.EXIT_SUCCESS);
-    }
-
-    public interface OnStatusChangedListener {
-        void onStatusChanged(MachineService service, Machine machine, MachineController.MachineStatus status);
     }
 }

@@ -105,7 +105,7 @@
     <string name="could_not_open_link">No app is available to open this link.</string>
     <string name="Exit">Exit</string>
     <!-- Summary for log errors -->
-    <string name="SomethingWentWrong">Something went wrong</string>
+    <string name="SomethingWentWrong">An issue during last run</string>
     <string name="CopySummary">Copy</string>
     <string name="UnknownErrorCause">The VM stopped unexpectedly and the exact cause could not be determined.</string>
     <string name="AllowExternalVNCConnections">Allow External VNC Connections</string>
@@ -225,7 +225,7 @@
     <string name="disable_acpi_label">Disable ACPI</string>
 
     <!-- Storage section -->
-    <string name="section_disks">Disks</string>
+    <string name="section_disks">Drives</string>
     <string-array name="diskSizeOptions">
         <item>1GB (Growable)</item>
         <item>2GB (Growable)</item>
@@ -259,6 +259,7 @@
     <string name="bios_label">BIOS</string>
     <string name="kernel_label">Kernel</string>
     <string name="initrd_label">Initrd</string>
+    <string name="dtb_label">DTB</string>
     <string name="append_label">Append</string>
     <string name="append_hint">ie: root=/dev/sda1</string>
 
@@ -269,17 +270,40 @@
     <string name="venus_host_mem_label">Venus Host Memory</string>
     <string name="use_venus_accelerator_label">Venus Accelerator</string>
     <string name="virgl_requires_qge">3D acceleration uses QGE display. Qube switched to it</string>
+    <string name="change_screen_resolution">Change Screen Resolution</string>
+    <string name="resolution_dialog_title">Resolution</string>
+    <string name="add_resolution">Add Resolution</string>
+    <string name="reset_resolutions">Reset to default</string>
+    <string name="resolution_width">Width</string>
+    <string name="resolution_height">Height</string>
+    <string name="resolution_depth">Color Depth</string>
+    <string name="resolution_item_format">%1$dx%2$d (%3$d-bit)</string>
+    <string name="confirm_delete_resolution">Do you want to delete this resolution configuration?</string>
+    <string name="resolutions_updated">Screen resolutions updated</string>
+    <string name="resolutions_restored">Screen resolutions restored to default</string>
+    <string name="error_updating_resolutions">Could not update screen resolutions</string>
+    <string name="error_reading_resolutions">Could not read screen resolutions from BIOS</string>
+    <string name="invalid_resolution">Enter a valid width and height</string>
+    <string name="no_resolutions">No resolutions found in BIOS</string>
     <string name="videoDisplayInfoTitle">Video Display</string>
     <string name="videoDisplayInfoMessage"><![CDATA[
-        <b>std</b> is the standard and stable option that comes with QEMU.<br/><br/>
-        <b>cirrus</b> is suitable for older operating systems from the 90s.<br/><br/>
-        <b>vmware</b> emulates VMware SVGA, good for Windows.<br/><br/>
-        <b>virtio</b> is the paravirtualized GPU without 3D acceleration.<br/><br/>
-        <b>virtio-gpu-pci</b> same as virtio but with PCI emulation<br/><br/>
-        <b>virtio-gpu-gl-pci</b> enables 3D acceleration via VirGL but with PCI emulation, may not work well with unsupported OSes, but helps reduce screen tearing.<br/><br/>
-        <b>virtio-vga-gl (x86)</b> enables 3D acceleration via VirGL, may not work well with unsupported OSes, but helps reduce screen tearing.<br/><br/>
-        <b>virtio-gpu-gl-device (Arm)</b> enables 3D acceleration via VirGL, pretty optimized for Arm guests, may not work well with unsupported OSes, but helps reduce screen tearing.<br/><br/>
-        <b>nographic</b> disables display output entirely, uses serial console only, useful for headless runs.
+        <b>std (x86, ARM, PowerPC)</b> is the standard and stable option that comes with QEMU<br/><br/>
+        <b>cirrus (x86)</b> is suitable for older operating systems from the 90s<br/><br/>
+        <b>vmvga (x86)</b> emulates VMware SVGA, good for Windows<br/><br/>
+        <b>vmvga (9.0c, 10, 11) (x86)</b> VMware SVGA with a fixed guest driver version<br/><br/>
+        <b>ati-vga (x86, PowerPC)</b> emulates ATI Rage 128 Pro, good for older Mac OS<br/><br/>
+        <b>bochs-display (x86, PowerPC)</b> is a simple Bochs VBE display without legacy VGA<br/><br/>
+        <b>isa-cirrus-vga (x86)</b> is Cirrus VGA on the ISA bus, for very old systems<br/><br/>
+        <b>virtio (x86)</b> is the paravirtualized GPU without 3D acceleration<br/><br/>
+        <b>virtio-gpu-pci (x86, ARM, PowerPC)</b> same as virtio but with PCI emulation<br/><br/>
+        <b>virtio-gpu-gl-pci (x86, ARM, PowerPC)</b> enables 3D acceleration via VirGL but with PCI emulation, may not work well with unsupported OSes, but helps reduce screen tearing<br/><br/>
+        <b>virtio-vga (x86, PowerPC)</b> is the paravirtualized VGA-compatible GPU<br/><br/>
+        <b>virtio-vga-gl (x86, PowerPC)</b> enables 3D acceleration via VirGL, may not work well with unsupported OSes, but helps reduce screen tearing<br/><br/>
+        <b>ramfb (ARM)</b> is a simple RAM framebuffer display<br/><br/>
+        <b>virtio-gpu-gl-device (Arm)</b> enables 3D acceleration via VirGL, pretty optimized for Arm guests, may not work well with unsupported OSes, but helps reduce screen tearing<br/><br/>
+        <b>cirrus-vga (PowerPC)</b> is Cirrus VGA for PowerPC guests<br/><br/>
+        <b>tcx, cg3 (SPARC)</b> are the built-in SPARC framebuffers<br/><br/>
+        <b>nographic</b> disables display output entirely, uses serial console only, useful for headless runs
     ]]></string>
 
     <string name="venusInfoTitle">Venus Accelerator</string>
@@ -337,6 +361,7 @@
     <string name="summary_boot_from">Boot from</string>
     <string name="summary_kernel">kernel</string>
     <string name="summary_initrd">initrd</string>
+    <string name="summary_dtb">dtb</string>
     <string name="summary_append">append</string>
     <string name="summary_video_card">Video Card</string>
     <string name="keyboard_layout">Keyboard Layout</string>
@@ -360,15 +385,15 @@
     <!-- Storage and Serial Management -->
     <string name="hard_disk_label">Hard Disk</string>
     <string name="floppy_label">Floppy</string>
-    <string name="confirm_delete_device">Are you sure you want to remove this device?</string>
+    <string name="confirm_delete_device">Are you sure you want to remove this drive?</string>
     <string name="confirm_delete_serial">Are you sure you want to remove this serial port?</string>
-    <string name="add_storage_device">Add Storage Device</string>
-    <string name="edit_storage_device">Edit Storage Device</string>
-    <string name="device_type">Device Type</string>
+    <string name="add_storage_device">Add Drives</string>
+    <string name="edit_storage_device">Edit Drive</string>
+    <string name="device_type">Drive Type</string>
     <string name="storage_interface">Interface</string>
     <string name="browse_file">Browse File</string>
     <string name="create_new_disk">Create New Disk</string>
-    <string name="no_storage_devices">No storage devices attached</string>
+    <string name="no_storage_devices">No drives attached</string>
     <string name="read_only">Read-only</string>
     <string name="drive_limit_reached">You can\'t create more than %d for this drive type</string>
 
@@ -385,4 +410,5 @@
     <string name="serial_send">Send</string>
     <string name="serial_clear">Clear</string>
     <string name="serial_input_hint">Type command and press Send…</string>
+    <string name="more_errors">%d more...</string>
 </resources>

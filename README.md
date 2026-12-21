@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="assets/qube.png" alt="QubeVM" width="140"/>
+  <img src="assets/qube.svg" alt="QubeVM" width="140"/>
 </p>
 
 <h1 align="center">QubeVM</h1>
@@ -12,61 +12,23 @@
 
 ## What it does
 
-Emulates a full virtual machine on Android, allowing installation and execution of guest operating systems inside the app
+Emulates full virtual machines on Android, allowing you to install and run guest operating systems natively inside the app
 
-QubeVM currently supports **QEMU 11.1.4 and 7.2.22**, compiled natively for Android as a `.so` library without relying on third-party wrappers
+QubeVM currently ships with **QEMU 11.2.0 and 7.2.22**, compiled natively for Android as a `.so` library without third-party wrappers
 
 ## Requirements
 
 - **Android 11+**
 - **2 GB RAM minimum** (more depending on guest OS)
-- **64-bit CPU** with a capable GPU, Adreno recommended over Mali if VirGL is used
-- **Root (optional)** needed for KVM
-
-## Supported CPU Architecture
-
-**Guest** is the operating system you plan to run
-
-**Host** is your device running the guest operating system
-
-Guest architectures: x86, ARM, PowerPC, SPARC, m68k, hppa
-
-Host architectures: ARM64 and x86_64
-
-### Acceleration
-QubeVM offers different ways to run your virtual machine depending on your device:
-
-| Mode | Status |
-|------|--------|
-| KVM | Supported for users with a custom kernel exposing /dev/kvm, hardware accelerated and significantly faster than TCG. Not available on stock Android by default, read below for more info |
-| TCG (software emulation, single-threaded) | Default, works on all devices |
-| MTTCG (Multi-Threaded TCG) | Supported, runs guest vCPUs on separate host threads for better SMP performance |
-| High Priority Mode | Runs the VM emulation thread at its greatest speed for improved performance |
-
-> [!CAUTION]
-> **High Priority Mode** may cause device overheating. Ensure your device has adequate cooling during extended sessions
-
-## Display
-
-Qube supports two display modes:
-
-- **QGE (Qube Graphics Engine)**, the default mode, displays frames natively, also supports native audio output using AAudio, The default and recommended option
-- **VNC (Virtual Network Computing)**, requires an external VNC client, uses more resources
-
-## Network Support
-
-- **User (SLIRP)**, guest sits behind a virtual router. No root needed
-
-## KVM Support
-
-Not available by default, stock Android does not expose `/dev/kvm` to apps, so TCG is used as default Accelerator
-
-Users running a **custom kernel** with KVM enabled can use KVM acceleration instead of TCG for matching host/guest architectures.
+- **64-bit CPU** (ARM64 or x86_64)
+- **Root (optional)** for KVM on custom kernels
 
 ## Docs
-For a detailed information, check the [Docs](https://qubevm.vercel.app/docs)
+
+For more information, check the [docs](https://qubevm.vercel.app/docs)
 
 ## License
+
 This project is licensed under the **GNU General Public License v3.0**
 See [COPYING](COPYING) for more details
 
@@ -81,6 +43,4 @@ QubeVM is a forked and improved version of the [Limbo PC Emulator](https://githu
 - [pixman](https://gitlab.freedesktop.org/pixman)
 - [libffi](https://github.com/libffi/libffi)
 - [libslirp](https://gitlab.freedesktop.org/slirp/libslirp)
-
-QubeVM also includes code from:
-- [avnc](https://github.com/gujjwal00/avnc) Ported virtual keys code
+- [avnc](https://github.com/gujjwal00/avnc)

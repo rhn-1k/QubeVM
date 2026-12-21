@@ -9,6 +9,7 @@ import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.graphics.Matrix;
 import android.graphics.Paint;
+import android.text.InputType;
 import android.util.AttributeSet;
 import android.util.Log;
 import android.view.InputDevice;
@@ -16,6 +17,9 @@ import android.view.KeyEvent;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewConfiguration;
+import android.view.inputmethod.BaseInputConnection;
+import android.view.inputmethod.EditorInfo;
+import android.view.inputmethod.InputConnection;
 
 import com.max2idea.android.qube.machine.MachineAction;
 
@@ -124,6 +128,34 @@ public class QubeQGESurface extends View implements View.OnTouchListener {
         setOnGenericMotionListener(new ExternalMouseListener());
         setFocusable(true);
         setFocusableInTouchMode(true);
+    }
+
+    @Override
+    public boolean onCheckIsTextEditor() {
+        return true;
+    }
+
+    // Soft IMEs (like Samsung keyboard) commit letters through InputConnection.commitText, bypassing processKey
+    @Override
+    public InputConnection onCreateInputConnection(EditorInfo outAttrs) {
+        outAttrs.inputType = InputType.TYPE_NULL;
+        outAttrs.imeOptions = EditorInfo.IME_ACTION_NONE
+                | EditorInfo.IME_FLAG_NO_EXTRACT_UI
+                | EditorInfo.IME_FLAG_NO_FULLSCREEN;
+        return new BaseInputConnection(this, false) {
+            @Override
+            public boolean commitText(CharSequence text, int newCursorPosition) {
+                if (text != null && text.length() > 0) {
+                    QGEActivity.sendText(text.toString());
+                    return true;
+                }
+                return super.commitText(text, newCursorPosition);
+            }
+        };
+    }
+
+    public void reloadPointerSpeed() {
+        pointerAcceleration.reload(getContext());
     }
 
     public void setFrameBitmap(Bitmap bitmap) {

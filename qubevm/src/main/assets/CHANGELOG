@@ -1,3 +1,19 @@
+* QubeVM v7.1.9
+- Rebased with QEMU 11.2.0
+- Initial 3D acceleration for VMWare SVGA II (Experimental, Read the docs)
+- Added ability to add custom resolutions
+- Added DTB alongisde Initrd and Kernel
+- Added eject button to main UI drives dialog
+- Improved the built-in BIOS with more options and GUI support
+- Improved QGE audio output and fixed stuttering
+- Improved UI animations
+- Fixed empty summary when no BIOS image is loaded on archs that doesn't support UEFI
+- Fixed storage drives dialog content layout in landscape orientation
+- Fixed an issue where Samsung Keyboard clipboard wouldn't paste text into the VM
+- Fixed removable drive dialog inside QGE failing to switch drive
+- Fixed removable drives can't be changed from the main UI
+
+
 * QubeVM v7.1.8 (Emergency Update)
 - VMs now run in an isolated process
 - QGE screen is now centered in portrait orientation unless 3:2 ratio or wider

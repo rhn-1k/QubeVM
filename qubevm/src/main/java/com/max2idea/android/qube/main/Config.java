@@ -51,7 +51,7 @@ public class Config {
 
     // GUI Options
     public static final int MAX_CPU_NUM = 8;
-    public static final int TCG_BUFFER_STEP = 256;
+    public static final int TCG_BUFFER_STEP = 64;
     public static final int TCG_BUFFER_MAX = 2048;
     public static final int RAM_STEP_MB = 256;
     public static final int RAM_MAX_MB = 12288;
@@ -73,6 +73,7 @@ public class Config {
     // Fade duration for enable/disable state of spinners/switches
     public static final long FADE_IN_MS = 150;
     public static final long FADE_OUT_MS = 180;
+    public static final long TOOLBAR_ANIM_MS = 240;
 
     public static final String defaultDNSServer = "1.1.1.1";
     // App Config
@@ -182,6 +183,9 @@ public class Config {
     public static final String LOG_FATAL = "#F78181";
     public static final String LOG_WARN = "#81A3F7";
     public static final String LOG_DEBUG = "#B1FFD7";
+    // Summary log configs
+    public static final String LOG_TAG = "qube_logutils.h";
+    public static final String[] LOG_IGNORE = {"VMVGA-", "warning:"};
 
     // Internal names for code calls
     public static final String DEFAULT = "Default";

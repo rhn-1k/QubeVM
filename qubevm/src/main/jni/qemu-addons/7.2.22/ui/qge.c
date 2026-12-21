@@ -62,19 +62,18 @@ static void qube_gfx_switch(DisplayChangeListener *dcl,
     qatomic_inc(&qube_gfx_generation);
 }
 
+// Hardware cursor state (used by virgl GL scanout and 2D/vmvga DisplaySurface)
+// Guarded by qube_gfx_lock like qube_gfx_surface
+static QEMUCursor *qube_gfx_cursor;
+static int qube_gfx_cursor_x;
+static int qube_gfx_cursor_y;
+static bool qube_gfx_cursor_on;
+
 #ifdef CONFIG_QUBE_VIRGL
 // Read guest scanout into a blit target, then copy it to the DisplaySurface.
 static egl_fb qube_gfx_guest_fb;
 static egl_fb qube_gfx_blit_fb;
 static bool qube_gfx_y0_top;
-
-// virtio-gpu sends the cursor as plain ARGB pixels over its own cursor
-// virtqueue, not as part of the GL scanout, so it needs compositing here by
-// hand. Guarded by qube_gfx_lock like qube_gfx_surface
-static QEMUCursor *qube_gfx_cursor;
-static int qube_gfx_cursor_x;
-static int qube_gfx_cursor_y;
-static bool qube_gfx_cursor_on;
 
 // qube_gfx_gl_scratch holds the last GL readback, cursor-free, in RGBA.
 // Tracked so a cursor-only move (no new virgl frame) can recomposite it
@@ -224,40 +223,6 @@ static bool qube_gfx_repack_and_blend(void)
     return true;
 }
 
-// virtio-gpu's cursor virtqueue calls this with fresh pixel data whenever
-// the guest's cursor shape changes (theme, app cursor, etc.). Recomposites
-// right away so a shape change alone doesn't wait for a new virgl frame
-static void qube_gfx_cursor_define(DisplayChangeListener *dcl, QEMUCursor *cursor)
-{
-    qemu_mutex_lock(&qube_gfx_lock);
-    if (qube_gfx_cursor) {
-        cursor_put(qube_gfx_cursor);
-    }
-    if (cursor) {
-        cursor_get(cursor);
-    }
-    qube_gfx_cursor = cursor;
-    if (qube_gfx_repack_and_blend()) {
-        qatomic_inc(&qube_gfx_generation);
-    }
-    qemu_mutex_unlock(&qube_gfx_lock);
-}
-
-// Called on every guest cursor move, x/y is the on-screen position of the
-// cursor's hotspot, not its top-left corner. Recomposites right away using
-// the last clean GL frame, don't wait for virgl to push a new one
-static void qube_gfx_mouse_set(DisplayChangeListener *dcl, int x, int y, int on)
-{
-    qemu_mutex_lock(&qube_gfx_lock);
-    qube_gfx_cursor_x = x;
-    qube_gfx_cursor_y = y;
-    qube_gfx_cursor_on = on;
-    if (qube_gfx_repack_and_blend()) {
-        qatomic_inc(&qube_gfx_generation);
-    }
-    qemu_mutex_unlock(&qube_gfx_lock);
-}
-
 // Called after virgl finishes a frame, blits guest_fb into the same
 // DisplaySurface the 2D path reads from, so nativeCopyFrame stays GL-agnostic
 static void qube_gfx_gl_update(DisplayChangeListener *dcl,
@@ -299,13 +264,51 @@ static void qube_gfx_gl_update(DisplayChangeListener *dcl,
 }
 #endif // CONFIG_QUBE_VIRGL
 
+static void qube_gfx_cursor_define(DisplayChangeListener *dcl, QEMUCursor *cursor)
+{
+    qemu_mutex_lock(&qube_gfx_lock);
+    if (qube_gfx_cursor) {
+        cursor_put(qube_gfx_cursor);
+    }
+    if (cursor) {
+        cursor_get(cursor);
+    }
+    qube_gfx_cursor = cursor;
+#ifdef CONFIG_QUBE_VIRGL
+    if (qube_gfx_repack_and_blend()) {
+        qatomic_inc(&qube_gfx_generation);
+    } else
+#endif
+    {
+        qatomic_inc(&qube_gfx_generation);
+    }
+    qemu_mutex_unlock(&qube_gfx_lock);
+}
+
+static void qube_gfx_mouse_set(DisplayChangeListener *dcl, int x, int y, int on)
+{
+    qemu_mutex_lock(&qube_gfx_lock);
+    qube_gfx_cursor_x = x;
+    qube_gfx_cursor_y = y;
+    qube_gfx_cursor_on = on;
+#ifdef CONFIG_QUBE_VIRGL
+    if (qube_gfx_repack_and_blend()) {
+        qatomic_inc(&qube_gfx_generation);
+    } else
+#endif
+    {
+        qatomic_inc(&qube_gfx_generation);
+    }
+    qemu_mutex_unlock(&qube_gfx_lock);
+}
+
 static const DisplayChangeListenerOps qube_gfx_ops = {
     .dpy_name = "qube-qge",
     .dpy_gfx_update = qube_gfx_update,
     .dpy_gfx_switch = qube_gfx_switch,
-#ifdef CONFIG_QUBE_VIRGL
     .dpy_cursor_define = qube_gfx_cursor_define,
     .dpy_mouse_set = qube_gfx_mouse_set,
+#ifdef CONFIG_QUBE_VIRGL
     .dpy_gl_scanout_disable = qube_gfx_gl_scanout_disable,
     .dpy_gl_scanout_texture = qube_gfx_gl_scanout_texture,
     .dpy_gl_update = qube_gfx_gl_update,
@@ -589,6 +592,46 @@ int qube_gfx_copy_frame(void *dst, int dst_stride, int max_w, int max_h)
                 out_row[col * 4 + 1] = src_row[col * 4 + 1];
                 out_row[col * 4 + 2] = src_row[col * 4 + 0];
                 out_row[col * 4 + 3] = 0xff;
+            }
+        }
+
+        // Composite hardware cursor onto the RGBA output buffer for 2D/vmvga
+        // surfaces (virgl GL scanout already baked it into qube_gfx_surface)
+#ifdef CONFIG_QUBE_VIRGL
+        if (!qube_gfx_scratch_valid)
+#endif
+        {
+            QEMUCursor *c = qube_gfx_cursor;
+            if (c && qube_gfx_cursor_on) {
+                int dst_x = qube_gfx_cursor_x - c->hot_x;
+                int dst_y = qube_gfx_cursor_y - c->hot_y;
+                for (row = 0; row < c->height; row++) {
+                    int py = dst_y + row;
+                    if (py < 0 || py >= copy_h) {
+                        continue;
+                    }
+                    for (col = 0; col < c->width; col++) {
+                        int px = dst_x + col;
+                        uint32_t pixel;
+                        uint8_t r, g, b, a;
+                        uint8_t *p;
+                        if (px < 0 || px >= copy_w) {
+                            continue;
+                        }
+                        pixel = c->data[row * c->width + col];
+                        r = pixel & 0xff;
+                        g = (pixel >> 8) & 0xff;
+                        b = (pixel >> 16) & 0xff;
+                        a = (pixel >> 24) & 0xff;
+                        if (a == 0) {
+                            continue;
+                        }
+                        p = out + py * dst_stride + px * 4;
+                        p[0] = (r * a + p[0] * (255 - a)) / 255;
+                        p[1] = (g * a + p[1] * (255 - a)) / 255;
+                        p[2] = (b * a + p[2] * (255 - a)) / 255;
+                    }
+                }
             }
         }
     }

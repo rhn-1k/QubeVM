@@ -9,6 +9,21 @@ public final class GraphicsCapabilities {
     public static final String VIRTIO = "virtio";
     public static final String VIRTIO_VGA = "virtio-vga";
     public static final String VIRTIO_VGA_GL = "virtio-vga-gl";
+    public static final String VMVGA = "vmvga";
+    public static final String VMVGA_9 = "vmvga,vgpu=9";
+    public static final String VMVGA_10 = "vmvga,vgpu=10";
+    public static final String VMVGA_11 = "vmvga,vgpu=11";
+    public static final String VMVGA_DEBUG = "vmvga,debug=on";
+    public static final String VMVGA_9_DEBUG = "vmvga,vgpu=9,debug=on";
+    public static final String VMVGA_10_DEBUG = "vmvga,vgpu=10,debug=on";
+    public static final String VMVGA_11_DEBUG = "vmvga,vgpu=11,debug=on";
+
+    public static final String VMVGA_9_LABEL = "vmvga (9.0c)";
+    public static final String VMVGA_10_LABEL = "vmvga (10)";
+    public static final String VMVGA_11_LABEL = "vmvga (11)";
+    public static final String VMVGA_9_DEBUG_LABEL = "vmvga (9.0c, debug)";
+    public static final String VMVGA_10_DEBUG_LABEL = "vmvga (10, debug)";
+    public static final String VMVGA_11_DEBUG_LABEL = "vmvga (11, debug)";
     // Arm
     public static final String VIRTIO_GPU_GL_DEVICE = "virtio-gpu-gl-device";
     public static final String VIRTIO_GPU_GL_PCI = "virtio-gpu-gl-pci";
@@ -21,7 +36,8 @@ public final class GraphicsCapabilities {
                 vga.equals("cirrus-vga") ||
                 vga.equals("isa-cirrus-vga") ||
                 vga.equals("bochs-display") ||
-                vga.equals("ramfb")
+                vga.equals("ramfb") ||
+                vga.startsWith(VMVGA)
         );
     }
 
@@ -30,8 +46,10 @@ public final class GraphicsCapabilities {
         return vga != null && (
                 vga.equals("std") ||
                 vga.equals("vmware") ||
+                vga.startsWith(VMVGA) ||
                 vga.equals("ati-vga") ||
-                vga.equals("bochs-display")
+                vga.equals("bochs-display") ||
+                vga.equals("qxl")
         );
     }
 
@@ -57,5 +75,49 @@ public final class GraphicsCapabilities {
         } else {
             return null;
         }
+    }
+
+    public static String getVgaDisplayName(String vga) {
+        if (VMVGA_9.equals(vga)) {
+            return VMVGA_9_LABEL;
+        }
+        if (VMVGA_10.equals(vga)) {
+            return VMVGA_10_LABEL;
+        }
+        if (VMVGA_11.equals(vga)) {
+            return VMVGA_11_LABEL;
+        }
+        if (VMVGA_9_DEBUG.equals(vga)) {
+            return VMVGA_9_DEBUG_LABEL;
+        }
+        if (VMVGA_10_DEBUG.equals(vga)) {
+            return VMVGA_10_DEBUG_LABEL;
+        }
+        if (VMVGA_11_DEBUG.equals(vga)) {
+            return VMVGA_11_DEBUG_LABEL;
+        }
+        return vga;
+    }
+
+    public static String getVgaFromDisplayName(String display) {
+        if (VMVGA_9_LABEL.equals(display)) {
+            return VMVGA_9;
+        }
+        if (VMVGA_10_LABEL.equals(display)) {
+            return VMVGA_10;
+        }
+        if (VMVGA_11_LABEL.equals(display)) {
+            return VMVGA_11;
+        }
+        if (VMVGA_9_DEBUG_LABEL.equals(display)) {
+            return VMVGA_9_DEBUG;
+        }
+        if (VMVGA_10_DEBUG_LABEL.equals(display)) {
+            return VMVGA_10_DEBUG;
+        }
+        if (VMVGA_11_DEBUG_LABEL.equals(display)) {
+            return VMVGA_11_DEBUG;
+        }
+        return display;
     }
 }

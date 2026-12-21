@@ -48,6 +48,7 @@ public final class Dispatcher implements ViewListener {
                 break;
             case TCG_BUFFER:
                 machine.setTcgBuffer(convertInt(property, value));
+                break;
             case VIDEO_MEMORY:
                 machine.setVideoMemory(convertInt(property, value));
                 break;
@@ -62,6 +63,9 @@ public final class Dispatcher implements ViewListener {
                 break;
             case INITRD:
                 machine.setInitRd(convertString(property, value));
+                break;
+            case DTB:
+                machine.setDtb(convertString(property, value));
                 break;
             case BIOS:
                 machine.setBios(convertString(property, value));

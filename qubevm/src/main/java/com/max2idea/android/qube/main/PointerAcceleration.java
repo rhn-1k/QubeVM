@@ -8,11 +8,15 @@ import android.content.Context;
 // Pointer logic using simple speed scaling
 // Scale comes from QubeSettingsManager.getPointerSpeed() (Settings > Pointer Speed)
 public class PointerAcceleration {
-    private final float scale;
+    private float scale;
     private float scale_accum_x = 0f;
     private float scale_accum_y = 0f;
 
     public PointerAcceleration(Context context) {
+        reload(context);
+    }
+
+    public void reload(Context context) {
         scale = QubeSettingsManager.getPointerSpeed(context);
     }
 
@@ -30,7 +34,7 @@ public class PointerAcceleration {
     }
 
     // Accumulates the scaled fractional delta and only emits whole pixels, carrying the
-    // remainder forward so low-scale sub-pixel movement isn't rounded away every call
+    // remainder forward so low scale sub pixel movement isn't rounded away every call
     private float getScaledDelta(float value, boolean isX) {
         if (isX) {
             scale_accum_x += scale * value;

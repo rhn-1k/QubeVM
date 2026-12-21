@@ -104,7 +104,7 @@
     <string name="version_unknown">Неизвестно</string>
     <string name="could_not_open_link">Нет приложения, которое может открыть эту ссылку.</string>
     <string name="Exit">Выход</string>
-    <string name="SomethingWentWrong">Что-то пошло не так</string>
+    <string name="SomethingWentWrong">Проблема в последнем запуске</string>
     <string name="UnknownErrorCause">ВМ неожиданно остановилась, точную причину определить не удалось.</string>
     <string name="AllowExternalVNCConnections">Разрешить внешние VNC-подключения</string>
     <string name="AllowExternalVNCSummary">Разрешить внешним VNC-клиентам подключение. Требуется перезапуск приложения. VNC-подключения не шифруются, используйте только в частной сети, которой доверяете!</string>
@@ -258,6 +258,7 @@
     <string name="bios_label">BIOS</string>
     <string name="kernel_label">Ядро</string>
     <string name="initrd_label">Initrd</string>
+    <string name="dtb_label">DTB</string>
     <string name="append_label">Append</string>
     <string name="append_hint">например: root=/dev/sda1</string>
 
@@ -268,17 +269,40 @@
     <string name="venus_host_mem_label">Память хоста Venus</string>
     <string name="use_venus_accelerator_label">Ускоритель Venus</string>
     <string name="virgl_requires_qge">Для 3D-ускорения используется дисплей QGE. Qube переключился на него</string>
+    <string name="change_screen_resolution">Изменить разрешение экрана</string>
+    <string name="resolution_dialog_title">Разрешение</string>
+    <string name="add_resolution">Добавить разрешение</string>
+    <string name="reset_resolutions">Сбросить по умолчанию</string>
+    <string name="resolution_width">Ширина</string>
+    <string name="resolution_height">Высота</string>
+    <string name="resolution_depth">Глубина цвета</string>
+    <string name="resolution_item_format">%1$dx%2$d (%3$d бит)</string>
+    <string name="confirm_delete_resolution">Вы действительно хотите удалить эту конфигурацию разрешения?</string>
+    <string name="resolutions_updated">Разрешения экрана обновлены</string>
+    <string name="resolutions_restored">Разрешения экрана сброшены по умолчанию</string>
+    <string name="error_updating_resolutions">Не удалось обновить разрешения экрана</string>
+    <string name="error_reading_resolutions">Не удалось прочитать разрешения экрана из BIOS</string>
+    <string name="invalid_resolution">Введите корректную ширину и высоту</string>
+    <string name="no_resolutions">В BIOS не найдено разрешений</string>
     <string name="videoDisplayInfoTitle">Видеодисплей</string>
     <string name="videoDisplayInfoMessage"><![CDATA[
-        <b>std</b> является стандартным и стабильным вариантом, поставляемым вместе с QEMU.<br/><br/>
-        <b>cirrus</b> подходит для старых операционных систем 90-х годов.<br/><br/>
-        <b>vmware</b> эмулирует VMware SVGA, хорошо подходит для Windows.<br/><br/>
-        <b>virtio</b> является паравиртуализированным GPU без 3D-ускорения.<br/><br/>
-        <b>virtio-gpu-pci</b> аналогичен virtio, но с эмуляцией PCI.<br/><br/>
-        <b>virtio-gpu-gl-pci</b> включает 3D-ускорение через VirGL с эмуляцией PCI, может плохо работать с неподдерживаемыми ОС, но помогает уменьшить разрывы изображения.<br/><br/>
-        <b>virtio-vga-gl (x86)</b> включает 3D-ускорение через VirGL, может плохо работать с неподдерживаемыми ОС, но помогает уменьшить разрывы изображения.<br/><br/>
-        <b>virtio-gpu-gl-device (Arm)</b> включает 3D-ускорение через VirGL, оптимизирован для Arm-гостей, может плохо работать с неподдерживаемыми ОС, но помогает уменьшить разрывы изображения.<br/><br/>
-        <b>nographic</b> полностью отключает вывод VGA, использует только последовательную консоль, полезно для работы без дисплея.
+        <b>std (x86, ARM, PowerPC)</b> является стандартным и стабильным вариантом, поставляемым вместе с QEMU<br/><br/>
+        <b>cirrus (x86)</b> подходит для старых операционных систем 90-х годов<br/><br/>
+        <b>vmvga (x86)</b> эмулирует VMware SVGA II, хорошо подходит для Windows<br/><br/>
+        <b>vmvga (9.0c, 10, 11) (x86)</b> VMware SVGA II с фиксированной версией гостевого драйвера<br/><br/>
+        <b>ati-vga (x86, PowerPC)</b> эмулирует ATI Rage 128 Pro, подходит для старых Mac OS<br/><br/>
+        <b>bochs-display (x86, PowerPC)</b> простой дисплей Bochs VBE без совместимости со старым VGA<br/><br/>
+        <b>isa-cirrus-vga (x86)</b> Cirrus VGA на шине ISA, для очень старых систем<br/><br/>
+        <b>virtio (x86)</b> является паравиртуализированным GPU без 3D-ускорения<br/><br/>
+        <b>virtio-gpu-pci (x86, ARM, PowerPC)</b> аналогичен virtio, но с эмуляцией PCI<br/><br/>
+        <b>virtio-gpu-gl-pci (x86, ARM, PowerPC)</b> включает 3D-ускорение через VirGL, но с эмуляцией PCI, может плохо работать с неподдерживаемыми ОС, но помогает уменьшить разрывы изображения<br/><br/>
+        <b>virtio-vga (x86, PowerPC)</b> паравиртуализированный GPU с совместимостью VGA<br/><br/>
+        <b>virtio-vga-gl (x86, PowerPC)</b> включает 3D-ускорение через VirGL, может плохо работать с неподдерживаемыми ОС, но помогает уменьшить разрывы изображения<br/><br/>
+        <b>ramfb (ARM)</b> простой RAM-фреймбуфер<br/><br/>
+        <b>virtio-gpu-gl-device (Arm)</b> включает 3D-ускорение через VirGL, оптимизирован для Arm-гостей, может плохо работать с неподдерживаемыми ОС, но помогает уменьшить разрывы изображения<br/><br/>
+        <b>cirrus-vga (PowerPC)</b> Cirrus VGA для PowerPC-гостей<br/><br/>
+        <b>tcx, cg3 (SPARC)</b> встроенные фреймбуферы SPARC<br/><br/>
+        <b>nographic</b> полностью отключает вывод VGA, использует только последовательную консоль, полезно для работы без дисплея
     ]]></string>
 
     <string name="venusInfoTitle">Ускоритель Venus</string>
@@ -335,6 +359,7 @@
     <string name="summary_boot_from">Загрузка с</string>
     <string name="summary_kernel">ядро</string>
     <string name="summary_initrd">initrd</string>
+    <string name="summary_dtb">dtb</string>
     <string name="summary_append">append</string>
     <string name="summary_video_card">Видеокарта</string>
     <string name="keyboard_layout">Раскладка клавиатуры</string>
@@ -382,4 +407,5 @@
     <string name="serial_send">Отправить</string>
     <string name="serial_clear">Очистить</string>
     <string name="serial_input_hint">Введите команду и нажмите «Отправить»…</string>
+    <string name="more_errors">Ещё %d...</string>
 </resources>

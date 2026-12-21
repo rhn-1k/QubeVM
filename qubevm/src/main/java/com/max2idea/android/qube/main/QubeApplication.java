@@ -129,9 +129,6 @@ public class QubeApplication extends Application {
         if (archName != null) {
             arch = Config.Arch.valueOf(archName);
         }
-        if (qemuVersion == 0) {
-            setupEnv(context);
-        }
         applyArchQuirks();
         if (!Config.loadNativeLibsEarly && Config.loadNativeLibsMainThread) {
             setupNativeLibs();

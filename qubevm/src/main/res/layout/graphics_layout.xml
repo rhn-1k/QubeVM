@@ -249,5 +249,14 @@
                 app:labelBehavior="gone" />
         </LinearLayout>
 
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnChangeScreenResolution"
+            style="@style/Widget.Material3Expressive.Button.TonalButton"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:text="@string/change_screen_resolution"
+            app:icon="@drawable/ic_plus" />
+
     </LinearLayout>
 </LinearLayout>

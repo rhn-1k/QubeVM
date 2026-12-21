@@ -1,6 +1,6 @@
 diff -ru --no-dereference qemu-7.2.22/Makefile qemu-7.2.22-work/Makefile
---- qemu-7.2.22/Makefile	2025-12-06 16:17:12.000000000 +0300
-+++ qemu-7.2.22-work/Makefile	2026-10-20 11:31:03.859963019 +0300
+--- qemu-7.2.22/Makefile	2025-12-05 07:23:51.000000000 +0000
++++ qemu-7.2.22-work/Makefile	2026-12-15 07:57:28.701132221 +0000
 @@ -185,7 +185,8 @@
  
  SUBDIR_MAKEFLAGS=$(if $(V),,--no-print-directory --quiet)
@@ -12,8 +12,8 @@ diff -ru --no-dereference qemu-7.2.22/Makefile qemu-7.2.22-work/Makefile
  all: recurse-all
  
 diff -ru --no-dereference qemu-7.2.22/accel/kvm/kvm-all.c qemu-7.2.22-work/accel/kvm/kvm-all.c
---- qemu-7.2.22/accel/kvm/kvm-all.c	2025-12-06 16:17:12.000000000 +0300
-+++ qemu-7.2.22-work/accel/kvm/kvm-all.c	2026-10-20 11:31:03.863963019 +0300
+--- qemu-7.2.22/accel/kvm/kvm-all.c	2025-12-05 07:23:51.000000000 +0000
++++ qemu-7.2.22-work/accel/kvm/kvm-all.c	2026-12-15 07:57:28.701626328 +0000
 @@ -2373,7 +2373,12 @@
      QLIST_INIT(&s->kvm_parked_vcpus);
      s->fd = qemu_open_old("/dev/kvm", O_RDWR);
@@ -28,8 +28,8 @@ diff -ru --no-dereference qemu-7.2.22/accel/kvm/kvm-all.c qemu-7.2.22-work/accel
          goto err;
      }
 diff -ru --no-dereference qemu-7.2.22/audio/audio.c qemu-7.2.22-work/audio/audio.c
---- qemu-7.2.22/audio/audio.c	2025-12-06 16:17:12.000000000 +0300
-+++ qemu-7.2.22-work/audio/audio.c	2026-10-20 11:31:03.867963019 +0300
+--- qemu-7.2.22/audio/audio.c	2025-12-05 07:23:51.000000000 +0000
++++ qemu-7.2.22-work/audio/audio.c	2026-12-15 07:57:28.701993943 +0000
 @@ -2063,6 +2063,8 @@
          CASE(SNDIO, sndio, );
          CASE(SPICE, spice, );
@@ -52,8 +52,8 @@ diff -ru --no-dereference qemu-7.2.22/audio/audio.c qemu-7.2.22-work/audio/audio
      if (!pdo->has_channels) {
          pdo->has_channels = true;
 diff -ru --no-dereference qemu-7.2.22/audio/audio_legacy.c qemu-7.2.22-work/audio/audio_legacy.c
---- qemu-7.2.22/audio/audio_legacy.c	2025-12-06 16:17:12.000000000 +0300
-+++ qemu-7.2.22-work/audio/audio_legacy.c	2026-10-20 11:31:03.867963019 +0300
+--- qemu-7.2.22/audio/audio_legacy.c	2025-12-05 07:23:51.000000000 +0000
++++ qemu-7.2.22-work/audio/audio_legacy.c	2026-12-15 07:57:28.702237158 +0000
 @@ -105,7 +105,11 @@
  static uint32_t frames_to_usecs(uint32_t frames,
                                  AudiodevPerDirectionOptions *pdo)
@@ -67,8 +67,8 @@ diff -ru --no-dereference qemu-7.2.22/audio/audio_legacy.c qemu-7.2.22-work/audi
  }
  
 diff -ru --no-dereference qemu-7.2.22/audio/audio_template.h qemu-7.2.22-work/audio/audio_template.h
---- qemu-7.2.22/audio/audio_template.h	2025-12-06 16:17:12.000000000 +0300
-+++ qemu-7.2.22-work/audio/audio_template.h	2026-10-20 11:31:03.867963019 +0300
+--- qemu-7.2.22/audio/audio_template.h	2025-12-05 07:23:51.000000000 +0000
++++ qemu-7.2.22-work/audio/audio_template.h	2026-12-15 07:57:28.702389731 +0000
 @@ -349,6 +349,9 @@
          return dev->u.spice.TYPE;
      case AUDIODEV_DRIVER_WAV:
@@ -80,8 +80,8 @@ diff -ru --no-dereference qemu-7.2.22/audio/audio_template.h qemu-7.2.22-work/au
      case AUDIODEV_DRIVER__MAX:
          break;
 diff -ru --no-dereference qemu-7.2.22/audio/meson.build qemu-7.2.22-work/audio/meson.build
---- qemu-7.2.22/audio/meson.build	2025-12-06 16:17:12.000000000 +0300
-+++ qemu-7.2.22-work/audio/meson.build	2026-10-20 11:31:03.871963019 +0300
+--- qemu-7.2.22/audio/meson.build	2025-12-05 07:23:51.000000000 +0000
++++ qemu-7.2.22-work/audio/meson.build	2026-12-15 07:57:28.702518446 +0000
 @@ -2,6 +2,7 @@
  softmmu_ss.add(files(
    'audio_legacy.c',
@@ -91,8 +91,8 @@ diff -ru --no-dereference qemu-7.2.22/audio/meson.build qemu-7.2.22-work/audio/m
    'wavaudio.c',
    'wavcapture.c',
 diff -ru --no-dereference qemu-7.2.22/configure qemu-7.2.22-work/configure
---- qemu-7.2.22/configure	2025-12-06 16:17:12.000000000 +0300
-+++ qemu-7.2.22-work/configure	2026-10-20 11:31:03.871963019 +0300
+--- qemu-7.2.22/configure	2025-12-05 07:23:51.000000000 +0000
++++ qemu-7.2.22-work/configure	2026-12-15 07:57:28.703696401 +0000
 @@ -896,6 +896,15 @@
    ;;
    --enable-jemalloc) meson_option_parse --enable-malloc=jemalloc jemalloc
@@ -143,8 +143,8 @@ diff -ru --no-dereference qemu-7.2.22/configure qemu-7.2.22-work/configure
      glib_modules="$glib_modules gmodule-export-2.0"
  elif test "$plugins" = "yes"; then
 diff -ru --no-dereference qemu-7.2.22/fsdev/9p-marshal.h qemu-7.2.22-work/fsdev/9p-marshal.h
---- qemu-7.2.22/fsdev/9p-marshal.h	2025-12-06 16:17:12.000000000 +0300
-+++ qemu-7.2.22-work/fsdev/9p-marshal.h	2026-10-20 11:31:03.875963019 +0300
+--- qemu-7.2.22/fsdev/9p-marshal.h	2025-12-05 07:23:51.000000000 +0000
++++ qemu-7.2.22-work/fsdev/9p-marshal.h	2026-12-15 07:57:28.703986677 +0000
 @@ -1,6 +1,14 @@
  #ifndef QEMU_9P_MARSHAL_H
  #define QEMU_9P_MARSHAL_H
@@ -160,9 +160,26 @@ diff -ru --no-dereference qemu-7.2.22/fsdev/9p-marshal.h qemu-7.2.22-work/fsdev/
  #include "p9array.h"
  
  typedef struct V9fsString {
+diff -ru --no-dereference qemu-7.2.22/hw/display/Kconfig qemu-7.2.22-work/hw/display/Kconfig
+--- qemu-7.2.22/hw/display/Kconfig	2025-12-05 07:23:51.000000000 +0000
++++ qemu-7.2.22-work/hw/display/Kconfig	2026-12-15 07:57:28.704182761 +0000
+@@ -53,11 +53,11 @@
+     bool
+     select VGA
+ 
++# QUBE: Gate vmware to be PC_PCI (x86) exclusive so our vmvga patch pass
+ config VMWARE_VGA
+     bool
+-    default y if PCI_DEVICES
++    default y if PCI_DEVICES && PC_PCI
+     depends on PCI
+-    select VGA
+ 
+ config BOCHS_DISPLAY
+     bool
 diff -ru --no-dereference qemu-7.2.22/hw/display/vga.c qemu-7.2.22-work/hw/display/vga.c
---- qemu-7.2.22/hw/display/vga.c	2025-12-06 16:17:12.000000000 +0300
-+++ qemu-7.2.22-work/hw/display/vga.c	2026-10-20 11:31:03.879963019 +0300
+--- qemu-7.2.22/hw/display/vga.c	2025-12-05 07:23:51.000000000 +0000
++++ qemu-7.2.22-work/hw/display/vga.c	2026-12-15 07:57:28.704360555 +0000
 @@ -1461,6 +1461,12 @@
  {
      memory_region_set_log(&s->vram, false, DIRTY_MEMORY_VGA);
@@ -199,8 +216,8 @@ diff -ru --no-dereference qemu-7.2.22/hw/display/vga.c qemu-7.2.22-work/hw/displ
      memset(s->invalidated_y_table, 0, sizeof(s->invalidated_y_table));
  }
 diff -ru --no-dereference qemu-7.2.22/hw/input/ps2.c qemu-7.2.22-work/hw/input/ps2.c
---- qemu-7.2.22/hw/input/ps2.c	2025-12-06 16:17:12.000000000 +0300
-+++ qemu-7.2.22-work/hw/input/ps2.c	2026-10-20 11:31:03.879963019 +0300
+--- qemu-7.2.22/hw/input/ps2.c	2025-12-05 07:23:51.000000000 +0000
++++ qemu-7.2.22-work/hw/input/ps2.c	2026-12-15 07:57:28.704667996 +0000
 @@ -286,11 +286,60 @@
      q->cwptr = -1;
  }
@@ -308,8 +325,8 @@ diff -ru --no-dereference qemu-7.2.22/hw/input/ps2.c qemu-7.2.22-work/hw/input/p
  
  static void ps2_mouse_reset(DeviceState *dev)
 diff -ru --no-dereference qemu-7.2.22/hw/input/trace-events qemu-7.2.22-work/hw/input/trace-events
---- qemu-7.2.22/hw/input/trace-events	2025-12-06 16:17:12.000000000 +0300
-+++ qemu-7.2.22-work/hw/input/trace-events	2026-10-20 11:31:03.879963019 +0300
+--- qemu-7.2.22/hw/input/trace-events	2025-12-05 07:23:51.000000000 +0000
++++ qemu-7.2.22-work/hw/input/trace-events	2026-12-15 07:57:28.704837341 +0000
 @@ -41,6 +41,8 @@
  ps2_write_mouse(void *opaque, int val) "%p val %d"
  ps2_kbd_reset(void *opaque) "%p"
@@ -319,9 +336,91 @@ diff -ru --no-dereference qemu-7.2.22/hw/input/trace-events qemu-7.2.22-work/hw/
  
  # hid.c
  hid_kbd_queue_full(void) "queue full"
+diff -ru --no-dereference qemu-7.2.22/hw/rtc/mc146818rtc.c qemu-7.2.22-work/hw/rtc/mc146818rtc.c
+--- qemu-7.2.22/hw/rtc/mc146818rtc.c	2026-12-21 12:11:43.981006759 +0000
++++ qemu-7.2.22-work/hw/rtc/mc146818rtc.c	2026-12-21 12:11:43.990408942 +0000
+@@ -40,6 +40,7 @@
+ #include "hw/rtc/mc146818rtc_regs.h"
+ #include "migration/vmstate.h"
+ #include "qapi/error.h"
++#include "qemu/error-report.h" // QUBE: warn_report
+ #include "qapi/qapi-events-misc.h"
+ #include "qapi/visitor.h"
+ #include "hw/rtc/mc146818rtc_regs.h"
+@@ -449,6 +450,39 @@
+     check_update_timer(s);
+ }
+ 
++// QUBE: bios setup settings live in cmos 0x60..0x6f, keep them in a file so they survive a shutdown
++#define RTC_NVRAM_START 0x60
++#define RTC_NVRAM_SIZE  0x10
++
++static void rtc_nvram_load(RTCState *s)
++{
++    gchar *data = NULL;
++    gsize len = 0;
++
++    if (!s->cmos_file) {
++        return;
++    }
++    if (!g_file_get_contents(s->cmos_file, &data, &len, NULL)) {
++        return;
++    }
++    if (len == RTC_NVRAM_SIZE) {
++        memcpy(&s->cmos_data[RTC_NVRAM_START], data, RTC_NVRAM_SIZE);
++    }
++    g_free(data);
++}
++
++static void rtc_nvram_save(RTCState *s)
++{
++    if (!s->cmos_file) {
++        return;
++    }
++    if (!g_file_set_contents(s->cmos_file,
++                             (const gchar *)&s->cmos_data[RTC_NVRAM_START],
++                             RTC_NVRAM_SIZE, NULL)) {
++        warn_report("mc146818rtc: could not write %s", s->cmos_file);
++    }
++}
++
+ static void cmos_ioport_write(void *opaque, hwaddr addr,
+                               uint64_t data, unsigned size)
+ {
+@@ -565,6 +599,11 @@
+             break;
+         default:
+             s->cmos_data[s->cmos_index] = data;
++            // QUBE: write the bios setup bytes through to the file
++            if (s->cmos_index >= RTC_NVRAM_START &&
++                s->cmos_index < RTC_NVRAM_START + RTC_NVRAM_SIZE) {
++                rtc_nvram_save(s);
++            }
+             break;
+         }
+     }
+@@ -919,6 +958,9 @@
+         return;
+     }
+ 
++    // QUBE: restore the bios setup bytes from the file
++    rtc_nvram_load(s);
++
+     rtc_set_date_from_host(isadev);
+ 
+     switch (s->lost_tick_policy) {
+@@ -987,6 +1029,8 @@
+     DEFINE_PROP_INT32("base_year", RTCState, base_year, 1980),
+     DEFINE_PROP_UINT16("iobase", RTCState, io_base, RTC_ISA_BASE),
+     DEFINE_PROP_UINT8("irq", RTCState, isairq, RTC_ISA_IRQ),
++    // QUBE: file backing the bios setup bytes, set with -global mc146818rtc.cmos-file=
++    DEFINE_PROP_STRING("cmos-file", RTCState, cmos_file),
+     DEFINE_PROP_LOSTTICKPOLICY("lost_tick_policy", RTCState,
+                                lost_tick_policy, LOST_TICK_POLICY_DISCARD),
+     DEFINE_PROP_END_OF_LIST(),
 diff -ru --no-dereference qemu-7.2.22/include/hw/input/ps2.h qemu-7.2.22-work/include/hw/input/ps2.h
---- qemu-7.2.22/include/hw/input/ps2.h	2025-12-06 16:17:12.000000000 +0300
-+++ qemu-7.2.22-work/include/hw/input/ps2.h	2026-10-20 11:31:03.883963019 +0300
+--- qemu-7.2.22/include/hw/input/ps2.h	2025-12-05 07:23:51.000000000 +0000
++++ qemu-7.2.22-work/include/hw/input/ps2.h	2026-12-15 07:57:28.704926977 +0000
 @@ -73,6 +73,12 @@
      int ledstate;
      bool need_high_bit;
@@ -343,9 +442,21 @@ diff -ru --no-dereference qemu-7.2.22/include/hw/input/ps2.h qemu-7.2.22-work/in
 +void ps2_kbd_drain_overflow(PS2KbdState *kbd);
 +
  #endif /* HW_PS2_H */
+diff -ru --no-dereference qemu-7.2.22/include/hw/rtc/mc146818rtc.h qemu-7.2.22-work/include/hw/rtc/mc146818rtc.h
+--- qemu-7.2.22/include/hw/rtc/mc146818rtc.h	2026-12-21 12:11:43.981709623 +0000
++++ qemu-7.2.22-work/include/hw/rtc/mc146818rtc.h	2026-12-21 12:11:43.990206352 +0000
+@@ -45,6 +45,8 @@
+     QEMUTimer *coalesced_timer;
+     Notifier clock_reset_notifier;
+     LostTickPolicy lost_tick_policy;
++    // QUBE: file backing the bios setup bytes in cmos
++    char *cmos_file;
+     Notifier suspend_notifier;
+     QLIST_ENTRY(RTCState) link;
+ };
 diff -ru --no-dereference qemu-7.2.22/include/qemu/osdep.h qemu-7.2.22-work/include/qemu/osdep.h
---- qemu-7.2.22/include/qemu/osdep.h	2025-12-06 16:17:12.000000000 +0300
-+++ qemu-7.2.22-work/include/qemu/osdep.h	2026-10-20 11:31:03.883963019 +0300
+--- qemu-7.2.22/include/qemu/osdep.h	2025-12-05 07:23:51.000000000 +0000
++++ qemu-7.2.22-work/include/qemu/osdep.h	2026-12-15 07:57:28.705032743 +0000
 @@ -92,6 +92,12 @@
  #include <stddef.h>
  #include <stdbool.h>
@@ -373,8 +484,8 @@ diff -ru --no-dereference qemu-7.2.22/include/qemu/osdep.h qemu-7.2.22-work/incl
   * Use the same value as Linux for now.
   */
 diff -ru --no-dereference qemu-7.2.22/meson.build qemu-7.2.22-work/meson.build
---- qemu-7.2.22/meson.build	2025-12-06 16:17:12.000000000 +0300
-+++ qemu-7.2.22-work/meson.build	2026-10-20 11:31:03.887963019 +0300
+--- qemu-7.2.22/meson.build	2025-12-05 07:23:51.000000000 +0000
++++ qemu-7.2.22-work/meson.build	2026-12-15 07:57:28.705321637 +0000
 @@ -550,8 +550,16 @@
  endif
  pixman = not_found
@@ -624,8 +735,8 @@ diff -ru --no-dereference qemu-7.2.22/meson.build qemu-7.2.22-work/meson.build
    subdir('po')
  endif
 diff -ru --no-dereference qemu-7.2.22/meson_options.txt qemu-7.2.22-work/meson_options.txt
---- qemu-7.2.22/meson_options.txt	2025-12-06 16:17:12.000000000 +0300
-+++ qemu-7.2.22-work/meson_options.txt	2026-10-20 11:31:03.891963019 +0300
+--- qemu-7.2.22/meson_options.txt	2025-12-05 07:23:51.000000000 +0000
++++ qemu-7.2.22-work/meson_options.txt	2026-12-15 07:57:28.705688040 +0000
 @@ -321,3 +321,7 @@
         description: 'profiler support')
  option('slirp_smbd', type : 'feature', value : 'auto',
@@ -635,8 +746,8 @@ diff -ru --no-dereference qemu-7.2.22/meson_options.txt qemu-7.2.22-work/meson_o
 +option('qube_android_so', type: 'boolean', value: false,
 +       description: 'Build emulator targets as shared libraries for Android (Qube)')
 diff -ru --no-dereference qemu-7.2.22/qapi/audio.json qemu-7.2.22-work/qapi/audio.json
---- qemu-7.2.22/qapi/audio.json	2025-12-06 16:17:13.000000000 +0300
-+++ qemu-7.2.22-work/qapi/audio.json	2026-10-20 11:31:03.891963019 +0300
+--- qemu-7.2.22/qapi/audio.json	2025-12-05 07:23:51.000000000 +0000
++++ qemu-7.2.22-work/qapi/audio.json	2026-12-15 07:57:28.705843162 +0000
 @@ -409,7 +409,7 @@
  ##
  { 'enum': 'AudiodevDriver',
@@ -654,8 +765,8 @@ diff -ru --no-dereference qemu-7.2.22/qapi/audio.json qemu-7.2.22-work/qapi/audi
 +    'wav':       'AudiodevWavOptions',
 +    'qube':     'AudiodevGenericOptions' } }
 diff -ru --no-dereference qemu-7.2.22/qapi/ui.json qemu-7.2.22-work/qapi/ui.json
---- qemu-7.2.22/qapi/ui.json	2025-12-06 16:17:13.000000000 +0300
-+++ qemu-7.2.22-work/qapi/ui.json	2026-10-20 11:31:03.895963019 +0300
+--- qemu-7.2.22/qapi/ui.json	2025-12-05 07:23:51.000000000 +0000
++++ qemu-7.2.22-work/qapi/ui.json	2026-12-15 07:57:28.705960141 +0000
 @@ -1372,6 +1372,9 @@
      { 'name': 'sdl', 'if': 'CONFIG_SDL' },
      { 'name': 'egl-headless',
@@ -667,8 +778,8 @@ diff -ru --no-dereference qemu-7.2.22/qapi/ui.json qemu-7.2.22-work/qapi/ui.json
      { 'name': 'cocoa', 'if': 'CONFIG_COCOA' },
      { 'name': 'spice-app', 'if': 'CONFIG_SPICE' },
 diff -ru --no-dereference qemu-7.2.22/softmmu/vl.c qemu-7.2.22-work/softmmu/vl.c
---- qemu-7.2.22/softmmu/vl.c	2025-12-06 16:17:13.000000000 +0300
-+++ qemu-7.2.22-work/softmmu/vl.c	2026-10-20 11:31:03.895963019 +0300
+--- qemu-7.2.22/softmmu/vl.c	2025-12-05 07:23:51.000000000 +0000
++++ qemu-7.2.22-work/softmmu/vl.c	2026-12-15 07:57:28.706222669 +0000
 @@ -3609,6 +3609,13 @@
          qmp_x_exit_preconfig(&error_fatal);
      }
@@ -683,9 +794,26 @@ diff -ru --no-dereference qemu-7.2.22/softmmu/vl.c qemu-7.2.22-work/softmmu/vl.c
      accel_setup_post(current_machine);
      os_setup_post();
      resume_mux_open();
+diff -ru --no-dereference qemu-7.2.22/target/i386/tcg/sysemu/seg_helper.c qemu-7.2.22-work/target/i386/tcg/sysemu/seg_helper.c
+--- qemu-7.2.22/target/i386/tcg/sysemu/seg_helper.c	2025-12-05 07:23:51.000000000 +0000
++++ qemu-7.2.22-work/target/i386/tcg/sysemu/seg_helper.c	2026-12-15 07:57:28.707572657 +0000
+@@ -195,6 +195,13 @@
+     uintptr_t retaddr = GETPC();
+     uint32_t io_offset, val, mask;
+ 
++    // QUBE: Allow Ring-3 VMware backdoor I/O, as some Windows versions may block it
++    if (!(env->eflags & VM_MASK) &&
++        (addr == 0x5658 || addr == 0x5659) &&
++        (uint32_t)env->regs[R_EAX] == 0x564d5868u) {
++        return;
++    }
++
+     /* TSS must be a valid 32 bit one */
+     if (!(env->tr.flags & DESC_P_MASK) ||
+         ((env->tr.flags >> DESC_TYPE_SHIFT) & 0xf) != 9 ||
 diff -ru --no-dereference qemu-7.2.22/tests/qtest/meson.build qemu-7.2.22-work/tests/qtest/meson.build
---- qemu-7.2.22/tests/qtest/meson.build	2025-12-06 16:17:13.000000000 +0300
-+++ qemu-7.2.22-work/tests/qtest/meson.build	2026-10-20 11:31:03.899963019 +0300
+--- qemu-7.2.22/tests/qtest/meson.build	2025-12-05 07:23:51.000000000 +0000
++++ qemu-7.2.22-work/tests/qtest/meson.build	2026-12-15 07:57:28.706458001 +0000
 @@ -35,7 +35,7 @@
  
  qtests_pci = \
@@ -696,8 +824,8 @@ diff -ru --no-dereference qemu-7.2.22/tests/qtest/meson.build qemu-7.2.22-work/t
  qtests_cxl = \
    (config_all_devices.has_key('CONFIG_CXL') ? ['cxl-test'] : [])
 diff -ru --no-dereference qemu-7.2.22/ui/meson.build qemu-7.2.22-work/ui/meson.build
---- qemu-7.2.22/ui/meson.build	2025-12-06 16:17:13.000000000 +0300
-+++ qemu-7.2.22-work/ui/meson.build	2026-10-20 11:31:03.899963019 +0300
+--- qemu-7.2.22/ui/meson.build	2025-12-05 07:23:51.000000000 +0000
++++ qemu-7.2.22-work/ui/meson.build	2026-12-15 07:57:28.706614157 +0000
 @@ -15,6 +15,8 @@
    'keymaps.c',
    'qemu-pixman.c',
@@ -708,8 +836,8 @@ diff -ru --no-dereference qemu-7.2.22/ui/meson.build qemu-7.2.22-work/ui/meson.b
  if dbus_display
    softmmu_ss.add(files('dbus-module.c'))
 diff -ru --no-dereference qemu-7.2.22/ui/shader/texture-blit-flip.vert qemu-7.2.22-work/ui/shader/texture-blit-flip.vert
---- qemu-7.2.22/ui/shader/texture-blit-flip.vert	2025-12-06 16:17:13.000000000 +0300
-+++ qemu-7.2.22-work/ui/shader/texture-blit-flip.vert	2026-10-20 11:31:03.899963019 +0300
+--- qemu-7.2.22/ui/shader/texture-blit-flip.vert	2025-12-05 07:23:51.000000000 +0000
++++ qemu-7.2.22-work/ui/shader/texture-blit-flip.vert	2026-12-15 07:57:28.706690465 +0000
 @@ -1,5 +1,5 @@
 -
  #version 300 es
@@ -718,8 +846,8 @@ diff -ru --no-dereference qemu-7.2.22/ui/shader/texture-blit-flip.vert qemu-7.2.
  in vec2  in_position;
  out vec2 ex_tex_coord;
 diff -ru --no-dereference qemu-7.2.22/ui/shader/texture-blit.frag qemu-7.2.22-work/ui/shader/texture-blit.frag
---- qemu-7.2.22/ui/shader/texture-blit.frag	2025-12-06 16:17:13.000000000 +0300
-+++ qemu-7.2.22-work/ui/shader/texture-blit.frag	2026-10-20 11:31:03.899963019 +0300
+--- qemu-7.2.22/ui/shader/texture-blit.frag	2025-12-05 07:23:51.000000000 +0000
++++ qemu-7.2.22-work/ui/shader/texture-blit.frag	2026-12-15 07:57:28.706752029 +0000
 @@ -1,5 +1,5 @@
 -
  #version 300 es
@@ -728,8 +856,8 @@ diff -ru --no-dereference qemu-7.2.22/ui/shader/texture-blit.frag qemu-7.2.22-wo
  uniform sampler2D image;
  in  mediump vec2 ex_tex_coord;
 diff -ru --no-dereference qemu-7.2.22/ui/shader/texture-blit.vert qemu-7.2.22-work/ui/shader/texture-blit.vert
---- qemu-7.2.22/ui/shader/texture-blit.vert	2025-12-06 16:17:13.000000000 +0300
-+++ qemu-7.2.22-work/ui/shader/texture-blit.vert	2026-10-20 11:31:03.903963019 +0300
+--- qemu-7.2.22/ui/shader/texture-blit.vert	2025-12-05 07:23:51.000000000 +0000
++++ qemu-7.2.22-work/ui/shader/texture-blit.vert	2026-12-15 07:57:28.706819390 +0000
 @@ -1,5 +1,5 @@
 -
  #version 300 es
@@ -738,8 +866,8 @@ diff -ru --no-dereference qemu-7.2.22/ui/shader/texture-blit.vert qemu-7.2.22-wo
  in vec2  in_position;
  out vec2 ex_tex_coord;
 diff -ru --no-dereference qemu-7.2.22/ui/vnc.c qemu-7.2.22-work/ui/vnc.c
---- qemu-7.2.22/ui/vnc.c	2025-12-06 16:17:13.000000000 +0300
-+++ qemu-7.2.22-work/ui/vnc.c	2026-10-20 11:32:32.023963025 +0300
+--- qemu-7.2.22/ui/vnc.c	2025-12-05 07:23:51.000000000 +0000
++++ qemu-7.2.22-work/ui/vnc.c	2026-12-15 07:57:28.707022942 +0000
 @@ -61,7 +61,8 @@
      VncZlib zlib;
  } VncConnection;
@@ -803,8 +931,8 @@ diff -ru --no-dereference qemu-7.2.22/ui/vnc.c qemu-7.2.22-work/ui/vnc.c
  }
  
 diff -ru --no-dereference qemu-7.2.22/util/coroutine-sigaltstack.c qemu-7.2.22-work/util/coroutine-sigaltstack.c
---- qemu-7.2.22/util/coroutine-sigaltstack.c	2025-12-06 16:17:13.000000000 +0300
-+++ qemu-7.2.22-work/util/coroutine-sigaltstack.c	2026-10-20 11:31:03.907963019 +0300
+--- qemu-7.2.22/util/coroutine-sigaltstack.c	2025-12-05 07:23:51.000000000 +0000
++++ qemu-7.2.22-work/util/coroutine-sigaltstack.c	2026-12-15 07:57:28.707310940 +0000
 @@ -21,10 +21,9 @@
   * License along with this library; if not, see <http://www.gnu.org/licenses/>.
   */
@@ -1066,8 +1194,8 @@ diff -ru --no-dereference qemu-7.2.22/util/coroutine-sigaltstack.c qemu-7.2.22-w
  }
 -
 diff -ru --no-dereference qemu-7.2.22/util/meson.build qemu-7.2.22-work/util/meson.build
---- qemu-7.2.22/util/meson.build	2025-12-06 16:17:13.000000000 +0300
-+++ qemu-7.2.22-work/util/meson.build	2026-10-20 11:31:03.907963019 +0300
+--- qemu-7.2.22/util/meson.build	2025-12-05 07:23:51.000000000 +0000
++++ qemu-7.2.22-work/util/meson.build	2026-12-15 07:57:28.707393978 +0000
 @@ -75,6 +75,12 @@
    util_ss.add(files('main-loop.c'))
    util_ss.add(files('qemu-coroutine.c', 'qemu-coroutine-lock.c', 'qemu-coroutine-io.c'))
@@ -1082,8 +1210,8 @@ diff -ru --no-dereference qemu-7.2.22/util/meson.build qemu-7.2.22-work/util/mes
    util_ss.add(files('qemu-sockets.c'))
  endif
 diff -ru --no-dereference qemu-7.2.22/util/mmap-alloc.c qemu-7.2.22-work/util/mmap-alloc.c
---- qemu-7.2.22/util/mmap-alloc.c	2025-12-06 16:17:13.000000000 +0300
-+++ qemu-7.2.22-work/util/mmap-alloc.c	2026-10-20 11:31:03.907963019 +0300
+--- qemu-7.2.22/util/mmap-alloc.c	2025-12-05 07:23:51.000000000 +0000
++++ qemu-7.2.22-work/util/mmap-alloc.c	2026-12-15 07:57:28.707479284 +0000
 @@ -10,9 +10,11 @@
   * later.  See the COPYING file in the top-level directory.
   */

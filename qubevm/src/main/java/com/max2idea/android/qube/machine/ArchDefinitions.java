@@ -69,7 +69,14 @@ public class ArchDefinitions {
 
         if (QubeApplication.arch == Config.Arch.x86 || QubeApplication.arch == Config.Arch.x86_64) {
             vgaValues.add("cirrus");
-            vgaValues.add("vmware");
+            vgaValues.add(GraphicsCapabilities.VMVGA);
+            vgaValues.add(GraphicsCapabilities.VMVGA_9);
+            vgaValues.add(GraphicsCapabilities.VMVGA_10);
+            vgaValues.add(GraphicsCapabilities.VMVGA_11);
+            vgaValues.add(GraphicsCapabilities.VMVGA_DEBUG);
+            vgaValues.add(GraphicsCapabilities.VMVGA_9_DEBUG);
+            vgaValues.add(GraphicsCapabilities.VMVGA_10_DEBUG);
+            vgaValues.add(GraphicsCapabilities.VMVGA_11_DEBUG);
             vgaValues.add("ati-vga");
             vgaValues.add("bochs-display");
             vgaValues.add("isa-cirrus-vga");

@@ -75,6 +75,10 @@
                 android:name="autoStoreLocales"
                 android:value="true" />
         </service>
+        <provider
+            android:name="com.max2idea.android.qube.main.QubeSettingsManager$SettingsProvider"
+            android:authorities="${applicationId}.settings"
+            android:exported="false" />
         <service
             android:name="com.max2idea.android.qube.machine.MachineService"
             android:process=":vm"

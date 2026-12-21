@@ -13,6 +13,7 @@ import java.io.BufferedReader;
 import java.io.InputStreamReader;
 import java.io.PrintWriter;
 import java.net.Socket;
+import org.json.JSONException;
 import org.json.JSONObject;
 
 /** A simple QMP CLient that is needed for communicating with QEMU. You can use it for
@@ -34,6 +35,9 @@ public final class QmpClient {
     }
 
     public static synchronized String sendCommand(String command) {
+        if (command == null) {
+            return null;
+        }
         String response = null;
         Socket tcpSocket = null;
         LocalSocket localSocket = null;
@@ -128,12 +132,33 @@ public final class QmpClient {
 
 
     public static String getEjectDeviceCommand(String dev) {
-        return "{ \"execute\": \"eject\", \"arguments\": { \"device\": \"" + dev + "\" } }";
+        try {
+            JSONObject args = new JSONObject();
+            args.put("device", dev);
+            args.put("force", true);
+            JSONObject cmd = new JSONObject();
+            cmd.put("execute", "eject");
+            cmd.put("arguments", args);
+            return cmd.toString();
+        } catch (JSONException e) {
+            Log.e(TAG, "Failed to change drive: " + e);
+            return null;
+        }
     }
 
     public static String getChangeDeviceCommand(String dev, String value) {
-        return "{ \"execute\": \"blockdev-change-medium\", \"arguments\": { \"device\": \""
-                + dev + "\", \"filename\": \"" + value + "\" } }";
+        try {
+            JSONObject args = new JSONObject();
+            args.put("device", dev);
+            args.put("filename", value);
+            JSONObject cmd = new JSONObject();
+            cmd.put("execute", "blockdev-change-medium");
+            cmd.put("arguments", args);
+            return cmd.toString();
+        } catch (JSONException e) {
+            Log.e(TAG, "Failed to change drive: " + e);
+            return null;
+        }
     }
 
     public static String getPowerDownCommand() {

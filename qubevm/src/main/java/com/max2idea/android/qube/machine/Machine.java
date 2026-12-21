@@ -22,58 +22,61 @@ public class Machine {
     private final Set<ChangeListener> changeListeners = new HashSet<>();
 
     private String name;
-    private String keyboard = Config.defaultKeyboardLayout;
-    private String mouse = "ps2";
-    private String dns = Config.defaultDNSServer;
-    private int enableVNC;
-    private int renderer;
+    // System / Board
     private String arch;
     private String machineType;
     private String cpu = Config.DEFAULT;
     private int cpuNum = 1;
     private int memory = 64;
-    private int tcgBuffer = 256;
+    private int tcgBuffer = 0; // qemu decides value if 0
     private int enableMTTCG;
     private int enableKVM;
     private int prio;
-    private int bootMenu;
     private int disableACPI = 0;
     private int disableHPET = 0;
     private int disableFdBootChk = 0;
     private int disableTSC = 0; //TSC left enabled by default (not recommended to disable on modern guests)
-    private int enableVenus = 0;
-    private int venusHostMem = 32;
+    // Input
+    private String keyboard = Config.defaultKeyboardLayout;
+    private String mouse = "ps2";
     // Storage
     private String defaultDiskCache = "default";
-    // HDD interface
     private String defaultInterfaceType = "ide";
+    private String storageDevicesJson;
+    // Serial
     private String defaultSerialLabel = "Serial";
     private String defaultSerialType = SerialPortConfig.TYPE_SERIAL;
     private String defaultSerialBackend = SerialPortConfig.BACKEND_TERMINAL;
     private int defaultSerialTcpPort = 4444;
+    private String serialPortsJson;
     // Default Settings
     private String bootDevice = Config.DEFAULT;
+    private int bootMenu;
     private String bios;
     private String biosType = Config.DEFAULT;
     private String biosCode;
     private String biosVars;
     private String kernel;
     private String initRd;
+    private String dtb;
     private String append;
     // net
     private String network = null;
     private String networkCard = "e1000";
+    private String dns = Config.defaultDNSServer;
     private String guestFwd;
     private String hostFwd;
     //display
+    private int enableVNC;
+    private int renderer;
     private String vga = "std";
-    private int videoMemory = 16;
+    private int videoMemory = 0; // qemu decides value if 0
+    private int enableVenus = 0;
+    private int venusHostMem = 0; // qemu decides value if 0
     //sound
     private String soundCard = null;
     //extra qemu params
     private String extraParams;
-    private String storageDevicesJson;
-    private String serialPortsJson;
 
     public Machine(String name, boolean loadDefaults) {
         this.name = name;
@@ -344,6 +347,18 @@ public class Machine {
         if (this.initRd == null || !this.initRd.equals(initRd)) {
             this.initRd = initRd;
             notifyChanged(MachineProperty.INITRD, initRd);
+        }
+
+    }
+
+    public String getDtb() {
+        return dtb;
+    }
+
+    void setDtb(String dtb) {
+        if (this.dtb == null || !this.dtb.equals(dtb)) {
+            this.dtb = dtb;
+            notifyChanged(MachineProperty.DTB, dtb);
         }
 
     }
@@ -680,7 +695,7 @@ public class Machine {
     public enum FileType {
         CDROM, FDA, FDB, USB,
         HDA, HDB, HDC, HDD, SHARED_DIR,
-        KERNEL, INITRD, BIOS, BIOS_CODE, BIOS_VARS,
+        KERNEL, INITRD, DTB, BIOS, BIOS_CODE, BIOS_VARS,
         IMAGE_DIR, LOG_DIR
     }
 

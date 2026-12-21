@@ -1,3 +1,5 @@
+# Copyright (C) Rhn 2026
+
 include android-qube-build.mak
 
 # Meson needs specific CPU definitions
@@ -71,6 +73,15 @@ INSTALL_VIRGL_LIBS=cp -Lf \
     $(EPOXY_INSTALL_DIR)/lib/libepoxy.so \
     $(VIRGL_INSTALL_DIR)/lib/libvirglrenderer.so \
     $(NDK_PROJECT_PATH)/obj/local/$(APP_ABI)/
+
+DXVK_BUILD_DIR=$(QUBE_JNI_ROOT)/dxvk/build-android
+DXVK_INSTALL_DIR=$(DXVK_BUILD_DIR)/install
+DXVK_CROSS_FILE=$(QUBE_JNI_ROOT)/dxvk-android-cross.ini
+
+BIOS_DIR=$(QUBE_JNI_ROOT)/bios
+# must run after COPY_ROMS so qemu bios.bin does not overwrite ours
+COPY_BIOS=if [ -f $(BIOS_DIR)/out/bios.bin ]; then cp -f $(BIOS_DIR)/out/bios.bin ../assets/roms/bios.bin && cp -f $(BIOS_DIR)/out/bios.bin ../assets/roms/bios-256k.bin; fi
+
 
 MOD_QEMU_LIBS=$(OBJ_COPY) --redefine-sym open=android_open  \
     qemu/x86_64-softmmu/qemu-system-x86_64
@@ -159,7 +170,7 @@ endif
 
 export
 
-.PHONY: qube clean distclean clean-ndk createdirs clean-ffi clean-glib clean-qemu clean-pixman clean-epoxy clean-virgl
+.PHONY: qube clean distclean clean-ndk createdirs clean-ffi clean-glib clean-qemu clean-pixman clean-epoxy clean-virgl gen-dxvk-cross install-dxvk-src config-dxvk dxvk clean-dxvk bios clean-bios
 
 default: qube
 	
@@ -366,6 +377,7 @@ config-virgl: ndk gen-virgl-cross epoxy
 		-Dvenus=$(USE_VENUS) \
 		-Dvulkan-dload=true \
 		-Drender-server-worker=thread \
+		-Drender-server-embedded=true \
 		-Dc_args="$(ARCH_CFLAGS) -I$(NDK_INCLUDE) \
 		$(NDK_SYSROOT_INC) $(NDK_SYSROOT_ARCH_INC) \
 		-I$(SYSROOT)/usr/include $(SYS_ROOT) \
@@ -382,6 +394,52 @@ virglrenderer: ndk
 clean-virgl:
 	-rm -rf $(VIRGL_BUILD_DIR)
 	-rm -f $(VIRGL_CROSS_FILE)
+
+# dxvk-native (shared libdxvk.so)
+gen-dxvk-cross:
+	@echo '[binaries]' > $(DXVK_CROSS_FILE)
+	@echo "c = '$(CC)'" >> $(DXVK_CROSS_FILE)
+	@echo "cpp = '$(TOOLCHAIN_CLANG_PREFIX)/clang++'" >> $(DXVK_CROSS_FILE)
+	@echo "ar = '$(AR)'" >> $(DXVK_CROSS_FILE)
+	@echo "strip = '$(STRIP)'" >> $(DXVK_CROSS_FILE)
+	@echo "pkgconfig = 'pkg-config'" >> $(DXVK_CROSS_FILE)
+	@echo '' >> $(DXVK_CROSS_FILE)
+	@echo '[host_machine]' >> $(DXVK_CROSS_FILE)
+	@echo "system = 'android'" >> $(DXVK_CROSS_FILE)
+	@echo "cpu_family = '$(QUBE_CPU_FAMILY)'" >> $(DXVK_CROSS_FILE)
+	@echo "cpu = '$(QUBE_CPU)'" >> $(DXVK_CROSS_FILE)
+	@echo "endian = 'little'" >> $(DXVK_CROSS_FILE)
+
+config-dxvk: ndk gen-dxvk-cross
+	cd $(QUBE_JNI_ROOT)/dxvk && \
+	meson setup $(DXVK_BUILD_DIR) \
+		--cross-file $(DXVK_CROSS_FILE) \
+		--prefix=$(DXVK_INSTALL_DIR) \
+		-Ddxvk_combined=true \
+		-Ddxvk_native_wsi=qge \
+		-Denable_d3d8=false \
+		-Denable_d3d10=false \
+		-Dc_args="$(ARCH_CFLAGS) -I$(NDK_INCLUDE) $(NDK_SYSROOT_INC) $(NDK_SYSROOT_ARCH_INC) -I$(SYSROOT)/usr/include $(SYS_ROOT)" \
+		-Dcpp_args="$(ARCH_CFLAGS) -std=c++17 -I$(NDK_INCLUDE) $(NDK_SYSROOT_INC) $(NDK_SYSROOT_ARCH_INC) -I$(SYSROOT)/usr/include $(SYS_ROOT)" \
+		-Dcpp_link_args="$(ARCH_CLANG_FLAGS) $(ARCH_LD_FLAGS) $(SYS_ROOT)"
+
+dxvk: ndk
+	ninja -C $(DXVK_BUILD_DIR) -j $(BUILD_THREADS) install
+	@mkdir -p $(NDK_PROJECT_PATH)/obj/local/$(APP_ABI)
+	cp -Lf $(DXVK_INSTALL_DIR)/lib/libdxvk.so \
+	    $(NDK_PROJECT_PATH)/obj/local/$(APP_ABI)/
+
+clean-dxvk:
+	-rm -rf $(DXVK_BUILD_DIR)
+	-rm -f $(DXVK_CROSS_FILE)
+	-rm -f $(NDK_PROJECT_PATH)/obj/local/$(APP_ABI)/libdxvk.so
+
+# optional bios built with the host toolchain
+bios:
+	if [ -d $(BIOS_DIR) ]; then cd $(BIOS_DIR) && chmod +x scripts/* && sudo make PYTHON=python3 -j"$$(nproc)"; fi
+
+clean-bios:
+	if [ -d $(BIOS_DIR) ]; then cd $(BIOS_DIR) && sudo make clean; fi
 
 QEMU_ADDONS_DIR=$(QUBE_JNI_ROOT)/qemu-addons
 
@@ -402,8 +460,8 @@ clean-qemu:
 	-rm -rf ../assets/roms/*
 	-rm -rf $(QUBE_APP)/assets/roms/*
 
-config-deps: ndk config-ffi config-glib config-pixman config-epoxy epoxy config-virgl
-deps: ndk ffi glib pixman epoxy virglrenderer
+config-deps: ndk config-ffi config-glib config-pixman config-epoxy epoxy config-virgl config-dxvk
+deps: ndk bios ffi glib pixman epoxy virglrenderer dxvk
 	$(INSTALL_VIRGL_LIBS)
 
 _build-qemu: ndk 
@@ -418,6 +476,7 @@ endif
 	$(RENAME_PARPROUTED)
 		$(COPY_ROMS)
 		$(COPY_KEYMAPS)
+		$(COPY_BIOS)
 
 	$(COPY_QEMU_VERSION)
 
@@ -457,7 +516,7 @@ ndk-gdb:
 	$(COPY_GDB_SETUP_LIBS)
 	$(ndkgdb) --attach $(PKG_NAME) --verbose -t
 
-distclean: clean-qemu clean-ffi clean-glib clean-pixman clean-epoxy clean-virgl
+distclean: clean-qemu clean-ffi clean-glib clean-pixman clean-epoxy clean-virgl clean-dxvk clean-bios
 
 clean: 
 	make clean-qemu 
@@ -466,6 +525,7 @@ clean:
 	make clean-pixman
 	make clean-epoxy
 	make clean-virgl
+	make clean-bios
 	make clean-ndk
 	-find . -name "*.d" -exec rm -rf {} \;
 	-find . -name "*.a" -exec rm -rf {} \;

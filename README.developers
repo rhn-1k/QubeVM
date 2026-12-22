@@ -247,12 +247,6 @@ https://github.com/rhn-1k/QubeVM
         dxvk and qemu-addons are already included in the repo under jni/
         so qube automatically compile them to make vmvga work
 
-        BIOS:
-        QubeVM offers an optional custom seabios fork with more advanced options with gui support
-        to build it:
-            cd qubevm/src/main/jni
-            make bios
-	
        You should now have the following libraries under:
        qubevm/src/main/jniLibs/<EABI>/
          libqube.so

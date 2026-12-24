@@ -44,3 +44,5 @@ QubeVM is a forked and improved version of the [Limbo PC Emulator](https://githu
 - [libffi](https://github.com/libffi/libffi)
 - [libslirp](https://gitlab.freedesktop.org/slirp/libslirp)
 - [avnc](https://github.com/gujjwal00/avnc)
+- [dxvk](https://github.com/doitsujin/DXVK)
+- [qemu-vmvga](https://github.com/qemus/qemu-vmvga)

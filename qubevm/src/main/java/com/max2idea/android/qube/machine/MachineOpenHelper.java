@@ -77,6 +77,7 @@ public class MachineOpenHelper extends SQLiteOpenHelper implements IMachineDatab
             new ColumnDef(MachineProperty.BIOS_TYPE, "TEXT"),
             new ColumnDef(MachineProperty.BIOS_CODE, "TEXT"),
             new ColumnDef(MachineProperty.BIOS_VARS, "TEXT"),
+            new ColumnDef(MachineProperty.VK_DRIVER, "TEXT"),
             new ColumnDef(MachineProperty.TCG_BUFFER, "INTEGER"),
             new ColumnDef(MachineProperty.STORAGE_DEVICES, "TEXT"),
             new ColumnDef(MachineProperty.SERIAL_PORTS, "TEXT"),
@@ -239,6 +240,7 @@ public class MachineOpenHelper extends SQLiteOpenHelper implements IMachineDatab
         stateValues.put(MachineProperty.NETCONFIG.name(), machine.getNetwork());
         stateValues.put(MachineProperty.NICCONFIG.name(), machine.getNetworkCard());
         stateValues.put(MachineProperty.VGA.name(), machine.getVga());
+        stateValues.put(MachineProperty.VK_DRIVER.name(), machine.getVkDriver());
         stateValues.put(MachineProperty.VIDEO_MEMORY.name(), machine.getVideoMemory());
         stateValues.put(MachineProperty.VENUS_HOST_MEM.name(), machine.getVenusHostMem());
         stateValues.put(MachineProperty.DISABLE_ACPI.name(), machine.getDisableAcpi());
@@ -401,6 +403,7 @@ public class MachineOpenHelper extends SQLiteOpenHelper implements IMachineDatab
             myMachine.setBiosType(getStringCol(cur, MachineProperty.BIOS_TYPE));
             myMachine.setBiosCode(getStringCol(cur, MachineProperty.BIOS_CODE));
             myMachine.setBiosVars(getStringCol(cur, MachineProperty.BIOS_VARS));
+            myMachine.setVkDriver(getStringCol(cur, MachineProperty.VK_DRIVER));
             myMachine.setTcgBuffer(getIntCol(cur, MachineProperty.TCG_BUFFER));
             myMachine.setDns(getStringCol(cur, MachineProperty.DNS));
             myMachine.setBootMenu(getIntCol(cur, MachineProperty.BOOT_MENU));

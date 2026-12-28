@@ -52,10 +52,8 @@ import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.graphics.Insets;
 import androidx.core.view.MenuItemCompat;
-import androidx.annotation.NonNull;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowCompat;
-import androidx.core.view.WindowInsetsAnimationCompat;
 import androidx.core.view.WindowInsetsCompat;
 import androidx.core.view.WindowInsetsControllerCompat;
 
@@ -69,6 +67,7 @@ import com.max2idea.android.qube.files.FileUtils;
 import com.max2idea.android.qube.keyboard.KeySymMap;
 import com.max2idea.android.qube.keyboard.KeyboardLayoutDialog;
 import com.max2idea.android.qube.keyboard.KeyboardUtils;
+import com.max2idea.android.qube.keymapper.KeyMapManager;
 import com.max2idea.android.qube.virtualkeys.VirtualKeys;
 import com.max2idea.android.qube.log.Logger;
 import com.max2idea.android.qube.machine.Machine;
@@ -96,13 +95,15 @@ import java.io.IOException;
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
 import java.util.Date;
-import java.util.List;
 import java.util.Locale;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 public class QubeQGEActivity extends AppCompatActivity
         implements VirtualKeys.OnSendKeyEventListener,
+        KeyMapManager.OnSendKeyEventListener,
+        KeyMapManager.OnSendMouseEventListener,
+        KeyMapManager.OnUnhandledTouchEventListener,
         MachineController.OnMachineStatusChangeListener,
         MachineController.OnEventListener {
     public static final int KEYBOARD = 10000;
@@ -126,6 +127,7 @@ public class QubeQGEActivity extends AppCompatActivity
     public AudioManager am;
     protected int maxVolume;
     private VirtualKeys mVirtualKeys;
+    private KeyMapManager mKeyMapManager;
     private ViewListener viewListener;
     private boolean quit = false;
     private View mGap;
@@ -209,6 +211,8 @@ public class QubeQGEActivity extends AppCompatActivity
             mSurface.reloadPointerSpeed();
         if (mVirtualKeys != null)
             mVirtualKeys.reloadLayout();
+        if (mKeyMapManager != null)
+            mKeyMapManager.reloadProfiles();
         ActionBar bar = getSupportActionBar();
         if (bar != null && QubeSettingsManager.getAlwaysShowMenuToolbar(this))
             bar.show();
@@ -229,6 +233,13 @@ public class QubeQGEActivity extends AppCompatActivity
     private void removeListeners() {
         MachineController.getInstance().removeOnStatusChangeListener(this);
         MachineController.getInstance().removeOnEventListener(this);
+        if (mKeyMapManager != null) {
+            // release first while the listeners can still deliver the key ups
+            mKeyMapManager.release();
+            mKeyMapManager.setOnSendKeyEventListener(null);
+            mKeyMapManager.setOnSendMouseEventListener(null);
+            mKeyMapManager.setOnUnhandledTouchEventListener(null);
+        }
         setViewListener(null);
     }
 
@@ -276,6 +287,9 @@ public class QubeQGEActivity extends AppCompatActivity
             keyboardInsetHandler.removeCallbacks(closeVirtualKeysRunnable);
             mVirtualKeys.toggle();
             virtualKeysAutoOpened = false;
+        } else if (item.getItemId() == R.id.itemKeyboardMapper) {
+            if (mKeyMapManager != null)
+                mKeyMapManager.showProfileDialog();
         } else if (item.getItemId() == R.id.itemSendText) {
             promptSendText();
         } else if (item.getItemId() == R.id.itemScreenshot) {
@@ -648,7 +662,7 @@ public class QubeQGEActivity extends AppCompatActivity
             actionShow = MenuItem.SHOW_AS_ACTION_ALWAYS;
         }
 
-        if (MachineController.getInstance().getMachine().getSoundCard() == null) {
+        if (MachineController.getInstance().getMachine().getSoundCard() == null || MachineController.getInstance().getMachine().getSoundCard().equalsIgnoreCase(Config.NONE)) {
             MenuItem volumeItem = menu.findItem(R.id.itemVolume);
             if (volumeItem != null) {
                 menu.removeItem(volumeItem.getItemId());
@@ -689,6 +703,10 @@ public class QubeQGEActivity extends AppCompatActivity
             }
             return true;
         } else {
+            // Let active key mapper profile handle physical gamepad buttons first
+            if (mKeyMapManager != null && mKeyMapManager.handleExternalKeyEvent(event)) {
+                return true;
+            }
             return super.dispatchKeyEvent(event);
         }
     }
@@ -953,16 +971,22 @@ public class QubeQGEActivity extends AppCompatActivity
         mVirtualKeysContainer = findViewById(R.id.virtual_keys_container);
 
         mVirtualKeys = new VirtualKeys(this, mSurface, mVirtualKeysContainer, this);
+        setupKeyMapManager();
 
         initKeyboardInsets();
 
         updateLayout(getResources().getConfiguration().orientation);
     }
 
+    private void setupKeyMapManager() {
+        mKeyMapManager = new KeyMapManager(this);
+        mKeyMapManager.setOnSendKeyEventListener(this);
+        mKeyMapManager.setOnSendMouseEventListener(this);
+        mKeyMapManager.setOnUnhandledTouchEventListener(this);
+    }
+
     // Pad mTopLayout bottom to lift virtual_keys_container above keyboard, with listener on main_layout to catch insets early
     private int imeBottomInset = 0;
-    private int navBarBottomInset = 0;
-    private boolean imeAnimationRunning = false;
 
     private void initKeyboardInsets() {
         View root = findViewById(R.id.main_layout);
@@ -976,56 +1000,31 @@ public class QubeQGEActivity extends AppCompatActivity
         final View toolbar = findViewById(R.id.toolbar);
         ViewCompat.setOnApplyWindowInsetsListener(root, (v, insets) -> {
             Insets navBars = insets.getInsets(WindowInsetsCompat.Type.navigationBars());
+            Insets navBarsIgnored = insets.getInsetsIgnoringVisibility(WindowInsetsCompat.Type.navigationBars());
+            Insets statusBars = insets.getInsets(WindowInsetsCompat.Type.statusBars());
+            Insets statusBarsIgnored = insets.getInsetsIgnoringVisibility(WindowInsetsCompat.Type.statusBars());
             Insets cutout = insets.getInsets(WindowInsetsCompat.Type.displayCutout());
             Insets imeInsets = insets.getInsets(WindowInsetsCompat.Type.ime());
 
-            // Pad MaterialToolbar (not AppBarLayout) so hiding the ActionBar collapses the cutout strip to 0px
+            // Pad MaterialToolbar so hiding the ActionBar collapses the cutout strip to 0px
+            int topPad = cutout.top;
+            if (currentOrientation == Configuration.ORIENTATION_LANDSCAPE) {
+                topPad = Math.max(cutout.top, statusBarsIgnored.top - statusBars.top);
+            }
+
             if (toolbar != null) {
-                toolbar.setPadding(cutout.left, cutout.top, cutout.right, 0);
+                toolbar.setPadding(
+                        Math.max(cutout.left, navBarsIgnored.left - navBars.left),
+                        topPad,
+                        Math.max(cutout.right, navBarsIgnored.right - navBars.right),
+                        0);
             }
             v.setPadding(navBars.left, 0, navBars.right, navBars.bottom);
-            navBarBottomInset = navBars.bottom;
             imeBottomInset = Math.max(0, imeInsets.bottom - navBars.bottom);
-            if (!imeAnimationRunning) {
-                applyKeyboardInset(imeBottomInset);
-            }
+            applyKeyboardInset(imeBottomInset);
             updateToolbarForKeyboard(insets.isVisible(WindowInsetsCompat.Type.ime()));
             return insets;
         });
-
-        ViewCompat.setWindowInsetsAnimationCallback(root,
-                new WindowInsetsAnimationCompat.Callback(
-                        WindowInsetsAnimationCompat.Callback.DISPATCH_MODE_CONTINUE_ON_SUBTREE) {
-                    @Override
-                    public void onPrepare(@NonNull WindowInsetsAnimationCompat animation) {
-                        if ((animation.getTypeMask() & WindowInsetsCompat.Type.ime()) != 0) {
-                            imeAnimationRunning = true;
-                        }
-                    }
-
-                    @NonNull
-                    @Override
-                    public WindowInsetsCompat onProgress(
-                            @NonNull WindowInsetsCompat insets,
-                            @NonNull List<WindowInsetsAnimationCompat> runningAnimations) {
-                        for (WindowInsetsAnimationCompat anim : runningAnimations) {
-                            if ((anim.getTypeMask() & WindowInsetsCompat.Type.ime()) != 0) {
-                                int imeBottom = insets.getInsets(WindowInsetsCompat.Type.ime()).bottom;
-                                applyKeyboardInset(Math.max(0, imeBottom - navBarBottomInset));
-                                break;
-                            }
-                        }
-                        return insets;
-                    }
-
-                    @Override
-                    public void onEnd(@NonNull WindowInsetsAnimationCompat animation) {
-                        if ((animation.getTypeMask() & WindowInsetsCompat.Type.ime()) != 0) {
-                            imeAnimationRunning = false;
-                            applyKeyboardInset(imeBottomInset);
-                        }
-                    }
-                });
     }
 
     private void applyKeyboardInset(int bottom) {
@@ -1137,6 +1136,30 @@ public class QubeQGEActivity extends AppCompatActivity
     }
 
     @Override
+    public void onSendMouseEvent(int button, boolean down) {
+        sendMouseEvent(button, down ? MotionEvent.ACTION_DOWN : MotionEvent.ACTION_UP, MotionEvent.TOOL_TYPE_FINGER, 0, 0);
+    }
+
+    @Override
+    public void OnUnhandledTouchEvent(MotionEvent event) {
+        // move from overlay coordinates to window or vm surface coordinates
+        int[] from = new int[2];
+        int[] to = new int[2];
+        if (mKeyMapManager != null && mKeyMapManager.keySurfaceView != null)
+            mKeyMapManager.keySurfaceView.getLocationInWindow(from);
+        boolean relative = isRelativeMode(event.getToolType(0));
+        if (!relative)
+            mSurface.getLocationInWindow(to);
+        MotionEvent moved = MotionEvent.obtain(event);
+        moved.offsetLocation(from[0] - to[0], from[1] - to[1]);
+        if (relative)
+            processTrackPadEvents(moved);
+        else
+            mSurface.onTouchProcess(mSurface, moved);
+        moved.recycle();
+    }
+
+    @Override
     public boolean onTouchEvent(MotionEvent event) {
         processTrackPadEvents(event);
         return true;
@@ -1182,6 +1205,9 @@ public class QubeQGEActivity extends AppCompatActivity
     }
 
     public void updateLayout(int orientation) {
+        if (mKeyMapManager != null) {
+            mKeyMapManager.setOverlayAllowed(orientation != Configuration.ORIENTATION_PORTRAIT);
+        }
         if (mGap == null)
             return;
         // center by default, in portrait push wide (3:2 or wider) vm screens to the top

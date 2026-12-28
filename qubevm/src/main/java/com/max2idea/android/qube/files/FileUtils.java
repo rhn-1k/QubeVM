@@ -708,6 +708,10 @@ public class FileUtils {
     public static String convertFilePath(String text) {
         try {
             text = FileUtils.getFullPathFromDocumentFilePath(text);
+            int slash = text.lastIndexOf('/');
+            if (slash >= 0) {
+                text = text.substring(slash + 1);
+            }
         } catch (Exception ex) {
             if (Config.debug)
                 ex.printStackTrace();

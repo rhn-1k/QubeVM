@@ -53,6 +53,7 @@ public class Machine {
     private String bootDevice = Config.DEFAULT;
     private int bootMenu;
     private String bios;
+    private String vkDriver;
     private String biosType = Config.DEFAULT;
     private String biosCode;
     private String biosVars;
@@ -291,6 +292,17 @@ public class Machine {
         if (this.bios == null || !this.bios.equals(bios)) {
             this.bios = bios;
             notifyChanged(MachineProperty.BIOS, bios);
+        }
+    }
+
+    public String getVkDriver() {
+        return vkDriver;
+    }
+
+    void setVkDriver(String vkDriver) {
+        if (this.vkDriver == null || !this.vkDriver.equals(vkDriver)) {
+            this.vkDriver = vkDriver;
+            notifyChanged(MachineProperty.VK_DRIVER, vkDriver);
         }
     }
 
@@ -695,7 +707,7 @@ public class Machine {
     public enum FileType {
         CDROM, FDA, FDB, USB,
         HDA, HDB, HDC, HDD, SHARED_DIR,
-        KERNEL, INITRD, DTB, BIOS, BIOS_CODE, BIOS_VARS,
+        KERNEL, INITRD, DTB, BIOS, BIOS_CODE, BIOS_VARS, VK_DRIVER,
         IMAGE_DIR, LOG_DIR
     }
 

@@ -4,9 +4,11 @@ Copyright (C) Rhn 2026
  */
 package com.max2idea.android.qube.jni;
 
+import com.max2idea.android.qube.files.VkDrivers;
 import android.content.Context;
 import android.content.Intent;
-import android.os.Bundle;
+import android.system.ErrnoException;
+import android.system.Os;
 import android.util.Log;
 import android.view.Gravity;
 
@@ -75,8 +77,7 @@ class VMExecutor extends MachineExecutor {
 
     // Translate to QEMU format
     private String getSoundCard() {
-        if (Config.enableQGESound && getMachine().getSoundCard() != null
-                && !getMachine().getSoundCard().toLowerCase().equals("none"))
+        if (Config.enableQGESound && getMachine().getSoundCard() != null && !getMachine().getSoundCard().equalsIgnoreCase(Config.NONE))
             return getMachine().getSoundCard();
         return null;
     }
@@ -513,7 +514,7 @@ class VMExecutor extends MachineExecutor {
         }
     }
 
-    // QUBE: bundled qube bios runs only when bios type is default and no bios file is selected
+    // Bundled qube bios runs only when bios type is default and no bios file is selected
     private boolean isDefaultBios() {
         if (QubeApplication.arch != Config.Arch.x86 && QubeApplication.arch != Config.Arch.x86_64) {
             return false;
@@ -529,7 +530,7 @@ class VMExecutor extends MachineExecutor {
         return Config.NONE.equalsIgnoreCase(bios.trim()) || Config.DEFAULT.equalsIgnoreCase(bios.trim());
     }
 
-    // QUBE: keep the bios setup settings of the default bios in one shared file so they survive a shutdown
+    // Keep the bios setup settings of the default bios in one shared file so they survive a shutdown
     private void addBiosCmos(ArrayList<String> paramsList) {
         if (!isDefaultBios()) {
             return;
@@ -853,10 +854,6 @@ class VMExecutor extends MachineExecutor {
         }
     }
 
-    private void addAhciController(ArrayList<String> paramsList) {
-        addAhciControllerWithId(paramsList, AHCI_ID);
-    }
-
     private void addAhciControllerWithId(ArrayList<String> paramsList, String id) {
         String dev = "ich9-ahci,id=" + id;
         if (!paramsList.contains(dev)) {
@@ -988,11 +985,58 @@ class VMExecutor extends MachineExecutor {
      *
      * @return String from the native code vm-executor-jni.cpp
      */
+    // Resolves the picked custom Vulkan driver for QUBE_VK_DRIVER
+    private String prepareVkDriver() throws IOException {
+        Machine machine = getMachine();
+        if (machine == null || !GraphicsCapabilities.supportsCustomVkDriver(machine.getVga())) {
+            return null;
+        }
+        String picked = machine.getVkDriver();
+        if (picked == null || picked.trim().isEmpty()) {
+            return null;
+        }
+
+        // imported drivers are used in place without copying
+        String decoded = FileUtils.decodeDocumentFilePath(picked);
+        if (VkDrivers.isImported(decoded)) {
+            if (!new File(decoded).exists()) {
+                throw new IOException("Vulkan driver was removed: " + decoded);
+            }
+            return decoded;
+        }
+
+        // machines saved before importing existed get imported on first start
+        File target = VkDrivers.getTarget(QubeApplication.getInstance(), picked);
+        if (target.exists()) {
+            return target.getAbsolutePath();
+        }
+        return VkDrivers.importDriver(QubeApplication.getInstance(), picked);
+    }
+
     public String start() {
         String res = null;
         try {
             String[] params = prepareParams(QubeApplication.getInstance());
             printParams(params);
+
+            String vkDriverPath;
+            try {
+                vkDriverPath = prepareVkDriver();
+            } catch (IOException e) {
+                Log.e(TAG, "Failed to prepare custom Vulkan driver: " + e.getMessage(), e);
+                ToastUtils.toastLong(QubeApplication.getInstance(),
+                        QubeApplication.getInstance().getString(R.string.vk_driver_corrupt));
+                return res;
+            }
+            try {
+                if (vkDriverPath != null) {
+                    Os.setenv("QUBE_VK_DRIVER", vkDriverPath, true);
+                } else {
+                    Os.unsetenv("QUBE_VK_DRIVER");
+                }
+            } catch (ErrnoException e) {
+                Log.w(TAG, "Failed to update QUBE_VK_DRIVER: " + e.getMessage());
+            }
 
             QmpClient.setExternal(QubeSettingsManager.getEnableExternalQMP(QubeApplication.getInstance()));
             String libFilename = getQemuLibrary();

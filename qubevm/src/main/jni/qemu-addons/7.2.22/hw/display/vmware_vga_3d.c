@@ -956,7 +956,7 @@ static void vmsvga3d_gbo_cache_run(VMSVGA3DGBORun *run)
     }
 
     run_size = (uint64_t)run->pages * VMSVGA3D_GBO_PAGE_SIZE;
-    // qube: Zero MemoryRegionCache directly in QEMU 7.2.22
+    // QUBE: Zero MemoryRegionCache directly in QEMU 7.2.22
     memset(&run->cache, 0, sizeof(run->cache));
 
     /*
@@ -971,7 +971,7 @@ static void vmsvga3d_gbo_cache_run(VMSVGA3DGBORun *run)
     }
     if ((uint64_t)cached_size != run_size) {
         address_space_cache_destroy(&run->cache);
-        // qube: Zero MemoryRegionCache directly in QEMU 7.2.22
+        // QUBE: Zero MemoryRegionCache directly in QEMU 7.2.22
         memset(&run->cache, 0, sizeof(run->cache));
         return;
     }

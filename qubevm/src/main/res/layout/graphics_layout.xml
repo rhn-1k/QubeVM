@@ -87,7 +87,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_gravity="center_vertical"
-                android:text="@string/video_display_label"
+                android:text="@string/summary_video_card"
                 android:textSize="15sp" />
 
             <ImageView
@@ -98,13 +98,48 @@
                 android:layout_marginStart="8dp"
                 android:background="?attr/selectableItemBackgroundBorderless"
                 android:clickable="true"
-                android:contentDescription="@string/videoDisplayInfoTitle"
+                android:contentDescription="@string/summary_video_card"
                 android:focusable="true"
                 android:padding="2dp"
                 android:src="@drawable/info_24px" />
 
             <Spinner
                 android:id="@+id/vgacfgval"
+                android:layout_width="fill_parent"
+                android:layout_height="wrap_content"
+                android:layout_gravity="center_vertical"
+                android:gravity="right"
+                android:singleLine="true"
+                android:text=""
+                android:textSize="15sp" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/vkdriverl"
+            android:layout_width="fill_parent"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center_vertical"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:visibility="gone">
+
+            <ImageView
+                android:layout_width="48dp"
+                android:layout_height="48dp"
+                android:layout_gravity="center_vertical"
+                android:paddingRight="5dp"
+                android:src="@drawable/ic_vulkan" />
+
+            <TextView
+                android:id="@+id/vkdriverStr"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="center_vertical"
+                android:text="@string/vk_driver_label"
+                android:textSize="15sp" />
+
+            <Spinner
+                android:id="@+id/vkdriverval"
                 android:layout_width="fill_parent"
                 android:layout_height="wrap_content"
                 android:layout_gravity="center_vertical"

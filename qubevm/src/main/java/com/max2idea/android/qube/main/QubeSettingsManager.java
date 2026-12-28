@@ -4,6 +4,8 @@ Copyright (C) Rhn 2026
  */
 package com.max2idea.android.qube.main;
 
+import java.io.File;
+import com.max2idea.android.qube.files.VkDrivers;
 import android.annotation.SuppressLint;
 import android.app.Activity;
 import android.content.Context;
@@ -18,9 +20,7 @@ import java.util.Map;
 import java.util.Set;
 import android.content.Intent;
 import android.content.SharedPreferences;
-import android.content.pm.PackageInfo;
 import android.content.res.Configuration;
-import android.os.Build;
 import android.os.Bundle;
 import android.os.Environment;
 import androidx.appcompat.app.AlertDialog;
@@ -34,15 +34,18 @@ import androidx.preference.PreferenceManager;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.qube.emu.lib.R;
 import com.max2idea.android.qube.toast.ToastUtils;
-import com.max2idea.android.qube.machine.MachineController;
+import java.util.HashSet;
+import com.max2idea.android.qube.machine.Machine;
 import com.max2idea.android.qube.machine.MachineFilePaths;
+import com.max2idea.android.qube.machine.MachineOpenHelper;
+import com.max2idea.android.qube.machine.MachineProperty;
 import com.max2idea.android.qube.utils.EdgeToEdgeUtils;
 import com.max2idea.android.qube.utils.ThemeUtils;
 import com.max2idea.android.qube.utils.ToolbarUtils;
+import com.max2idea.android.qube.keymapper.KeyMapperEditorActivity;
 import com.max2idea.android.qube.virtualkeys.VirtualKeysEditorActivity;
 
 public class QubeSettingsManager extends AppCompatActivity {
-    private static final String TAG = "QubeSettingsManager";
     private SettingsFragment settingsFragment;
 
     private static Bundle readRemotePrefs(Context context) {
@@ -296,6 +299,14 @@ public class QubeSettingsManager extends AppCompatActivity {
             });
         }
 
+        Preference manageVkDrivers = settingsFragment.findPreference("manageVkDrivers");
+        if (manageVkDrivers != null) {
+            manageVkDrivers.setOnPreferenceClickListener(preference -> {
+                showVkDriversDialog();
+                return true;
+            });
+        }
+
         // App language
         Preference appLanguage = settingsFragment.findPreference("appLanguage");
         if (appLanguage != null) {
@@ -312,6 +323,15 @@ public class QubeSettingsManager extends AppCompatActivity {
         if (customizeVirtualKeys != null) {
             customizeVirtualKeys.setOnPreferenceClickListener(preference -> {
                 startActivity(new Intent(QubeSettingsManager.this, VirtualKeysEditorActivity.class));
+                return true;
+            });
+        }
+
+        // Key Mapper Customize layout
+        Preference customizeKeyMapper = settingsFragment.findPreference("customizeKeyMapper");
+        if (customizeKeyMapper != null) {
+            customizeKeyMapper.setOnPreferenceClickListener(preference -> {
+                startActivity(new Intent(QubeSettingsManager.this, KeyMapperEditorActivity.class));
                 return true;
             });
         }
@@ -375,6 +395,66 @@ public class QubeSettingsManager extends AppCompatActivity {
         }
     }
 
+    // lets the user tick imported vulkan drivers and delete them
+    private void showVkDriversDialog() {
+        final ArrayList<String> paths = VkDrivers.list();
+        if (paths.isEmpty()) {
+            ToastUtils.toastShort(this, getString(R.string.NoVkDrivers));
+            return;
+        }
+        final String[] names = new String[paths.size()];
+        final boolean[] checked = new boolean[paths.size()];
+        for (int i = 0; i < names.length; i++) {
+            names[i] = new File(paths.get(i)).getName();
+        }
+        AlertDialog dialog = new MaterialAlertDialogBuilder(this)
+                .setTitle(R.string.ManageVkDrivers)
+                .setMultiChoiceItems(names, checked, (d, which, isChecked) -> checked[which] = isChecked)
+                .setPositiveButton(R.string.Delete, (d, which) -> {
+                    HashSet<String> deleted = new HashSet<>();
+                    for (int i = 0; i < checked.length; i++) {
+                        if (checked[i]) {
+                            File file = new File(paths.get(i));
+                            if (file.delete() || !file.exists()) {
+                                deleted.add(file.getAbsolutePath());
+                            }
+                        }
+                    }
+                    if (!deleted.isEmpty()) {
+                        clearDeletedVkDrivers(deleted);
+                    }
+                })
+                .setNeutralButton(R.string.SelectAllDrivers, null)
+                .setNegativeButton(R.string.Cancel, null)
+                .show();
+        // set after show so select all keeps the dialog open
+        dialog.getButton(AlertDialog.BUTTON_NEUTRAL).setOnClickListener(v -> {
+            for (int i = 0; i < checked.length; i++) {
+                checked[i] = true;
+                dialog.getListView().setItemChecked(i, true);
+            }
+        });
+    }
+
+    // clears removed vulkan drivers from every saved machine referencing them
+    private void clearDeletedVkDrivers(HashSet<String> deleted) {
+        MachineOpenHelper db = MachineOpenHelper.getInstance();
+        ArrayList<String> names = db.getMachineNames();
+        if (names == null) {
+            return;
+        }
+        for (String name : names) {
+            Machine machine = db.getMachine(name);
+            if (machine == null) {
+                continue;
+            }
+            String driver = machine.getVkDriver();
+            if (driver != null && deleted.contains(new File(driver).getAbsolutePath())) {
+                db.updateMachineField(machine, MachineProperty.VK_DRIVER, "");
+            }
+        }
+    }
+
     public void promptClearDirHistory(final Activity activity) {
         new MaterialAlertDialogBuilder(activity)
                 .setTitle(getString(R.string.ClearDirHistory))
@@ -385,6 +465,45 @@ public class QubeSettingsManager extends AppCompatActivity {
                 })
                 .setNegativeButton(getString(R.string.Cancel), null)
                 .show();
+    }
+
+    // Key Mapper
+    public static String getKeyMapperProfilesJson(Context context) {
+        return getPrefString(context, "keyMapperProfilesJson", "");
+    }
+
+    public static void setKeyMapperProfilesJson(Context context, String json) {
+        SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(context);
+        SharedPreferences.Editor edit = prefs.edit();
+        edit.putString("keyMapperProfilesJson", json != null ? json : "");
+        edit.apply();
+    }
+
+    public static String getKeyMapperActiveProfile(Context context) {
+        return getPrefString(context, "keyMapperActiveProfile", "");
+    }
+
+    public static void setKeyMapperActiveProfile(Context context, String name) {
+        String value = "";
+        if (name != null) {
+            value = name;
+        }
+        // the vm process must write to the main process since reads come from there
+        if (QubeApplication.isVmProcess()) {
+            Bundle extras = new Bundle();
+            extras.putString("keyMapperActiveProfile", value);
+            try {
+                context.getContentResolver().call(SettingsProvider.getUri(context),
+                        SettingsProvider.METHOD_PUT_STRINGS, null, extras);
+            } catch (Exception e) {
+                e.printStackTrace();
+            }
+            return;
+        }
+        SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(context);
+        SharedPreferences.Editor edit = prefs.edit();
+        edit.putString("keyMapperActiveProfile", value);
+        edit.apply();
     }
 
     // Virtual Keys
@@ -424,6 +543,7 @@ public class QubeSettingsManager extends AppCompatActivity {
     // so runtime settings changes apply without restarting the VM
     public static class SettingsProvider extends ContentProvider {
         public static final String METHOD_GET_ALL = "getAll";
+        public static final String METHOD_PUT_STRINGS = "putStrings";
 
         public static Uri getUri(Context context) {
             return Uri.parse("content://" + context.getPackageName() + ".settings");
@@ -437,10 +557,21 @@ public class QubeSettingsManager extends AppCompatActivity {
         @Nullable
         @Override
         public Bundle call(@NonNull String method, @Nullable String arg, @Nullable Bundle extras) {
-            if (!METHOD_GET_ALL.equals(method) || getContext() == null) {
+            if (getContext() == null) {
                 return null;
             }
             SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(getContext());
+            if (METHOD_PUT_STRINGS.equals(method) && extras != null) {
+                SharedPreferences.Editor edit = prefs.edit();
+                for (String key : extras.keySet()) {
+                    edit.putString(key, extras.getString(key));
+                }
+                edit.apply();
+                return null;
+            }
+            if (!METHOD_GET_ALL.equals(method)) {
+                return null;
+            }
             Bundle out = new Bundle();
             for (Map.Entry<String, ?> entry : prefs.getAll().entrySet()) {
                 String key = entry.getKey();

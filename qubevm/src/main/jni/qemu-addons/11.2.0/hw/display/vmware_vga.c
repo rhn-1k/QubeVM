@@ -4910,7 +4910,7 @@ static inline void vmsvga_cursor_define(struct vmsvga_state_s *s,
                                         struct vmsvga_cursor_definition_s *c)
 {
     if (vmsvga_cursor_source_set(s, c, false)) {
-        // qube: Activate defined cursor when Cursor Bypass 3 guests skip SVGA_CMD_DISPLAY_CURSOR and SVGA_REG_DEAD
+        // QUBE: Activate defined cursor when Cursor Bypass 3 guests skip SVGA_CMD_DISPLAY_CURSOR and SVGA_REG_DEAD
         if (!s->mob_cursor_active && !s->cursor_id_pending &&
             vmsvga_cursor_cache_get(s, s->active_cursor) == NULL) {
             s->cursor = c->id;
@@ -4926,7 +4926,7 @@ vmsvga_rgba_cursor_define(struct vmsvga_state_s *s,
                           struct vmsvga_cursor_definition_s *c)
 {
     if (vmsvga_cursor_source_set(s, c, true)) {
-        // qube: Activate defined cursor when Cursor Bypass 3 guests skip SVGA_CMD_DISPLAY_CURSOR and SVGA_REG_DEAD
+        // QUBE: Activate defined cursor when Cursor Bypass 3 guests skip SVGA_CMD_DISPLAY_CURSOR and SVGA_REG_DEAD
         if (!s->mob_cursor_active && !s->cursor_id_pending &&
             vmsvga_cursor_cache_get(s, s->active_cursor) == NULL) {
             s->cursor = c->id;
@@ -8689,7 +8689,7 @@ static inline void vmsvga_publish_fifo_registers(struct vmsvga_state_s *s)
         return;
     }
 
-    // qube: seed host fifo caps and 3d hwversion when fifo_min is still 0
+    // QUBE: Seed host fifo caps and 3d hwversion when fifo_min is still 0
     // so win2k svga miniport sees them before config_done
     if (!s->config && le32_to_cpu(s->fifo[SVGA_FIFO_MIN]) == 0 &&
         (uint64_t)SVGA_FIFO_EXTENDED_MANDATORY_REGS * sizeof(uint32_t) <=

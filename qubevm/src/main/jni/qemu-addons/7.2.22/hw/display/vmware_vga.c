@@ -4901,7 +4901,7 @@ static inline void vmsvga_cursor_define(struct vmsvga_state_s *s,
                                         struct vmsvga_cursor_definition_s *c)
 {
     if (vmsvga_cursor_source_set(s, c, false)) {
-        // qube: Activate defined cursor when Cursor Bypass 3 guests skip SVGA_CMD_DISPLAY_CURSOR and SVGA_REG_DEAD
+        // QUBE: Activate defined cursor when Cursor Bypass 3 guests skip SVGA_CMD_DISPLAY_CURSOR and SVGA_REG_DEAD
         if (!s->mob_cursor_active && !s->cursor_id_pending &&
             vmsvga_cursor_cache_get(s, s->active_cursor) == NULL) {
             s->cursor = c->id;
@@ -4917,7 +4917,7 @@ vmsvga_rgba_cursor_define(struct vmsvga_state_s *s,
                           struct vmsvga_cursor_definition_s *c)
 {
     if (vmsvga_cursor_source_set(s, c, true)) {
-        // qube: Activate defined cursor when Cursor Bypass 3 guests skip SVGA_CMD_DISPLAY_CURSOR and SVGA_REG_DEAD
+        // QUBE: Activate defined cursor when Cursor Bypass 3 guests skip SVGA_CMD_DISPLAY_CURSOR and SVGA_REG_DEAD
         if (!s->mob_cursor_active && !s->cursor_id_pending &&
             vmsvga_cursor_cache_get(s, s->active_cursor) == NULL) {
             s->cursor = c->id;
@@ -5532,7 +5532,7 @@ static void vmsvga_trace_vga_state(struct vmsvga_state_s *s,
                                     const char *reason)
 {
     DisplaySurface *surface;
-    // qube: Use VGACommonState offsets directly in QEMU 7.2.22
+    // QUBE: Use VGACommonState offsets directly in QEMU 7.2.22
     uint32_t render_line_offset = 0;
     uint32_t render_start_addr = 0;
     uint32_t render_line_compare = 0;
@@ -5586,7 +5586,7 @@ static void vmsvga_trace_vga_state(struct vmsvga_state_s *s,
     if (s->vga.get_bpp != NULL) {
         render_bpp = s->vga.get_bpp(&s->vga);
     }
-    // qube: QEMU 7.2.22 uses get_offsets instead of get_params
+    // QUBE: QEMU 7.2.22 uses get_offsets instead of get_params
     if (s->vga.get_offsets != NULL) {
         s->vga.get_offsets(&s->vga, &render_line_offset, &render_start_addr,
                            &render_line_compare);
@@ -8290,7 +8290,7 @@ vmsvga_scan_vram_dirty(struct vmsvga_state_s *s,
         return;
     }
 
-    // qube: Use runtime host page size because TARGET_PAGE_SIZE is poisoned in QEMU 7.2.22
+    // QUBE: Use runtime host page size because TARGET_PAGE_SIZE is poisoned in QEMU 7.2.22
     const hwaddr page_size = (hwaddr)qemu_host_page_size;
 
     if (bar1_trace != NULL &&
@@ -8688,7 +8688,7 @@ static inline void vmsvga_publish_fifo_registers(struct vmsvga_state_s *s)
         return;
     }
 
-    // qube: seed host fifo caps and 3d hwversion when fifo_min is still 0
+    // QUBE: Seed host fifo caps and 3d hwversion when fifo_min is still 0
     // so win2k svga miniport sees them before config_done
     if (!s->config && le32_to_cpu(s->fifo[SVGA_FIFO_MIN]) == 0 &&
         (uint64_t)SVGA_FIFO_EXTENDED_MANDATORY_REGS * sizeof(uint32_t) <=
@@ -10899,7 +10899,7 @@ static int vmsvga_pre_save(void *opaque)
     return 0;
 }
 
-// qube: VMStateDescription.post_save returns int in QEMU 7.2.22
+// QUBE: VMStateDescription.post_save returns int in QEMU 7.2.22
 static int vmsvga_post_save(void *opaque)
 {
     struct vmsvga_state_s *s = opaque;

@@ -273,8 +273,9 @@
 
     <!-- Graphics section -->
     <string name="section_graphics">Графика</string>
-    <string name="video_display_label">Видеодисплей</string>
     <string name="video_memory_label">Видеопамять</string>
+    <string name="vk_driver_label">Драйвер Vulkan</string>
+    <string name="vk_driver_corrupt">Драйвер повреждён, невозможно запустить ВМ</string>
     <string name="venus_host_mem_label">Память хоста Venus</string>
     <string name="use_venus_accelerator_label">Ускоритель Venus</string>
     <string name="virgl_requires_qge">Для 3D-ускорения используется дисплей QGE. Qube переключился на него</string>
@@ -293,7 +294,6 @@
     <string name="error_reading_resolutions">Не удалось прочитать разрешения экрана из BIOS</string>
     <string name="invalid_resolution">Введите корректную ширину и высоту</string>
     <string name="no_resolutions">В BIOS не найдено разрешений</string>
-    <string name="videoDisplayInfoTitle">Видеодисплей</string>
     <string name="videoDisplayInfoMessage"><![CDATA[
         <b>std (x86, ARM, PowerPC)</b> является стандартным и стабильным вариантом, поставляемым вместе с QEMU<br/><br/>
         <b>cirrus (x86)</b> подходит для старых операционных систем 90-х годов<br/><br/>
@@ -371,6 +371,7 @@
     <string name="summary_dtb">dtb</string>
     <string name="summary_append">append</string>
     <string name="summary_video_card">Видеокарта</string>
+    <string name="summary_driver">Драйвер</string>
     <string name="keyboard_layout">Раскладка клавиатуры</string>
     <string name="keyboard_layout_search">Поиск раскладок</string>
     <string name="keyboard_layout_empty">Раскладки не найдены</string>
@@ -417,4 +418,79 @@
     <string name="serial_clear">Очистить</string>
     <string name="serial_input_hint">Введите команду и нажмите «Отправить»…</string>
     <string name="more_errors">Ещё %d...</string>
+    <string name="ToggleKeyMapper">Раскладка клавиш</string>
+    <string name="EditKeyMapper">Изменить раскладку клавиш</string>
+    <string name="EditKeyMapperSummary">Открыть полноэкранный редактор с сеткой в альбомной ориентации</string>
+    <string name="KeyMapperSwitchProfile">Сменить профиль</string>
+    <string name="KeyMapperRenameProfile">Переименовать профиль</string>
+    <string name="AddKeyMapper">Новый профиль</string>
+    <string name="RemoveKeyMapper">Удалить профиль</string>
+    <string name="KeyMapper">Раскладка клавиш</string>
+    <string name="DeleteKeyMapper">Удалить этот профиль раскладки?</string>
+    <string name="Delete">Удалить</string>
+    <string name="KeyMapperName">Имя профиля</string>
+    <string name="TooManyKeysButtons">Выбрано слишком много клавиш или кнопок</string>
+    <string name="MapperExistsChooseAnotherName">Такой профиль уже есть, выберите другое имя</string>
+    <string name="UsingKeyMapper">Используется раскладка клавиш</string>
+    <string name="KeyMapperProfile">Профиль</string>
+    <string name="KeyMapperMoveToolbox">Переместить панель</string>
+    <string name="KeyMapperAddElement">Добавить элемент</string>
+    <string name="KeyMapperRemoveElement">Удалить элемент</string>
+    <string name="KeyMapperElementSettings">Настройки элемента</string>
+    <string name="KeyMapperSaveClose">Сохранить и закрыть</string>
+    <string name="KeyMapperShape">Форма</string>
+    <string name="KeyMapperScale">Размер</string>
+    <string name="KeyMapperOpacity">Непрозрачность</string>
+    <string name="KeyMapperCustomText">Свой текст</string>
+    <string name="KeyMapperToggleSwitch">Переключатель</string>
+    <string name="KeyMapperRepeatKey">Повтор при удержании</string>
+    <string name="KeyMapperBindings">Назначения</string>
+    <string name="KeyMapperAddBinding">Добавить назначение</string>
+    <string name="KeyMapperRemoveBinding">Удалить назначение</string>
+    <string name="KeyMapperSelectElementFirst">Сначала выберите элемент</string>
+    <string name="KeyMapperBindingNone">Нет</string>
+    <string name="KeyMapperBindingKeyboard">Клавиатура</string>
+    <string name="KeyMapperBindingMouse">Мышь</string>
+    <string name="KeyMapperShapeCircle">Круг</string>
+    <string name="KeyMapperShapeRect">Прямоугольник</string>
+    <string name="KeyMapperShapeRoundRect">Скруглённый прямоугольник</string>
+    <string name="KeyMapperShapeSquare">Квадрат</string>
+    <string name="KeyMapperExportProfile">Экспорт профиля</string>
+    <string name="KeyMapperImportProfile">Импорт профиля</string>
+    <string name="KeyMapperExportSuccess">Профиль экспортирован</string>
+    <string name="KeyMapperExportFailed">Не удалось экспортировать профиль</string>
+    <string name="KeyMapperImportSuccess">Профиль импортирован: %1$s</string>
+    <string name="KeyMapperImportFailed">Файл профиля повреждён или не читается</string>
+    <string name="KeyMapperType">Тип</string>
+    <string name="KeyMapperTypeButton">Кнопка</string>
+    <string name="KeyMapperTypeDpad">Крестовина</string>
+    <string name="KeyMapperTypeStick">Стик</string>
+    <string name="KeyMapperTypeTrackpad">Трекпад</string>
+    <string name="KeyMapperTypeRange">Диапазон кнопок</string>
+    <string name="KeyMapperTypeRadial">Радиальное меню</string>
+    <string name="KeyMapperRange">Диапазон</string>
+    <string name="KeyMapperRangeAz">От A до Z</string>
+    <string name="KeyMapperRange09">От 0 до 9</string>
+    <string name="KeyMapperRangeF1f12">От F1 до F12</string>
+    <string name="KeyMapperRangeNp0np9">От NP0 до NP9</string>
+    <string name="KeyMapperOrientation">Ориентация</string>
+    <string name="KeyMapperOrientationHorizontal">Горизонтальная</string>
+    <string name="KeyMapperOrientationVertical">Вертикальная</string>
+    <string name="KeyMapperIcon">Значок</string>
+    <string name="KeyMapperDuplicateProfile">Дублировать профиль</string>
+    <string name="KeyMapperDuplicateSuffix">Копия</string>
+    <string name="KeyMapperControllerBindings">Внешний контроллер</string>
+    <string name="KeyMapperAddControllerBinding">Добавить назначение</string>
+    <string name="KeyMapperTrackpadHint">TP</string>
+    <string name="VkDriverImport">Импортировать</string>
+    <string name="VkDriverImportFailed">Не удалось импортировать драйвер</string>
+    <string name="ManageVkDrivers">Драйверы Vulkan</string>
+    <string name="ManageVkDriversSummary">Удаление импортированных драйверов</string>
+    <string name="NoVkDrivers">Нет импортированных драйверов</string>
+    <string name="SelectAllDrivers">Выбрать все</string>
+    <string-array name="vkRowCountLabels">
+        <item>1 ряд</item>
+        <item>2 ряда</item>
+        <item>3 ряда</item>
+    </string-array>
 </resources>

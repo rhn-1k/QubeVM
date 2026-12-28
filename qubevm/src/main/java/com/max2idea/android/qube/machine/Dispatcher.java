@@ -79,6 +79,9 @@ public final class Dispatcher implements ViewListener {
             case BIOS_VARS:
                 machine.setBiosVars(convertString(property, value));
                 break;
+            case VK_DRIVER:
+                machine.setVkDriver(convertString(property, value));
+                break;
             case APPEND:
                 machine.setAppend(convertString(property, value));
                 break;

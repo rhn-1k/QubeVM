@@ -64,6 +64,12 @@
             </LinearLayout>
         </RelativeLayout>
 
+        <com.max2idea.android.qube.keymapper.KeyOverlayLayout
+            android:id="@+id/mapperOverlay"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:visibility="gone" />
+
         <include layout="@layout/virtual_keys" />
     </RelativeLayout>
 </LinearLayout>

@@ -42,6 +42,7 @@ public class MachineFilePaths {
                 addIfNotEmpty(inUse, m.getBios());
                 addIfNotEmpty(inUse, m.getBiosCode());
                 addIfNotEmpty(inUse, m.getBiosVars());
+                addIfNotEmpty(inUse, m.getVkDriver());
                 ArrayList<StorageDeviceConfig> drives = m.getStorageDevices();
                 if (drives != null) {
                     for (StorageDeviceConfig drive : drives) {

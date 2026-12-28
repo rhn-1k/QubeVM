@@ -8,8 +8,12 @@
         android:title="@string/showkbd_label" />
     <item
         android:id="@+id/itemVirtualKeys"
-        android:icon="@drawable/keyboard_mini_24px"
+        android:icon="@drawable/keyboard_onscreen_24px"
         android:title="@string/toggle_virtual_keys" />
+    <item
+        android:id="@+id/itemKeyboardMapper"
+        android:icon="@drawable/gamepad_24px"
+        android:title="@string/ToggleKeyMapper" />
     <item
         android:id="@+id/itemKeyboardLayout"
         android:icon="@drawable/language_24px"
@@ -31,39 +35,32 @@
         android:icon="@drawable/hard_drive_24px"
         android:title="@string/drives"/>
     <item
-        android:id="@+id/itemShareFolder"
-        android:icon="@drawable/folder_24px"
-        android:title="@string/share_folder_server"/>
-    <item
         android:id="@+id/itemVolume"
         android:icon="@drawable/volume_up_24px"
         android:title="@string/volume"/>
     <item
+        android:id="@+id/itemShareFolder"
+        android:icon="@drawable/folder_24px"
+        android:title="@string/share_folder_server"/>
+    <item
         android:id="@+id/itemHideToolbar"
-        android:icon="@drawable/toolbar_24px"
         android:title="@string/hide_toolbar" />
     <item
         android:id="@+id/itemSendText"
-        android:icon="@drawable/keyboard_24px"
         android:title="@string/button_send_text" />
     <item
         android:id="@+id/itemReset"
-        android:icon="@drawable/refresh_24px"
         android:title="@string/reset" />
     <item
         android:id="@+id/itemShutdown"
-        android:icon="@drawable/power_settings_new_24px"
         android:title="@string/shutdown" />
     <item
         android:id="@+id/itemMinimize"
-        android:icon="@drawable/exit_to_app_24px"
         android:title="@string/minimize" />
     <item
         android:id="@+id/itemScreenshot"
-        android:icon="@android:drawable/ic_menu_camera"
         android:title="@string/screenshot" />
     <item
         android:id="@+id/itemViewLog"
-        android:icon="@drawable/notes_24px"
         android:title="@string/view_log" />
 </menu>

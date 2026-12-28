@@ -436,8 +436,10 @@ struct vmsvga3d_dxvk_surface_s {
 
 #include <dlfcn.h>
 
-// qube: use libdxvk.so, libvulkan.so, and info logging on android
+// QUBE: Use libdxvk.so, libvulkan.so, and info logging on android
 #if defined(__ANDROID__)
+// QUBE: Custom Vulkan HAL loader in libcompat-qube.so
+extern void *qube_loader(const char *path);
 #define VMSVGA3D_DXVK_D3D9_SONAME "libdxvk.so"
 #define VMSVGA3D_DXVK_D3D11_SONAME "libdxvk.so"
 #define VMSVGA3D_DXVK_VULKAN_SONAME "libvulkan.so"
@@ -457,7 +459,7 @@ struct vmsvga3d_dxvk_surface_s {
 #define VMSVGA3D_DXVK_LOG_LEVEL_QUIET "none"
 #endif
 
-// qube: static dxvk native entry points
+// QUBE: Static dxvk native entry points
 #ifdef CONFIG_QUBE_DXVK_STATIC
 extern void *Direct3DCreate9(uint32_t sdk_version);
 extern int32_t D3D11CreateDevice(void *adapter, uint32_t driver_type,
@@ -471,6 +473,8 @@ extern int32_t D3D11CreateDevice(void *adapter, uint32_t driver_type,
 #define VMSVGA3D_DXVK_VK_SUCCESS 0
 #define VMSVGA3D_DXVK_VK_STRUCTURE_TYPE_APPLICATION_INFO 0u
 #define VMSVGA3D_DXVK_VK_STRUCTURE_TYPE_INSTANCE_CREATE_INFO 1u
+#define VMSVGA3D_DXVK_VK_KHR_MAINTENANCE5 "VK_KHR_maintenance5"
+#define VMSVGA3D_DXVK_VK_EXT_ROBUSTNESS2 "VK_EXT_robustness2"
 #define VMSVGA3D_DXVK_VK_MAX_EXTENSION_NAME_SIZE 256u
 #define VMSVGA3D_DXVK_VK_PROPERTIES_BUFFER_SIZE 4096u
 
@@ -1664,10 +1668,10 @@ static bool vmsvga3d_dxvk_create_d3d11(VMSVGA3DDxvk *dxvk, Error **errp)
         return false;
     }
 
-// qube: static dxvk d3d11 entry point
+// QUBE: Static dxvk d3d11 entry point
 #ifdef CONFIG_QUBE_DXVK_STATIC
     (void)entry;
-    // qube: cast to the dxvk typedef name
+    // QUBE: Cast to the dxvk typedef name
     create_device = (VMSVGA3DDxvkD3D11CreateDevice)D3D11CreateDevice;
 #else
     dxvk->d3d11_library =
@@ -1766,6 +1770,55 @@ static bool vmsvga3d_dxvk_load_symbol(void *library, const char *name,
     return true;
 }
 
+static bool vmsvga3d_dxvk_has_extension(
+    const VMSVGA3DDxvkVkExtensionProperties *properties, uint32_t count,
+    const char *name)
+{
+    uint32_t i;
+
+    for (i = 0; i < count; i++) {
+        if (strcmp(properties[i].extension_name, name) == 0) {
+            return true;
+        }
+    }
+
+    return false;
+}
+
+static bool vmsvga3d_dxvk_device_has_required_extensions(
+    VMSVGA3DDxvkVkEnumerateDeviceExtensionProperties enumerate,
+    VMSVGA3DDxvkVkPhysicalDevice physical_device, Error **errp)
+{
+    VMSVGA3DDxvkVkExtensionProperties *properties = NULL;
+    uint32_t count = 0;
+    VMSVGA3DDxvkVkResult result;
+    bool compatible = false;
+
+    result = enumerate(physical_device, NULL, &count, NULL);
+    if (result != VMSVGA3D_DXVK_VK_SUCCESS) {
+        return false;
+    }
+
+    if (count != 0) {
+        properties = g_try_new0(VMSVGA3DDxvkVkExtensionProperties, count);
+        if (properties == NULL) {
+            error_setg(errp, "failed to allocate Vulkan device extension list");
+            return false;
+        }
+        result = enumerate(physical_device, NULL, &count, properties);
+        if (result == VMSVGA3D_DXVK_VK_SUCCESS) {
+            compatible = vmsvga3d_dxvk_has_extension(
+                             properties, count,
+                             VMSVGA3D_DXVK_VK_KHR_MAINTENANCE5) &&
+                         vmsvga3d_dxvk_has_extension(
+                             properties, count, VMSVGA3D_DXVK_VK_EXT_ROBUSTNESS2);
+        }
+    }
+
+    g_free(properties);
+    return compatible;
+}
+
 static bool vmsvga3d_dxvk_vulkan_probe(Error **errp)
 {
     typedef void (*VMSVGA3DDxvkVkVoidFn)(void);
@@ -1778,6 +1831,8 @@ static bool vmsvga3d_dxvk_vulkan_probe(Error **errp)
     VMSVGA3DDxvkVkEnumeratePhysicalDevices enumerate_physical_devices = NULL;
     VMSVGA3DDxvkVkGetPhysicalDeviceProperties get_physical_device_properties =
         NULL;
+    VMSVGA3DDxvkVkEnumerateDeviceExtensionProperties
+        enumerate_device_extensions = NULL;
     VMSVGA3DDxvkVkPhysicalDevice *physical_devices = NULL;
     VMSVGA3DDxvkVkInstance instance = NULL;
     VMSVGA3DDxvkVkApplicationInfo application_info = {
@@ -1792,21 +1847,13 @@ static bool vmsvga3d_dxvk_vulkan_probe(Error **errp)
         .enabled_extension_count = 0,
         .enabled_extension_names = NULL,
     };
-    void *vulkan;
+    void *vulkan = NULL;
     uint32_t api_version = 0;
     uint32_t physical_device_count = 0;
     uint32_t i;
     bool compatible_device = false;
     bool success = false;
     VMSVGA3DDxvkVkResult result;
-
-    vulkan = dlopen(VMSVGA3D_DXVK_VULKAN_SONAME, RTLD_NOW | RTLD_LOCAL);
-
-    if (vulkan == NULL) {
-        error_setg(errp, "failed to load %s: %s", VMSVGA3D_DXVK_VULKAN_SONAME,
-                   dlerror());
-        return false;
-    }
 
 #define VMSVGA3D_DXVK_LOAD_VULKAN(inst, name, variable)                   \
   do {                                                                    \
@@ -1819,10 +1866,34 @@ static bool vmsvga3d_dxvk_vulkan_probe(Error **errp)
       memcpy(&(variable), &proc_, sizeof(variable));                      \
   } while (0)
 
-    if (!vmsvga3d_dxvk_load_symbol(vulkan, "vkGetInstanceProcAddr",
-                                   &get_instance_proc_addr,
-                                   sizeof(get_instance_proc_addr), errp)) {
-        goto out;
+#if defined(__ANDROID__)
+    {
+        // QUBE: Use custom driver when QUBE_VK_DRIVER is set (no system fallback)
+        const char *custom_driver = getenv("QUBE_VK_DRIVER");
+        if (custom_driver != NULL && custom_driver[0] != '\0') {
+            void *proc_ = qube_loader(custom_driver);
+            if (proc_ == NULL) {
+                error_setg(errp, "failed to load custom Vulkan driver %s",
+                           custom_driver);
+                return false;
+            }
+            memcpy(&get_instance_proc_addr, &proc_, sizeof(get_instance_proc_addr));
+        }
+    }
+#endif
+
+    if (get_instance_proc_addr == NULL) {
+        vulkan = dlopen(VMSVGA3D_DXVK_VULKAN_SONAME, RTLD_NOW | RTLD_LOCAL);
+        if (vulkan == NULL) {
+            error_setg(errp, "failed to load %s: %s", VMSVGA3D_DXVK_VULKAN_SONAME,
+                       dlerror());
+            return false;
+        }
+        if (!vmsvga3d_dxvk_load_symbol(vulkan, "vkGetInstanceProcAddr",
+                                       &get_instance_proc_addr,
+                                       sizeof(get_instance_proc_addr), errp)) {
+            goto out;
+        }
     }
     VMSVGA3D_DXVK_LOAD_VULKAN(NULL, "vkEnumerateInstanceVersion",
                               enumerate_instance_version);
@@ -1846,6 +1917,8 @@ static bool vmsvga3d_dxvk_vulkan_probe(Error **errp)
                               enumerate_physical_devices);
     VMSVGA3D_DXVK_LOAD_VULKAN(instance, "vkGetPhysicalDeviceProperties",
                               get_physical_device_properties);
+    VMSVGA3D_DXVK_LOAD_VULKAN(instance, "vkEnumerateDeviceExtensionProperties",
+                              enumerate_device_extensions);
 
 #undef VMSVGA3D_DXVK_LOAD_VULKAN
 
@@ -1879,15 +1952,20 @@ static bool vmsvga3d_dxvk_vulkan_probe(Error **errp)
         if (device_api_version < VMSVGA3D_DXVK_VULKAN_API_1_3) {
             continue;
         }
-        // qube: let DXVK validate optional extensions instead of blocking Vulkan 1.3 drivers
-        compatible_device = true;
-        break;
+        if (vmsvga3d_dxvk_device_has_required_extensions(
+                enumerate_device_extensions, physical_devices[i], errp)) {
+            compatible_device = true;
+            break;
+        }
+        if (errp != NULL && *errp != NULL) {
+            goto out;
+        }
     }
 
     if (!compatible_device) {
-        // qube: only require Vulkan 1.3 in pre-flight probe
         error_setg(errp,
-                   "no Vulkan device satisfies DXVK requirements (Vulkan 1.3)");
+                   "no Vulkan device satisfies DXVK D3D9 requirements "
+                   "(Vulkan 1.3, VK_KHR_maintenance5, VK_EXT_robustness2)");
         goto out;
     }
 
@@ -1900,7 +1978,9 @@ out:
         destroy_instance(instance, NULL);
     }
 
-    dlclose(vulkan);
+    if (vulkan != NULL) {
+        dlclose(vulkan);
+    }
     return success;
 }
 
@@ -2199,10 +2279,10 @@ VMSVGA3DDxvk *vmsvga3d_dxvk_create(uint32_t width, uint32_t height,
         goto fail;
     }
 
-// qube: static dxvk d3d9 entry point
+// QUBE: Static dxvk d3d9 entry point
 #ifdef CONFIG_QUBE_DXVK_STATIC
     (void)create9_entry;
-    // qube: cast to the dxvk typedef name
+    // QUBE: Cast to the dxvk typedef name
     direct3d_create9 = (VMSVGA3DDxvkDirect3DCreate9)Direct3DCreate9;
 #else
     dxvk->d3d9_library = dlopen(VMSVGA3D_DXVK_D3D9_SONAME, RTLD_NOW | RTLD_LOCAL);

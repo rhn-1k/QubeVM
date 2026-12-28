@@ -33,7 +33,7 @@
 #include "hw/qdev-properties.h"
 #include "exec/cpu-common.h"
 #include "exec/address-spaces.h"
-// qube: Use exec/memory.h instead of exec/ram_addr.h in QEMU 7.2.22
+// QUBE: Use exec/memory.h instead of exec/ram_addr.h in QEMU 7.2.22
 #include "exec/memory.h"
 #include "qemu/module.h"
 #include "qom/object.h"
@@ -82,7 +82,7 @@ static inline void vmvga_ram_set_migration_id(MemoryRegion *mr,
       qemu_ram_set_idstr(mr->ram_block, name, dev);
 }
 
-// qube: Use memory_region_set_dirty() in QEMU 7.2.22 to avoid target dependent headers
+// QUBE: Use memory_region_set_dirty() in QEMU 7.2.22 to avoid target dependent headers
 static inline void vmvga_memory_region_set_dirty_mask(MemoryRegion *mr,
                                                        hwaddr addr,
                                                        hwaddr size,

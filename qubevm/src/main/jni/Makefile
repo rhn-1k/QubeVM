@@ -421,7 +421,7 @@ config-dxvk: ndk gen-dxvk-cross
 		-Denable_d3d10=false \
 		-Dc_args="$(ARCH_CFLAGS) -I$(NDK_INCLUDE) $(NDK_SYSROOT_INC) $(NDK_SYSROOT_ARCH_INC) -I$(SYSROOT)/usr/include $(SYS_ROOT)" \
 		-Dcpp_args="$(ARCH_CFLAGS) -std=c++17 -I$(NDK_INCLUDE) $(NDK_SYSROOT_INC) $(NDK_SYSROOT_ARCH_INC) -I$(SYSROOT)/usr/include $(SYS_ROOT)" \
-		-Dcpp_link_args="$(ARCH_CLANG_FLAGS) $(ARCH_LD_FLAGS) $(SYS_ROOT)"
+		-Dcpp_link_args="$(ARCH_CLANG_FLAGS) $(ARCH_LD_FLAGS) $(SYS_ROOT) -L$(QUBE_JNI_ROOT)/../obj/local/$(APP_ABI) -lcompat-qube"
 
 dxvk: ndk
 	ninja -C $(DXVK_BUILD_DIR) -j $(BUILD_THREADS) install

@@ -67,6 +67,10 @@ public final class GraphicsCapabilities {
         return VIRTIO_VGA_GL.equals(vga) || VIRTIO_GPU_GL_DEVICE.equals(vga) || VIRTIO_GPU_GL_PCI.equals(vga);
     }
 
+    public static boolean supportsCustomVkDriver(String vga) {
+        return vga != null && vga.startsWith(VMVGA);
+    }
+
     public static String getDisplayBackend(String vga) {
         if (requiresGlDisplay(vga)) {
             // qube-qge is our own -display type

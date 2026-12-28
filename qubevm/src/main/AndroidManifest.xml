@@ -66,6 +66,12 @@
             android:configChanges="mcc|mnc|locale|touchscreen|keyboard|keyboardHidden|navigation|screenLayout|fontScale|uiMode|orientation|screenSize|smallestScreenSize"
             android:label="@string/pref_customize_virtual_keys"
             android:theme="@style/AppTheme.NoActionBar" />
+        <activity
+            android:name="com.max2idea.android.qube.keymapper.KeyMapperEditorActivity"
+            android:configChanges="mcc|mnc|locale|touchscreen|keyboard|keyboardHidden|navigation|screenLayout|fontScale|uiMode|orientation|screenSize|smallestScreenSize"
+            android:label="@string/KeyMapper"
+            android:screenOrientation="sensorLandscape"
+            android:theme="@style/AppTheme.NoActionBar" />
         <!-- keeps the chosen app language below Android 13 -->
         <service
             android:name="androidx.appcompat.app.AppLocalesMetadataHolderService"

@@ -410,7 +410,13 @@ gen-dxvk-cross:
 	@echo "cpu = '$(QUBE_CPU)'" >> $(DXVK_CROSS_FILE)
 	@echo "endian = 'little'" >> $(DXVK_CROSS_FILE)
 
-config-dxvk: ndk gen-dxvk-cross
+DXVK_ADDONS_DIR=$(QUBE_JNI_ROOT)/dxvk-addons
+
+# inject our addon files that are not part of dxvk
+install-dxvk-src:
+	cp -r $(DXVK_ADDONS_DIR)/* $(QUBE_JNI_ROOT)/dxvk
+
+config-dxvk: ndk gen-dxvk-cross install-dxvk-src
 	cd $(QUBE_JNI_ROOT)/dxvk && \
 	meson setup $(DXVK_BUILD_DIR) \
 		--cross-file $(DXVK_CROSS_FILE) \
@@ -423,7 +429,7 @@ config-dxvk: ndk gen-dxvk-cross
 		-Dcpp_args="$(ARCH_CFLAGS) -std=c++17 -I$(NDK_INCLUDE) $(NDK_SYSROOT_INC) $(NDK_SYSROOT_ARCH_INC) -I$(SYSROOT)/usr/include $(SYS_ROOT)" \
 		-Dcpp_link_args="$(ARCH_CLANG_FLAGS) $(ARCH_LD_FLAGS) $(SYS_ROOT) -L$(QUBE_JNI_ROOT)/../obj/local/$(APP_ABI) -lcompat-qube"
 
-dxvk: ndk
+dxvk: ndk install-dxvk-src
 	ninja -C $(DXVK_BUILD_DIR) -j $(BUILD_THREADS) install
 	@mkdir -p $(NDK_PROJECT_PATH)/obj/local/$(APP_ABI)
 	cp -Lf $(DXVK_INSTALL_DIR)/lib/libdxvk.so \

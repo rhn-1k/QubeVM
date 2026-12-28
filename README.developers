@@ -71,7 +71,8 @@ https://github.com/rhn-1k/QubeVM
     wget https://gitlab.freedesktop.org/pixman/pixman/-/archive/pixman-0.46.4/pixman-pixman-0.46.4.tar.gz
     tar -xzf pixman-pixman-0.46.4.tar.gz
     mv pixman-pixman-0.46.4 pixman
-        ##### GET libslirp (QEMU 7.2+ need to build it separately, built as a subproject)
+    
+    ##### GET libslirp (QEMU 7.2+ need to build it separately, built as a subproject)
     wget https://gitlab.freedesktop.org/slirp/libslirp/-/archive/v4.9.8/libslirp-v4.9.8.zip
     mkdir -p qemu/subprojects
     unzip libslirp-v4.9.8.zip -d qemu/subprojects/
@@ -87,6 +88,9 @@ https://github.com/rhn-1k/QubeVM
     tar -xzf virglrenderer-virglrenderer-1.3.0.tar.gz
     mv virglrenderer-virglrenderer-1.3.0 virglrenderer
 
+    ##### GET dxvk (required for VMVGA)
+    git clone --recursive --depth 1 --shallow-submodules --branch v3.2.1 https://github.com/doitsujin/dxvk
+
     ##### GET QubeVM bios (optional)
     git clone --depth 1 https://github.com/rhn-1k/qubevm-bios bios
 
@@ -96,6 +100,7 @@ https://github.com/rhn-1k/QubeVM
         bios/
         compat/
         dxvk/
+        dxvk-addons/
         glib/
         libepoxy/
         libffi/
@@ -114,19 +119,23 @@ https://github.com/rhn-1k/QubeVM
     cd ./qubevm/src/main/jni/qemu/
     patch -p1 < ../patches/qemu-11.2.0.patch
 
-    ### Apply glib patch for QubeVM:
+    ### Apply patch for glib:
     cd ./qubevm/src/main/jni/glib/
     patch -p1 < ../patches/glib-2.90.2.patch
     # Note: if you're planning to build QEMU 7.2.22 use this instead:
     patch -p1 < ../patches/glib-2.90.2-qemu7.patch
 
-    ### Apply libslirp patches for QubeVM:
+    ### Apply patch for libslirp:
     cd ./qubevm/src/main/jni/qemu/subprojects/libslirp/
     patch -p1 < ../../../patches/libslirp-4.9.8.patch
 
-    ### Apply virglrenderer patch for QubeVM (Hardware Acceleration):
+    ### Apply patch for virglrenderer (Hardware Acceleration):
     cd ./qubevm/src/main/jni/virglrenderer/
     patch -p1 < ../patches/virglrenderer-1.3.0-android-egl.patch
+
+    ### Apply patch for dxvk (VMVGA):
+    cd ./qubevm/src/main/jni/dxvk/
+    patch -p1 < ../patches/dxvk-3.2.1.patch
 
     ### Bump to a newer QEMU version:
     # Patch releases may not change anything our patch touches, so you can just rename to the new version:
@@ -242,10 +251,6 @@ https://github.com/rhn-1k/QubeVM
         also built with USE_VENUS=true.
         The Venus feature has been introduced in QEMU 9.2.2
         So you should disable Venus if you're planning to build QEMU 7.2.22
-
-        VMVGA and DXVK (Hardware Accelration for Windows):
-        dxvk and qemu-addons are already included in the repo under jni/
-        so qube automatically compile them to make vmvga work
 
         BIOS:
         QubeVM offers an optional custom seabios fork with more advanced options with gui support

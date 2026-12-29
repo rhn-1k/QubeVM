@@ -71,7 +71,7 @@ https://github.com/rhn-1k/QubeVM
     wget https://gitlab.freedesktop.org/pixman/pixman/-/archive/pixman-0.46.4/pixman-pixman-0.46.4.tar.gz
     tar -xzf pixman-pixman-0.46.4.tar.gz
     mv pixman-pixman-0.46.4 pixman
-    
+
     ##### GET libslirp (QEMU 7.2+ need to build it separately, built as a subproject)
     wget https://gitlab.freedesktop.org/slirp/libslirp/-/archive/v4.9.8/libslirp-v4.9.8.zip
     mkdir -p qemu/subprojects

@@ -196,9 +196,7 @@ public class QubeActivity extends AppCompatActivity
     private TextView mStatusText;
     private View mStatusChip;
     private Spinner mMachine;
-    private View mMachinePill;
-    private TextView mMachinePillName;
-    private ImageView mMachinePillChevron;
+    private MaterialButton mMachinePill;
     private Spinner mArchitecture;
     private Spinner mCPU;
     private Spinner mMachineType;
@@ -2248,30 +2246,7 @@ public class QubeActivity extends AppCompatActivity
     }
     private void initMachinePill() {
         mMachinePill = findViewById(R.id.m3_machine_pill);
-        mMachinePillName = findViewById(R.id.m3_machine_name);
-        mMachinePillChevron = findViewById(R.id.m3_machine_chevron);
         if (mMachinePill == null) return;
-
-        int pillBgColor = MaterialColors.getColor(mMachinePill, com.google.android.material.R.attr.colorSurfaceContainerHigh);
-        int rippleColor = MaterialColors.getColor(mMachinePill, com.google.android.material.R.attr.colorOnSurface);
-        MaterialShapeDrawable pillBg = new MaterialShapeDrawable(
-                ShapeAppearanceModel.builder().setAllCornerSizes(dp(999)).build());
-        pillBg.setFillColor(ColorStateList.valueOf(pillBgColor));
-        mMachinePill.setBackground(new RippleDrawable(
-                ColorStateList.valueOf(Color.argb(32, Color.red(rippleColor), Color.green(rippleColor), Color.blue(rippleColor))),
-                pillBg,
-                null
-        ));
-
-        if (mMachinePillChevron != null) {
-            mMachinePillChevron.setImageTintList(ColorStateList.valueOf(
-                    MaterialColors.getColor(mMachinePillChevron, com.google.android.material.R.attr.colorOnSurfaceVariant)));
-            MaterialShapeDrawable chevBg = new MaterialShapeDrawable(
-                    ShapeAppearanceModel.builder().setAllCornerSizes(dp(14)).build());
-            chevBg.setFillColor(ColorStateList.valueOf(Color.TRANSPARENT));
-            mMachinePillChevron.setBackground(chevBg);
-        }
-
         mMachinePill.setOnClickListener(v -> {
             if (mMachine == null || !mMachine.isEnabled()) return;
             mMachine.performClick();
@@ -2281,11 +2256,12 @@ public class QubeActivity extends AppCompatActivity
 
     private void updateMachinePill() {
         if (mMachinePill == null || mMachine == null) return;
-        // Fade the spinner, the pill is dimmed while the machine loads from the database
+        // disable clicks and ripple immediately while fading the pill
+        mMachinePill.setEnabled(mMachine.isEnabled());
         fadeViewEnabledState(mMachinePill, mMachine.isEnabled(), true, false, Config.FADE_IN_MS, Config.FADE_OUT_MS);
         Object item = mMachine.getSelectedItem();
-        if (mMachinePillName != null) {
-            mMachinePillName.setText(item != null ? item.toString() : "");
+        if (item != null) {
+            mMachinePill.setText(item.toString());
         }
     }
 

@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
     android:id="@+id/machinel"
     android:layout_width="fill_parent"
@@ -16,8 +17,8 @@
         android:layout_gravity="center_vertical"
         android:paddingStart="4dp"
         android:text="@string/machineHeader"
-        android:textSize="14sp"
-        android:textStyle="bold" />
+        android:textColor="?attr/colorOnSurfaceVariant"
+        android:textSize="14sp" />
 
     <FrameLayout
         android:layout_width="0dp"
@@ -31,37 +32,27 @@
             android:layout_height="match_parent"
             android:visibility="invisible" />
 
-        <LinearLayout
+        <com.google.android.material.button.MaterialButton
             android:id="@+id/m3_machine_pill"
+            style="@style/Widget.Material3Expressive.Button.TonalButton"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:clickable="true"
-            android:focusable="true"
-            android:gravity="center_vertical"
-            android:orientation="horizontal"
-            android:paddingStart="14dp"
-            android:paddingTop="8dp"
+            android:ellipsize="end"
+            android:gravity="start|center_vertical"
+            android:insetTop="0dp"
+            android:insetBottom="0dp"
+            android:maxLines="1"
+            android:minHeight="44dp"
+            android:paddingStart="18dp"
             android:paddingEnd="12dp"
-            android:paddingBottom="8dp">
-
-            <TextView
-                android:id="@+id/m3_machine_name"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="4dp"
-                android:layout_weight="1"
-                android:ellipsize="end"
-                android:maxLines="1"
-                android:textSize="14sp"
-                android:textStyle="bold" />
-
-            <ImageView
-                android:id="@+id/m3_machine_chevron"
-                android:layout_width="28dp"
-                android:layout_height="28dp"
-                android:layout_marginStart="6dp"
-                android:padding="4dp"
-                android:src="@drawable/keyboard_arrow_down_24px" />
-        </LinearLayout>
+            android:textAlignment="viewStart"
+            android:textColor="?attr/colorOnSurfaceVariant"
+            android:textSize="14sp"
+            app:backgroundTint="?attr/colorSurfaceContainerHigh"
+            app:icon="@drawable/keyboard_arrow_down_24px"
+            app:iconGravity="end"
+            app:iconPadding="6dp"
+            app:iconSize="20dp"
+            app:iconTint="?attr/colorOnSurfaceVariant" />
     </FrameLayout>
 </LinearLayout>

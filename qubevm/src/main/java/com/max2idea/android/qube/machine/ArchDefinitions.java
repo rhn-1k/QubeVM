@@ -209,7 +209,6 @@ public class ArchDefinitions {
                 break;
             case arm:
             case aarch64:
-                arrList.add(context.getString(R.string.default_option));
                 arrList.addAll(Arrays.asList(Installer.getAttrs(context, R.raw.arm_cpu)));
                 break;
             case ppc:

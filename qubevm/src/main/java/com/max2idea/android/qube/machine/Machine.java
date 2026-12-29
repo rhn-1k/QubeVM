@@ -575,6 +575,7 @@ public class Machine {
             mouse = "ps2";
         } else if (QubeApplication.arch == Config.Arch.aarch64) {
             machineType = "virt";
+            cpu = "cortex-a76";
             interfaceType = "virtio";
             vga = "ramfb";
             biosType = "UEFI";

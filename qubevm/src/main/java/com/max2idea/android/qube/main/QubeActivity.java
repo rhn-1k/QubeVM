@@ -164,6 +164,12 @@ public class QubeActivity extends AppCompatActivity
                 if (exitCode != Config.EXIT_SUCCESS) {
                     checkLog();
                 }
+            } else if (Config.ACTION_KEYBOARD_CHANGED.equals(intent.getAction())) {
+                // sync keyboard layout picked in the qge dialog back into the main ui
+                String layout = intent.getStringExtra(Config.EXTRA_KEYBOARD);
+                if (layout != null && getMachine() != null && !layout.equals(getMachine().getKeyboard())) {
+                    notifyFieldChange(MachineProperty.KEYBOARD, layout);
+                }
             }
         }
     };
@@ -1320,6 +1326,7 @@ public class QubeActivity extends AppCompatActivity
         IntentFilter filter = new IntentFilter();
         filter.addAction(Config.ACTION_VM_STARTED);
         filter.addAction(Config.ACTION_VM_STOPPED);
+        filter.addAction(Config.ACTION_KEYBOARD_CHANGED);
         ContextCompat.registerReceiver(this, vmStateReceiver, filter, ContextCompat.RECEIVER_NOT_EXPORTED);
         queryVmStatus();
     }

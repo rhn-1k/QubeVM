@@ -29,6 +29,7 @@ import androidx.core.content.ContextCompat;
 
 import com.qube.emu.lib.R;
 import com.max2idea.android.qube.files.FileUtils;
+import com.max2idea.android.qube.keyboard.KeyboardUtils;
 import com.max2idea.android.qube.log.Logger;
 import com.max2idea.android.qube.main.Config;
 import com.max2idea.android.qube.main.QubeApplication;
@@ -116,6 +117,12 @@ public class MachineService extends Service {
             return START_NOT_STICKY;
         }
 
+        // handle keyboard layout changes forwarded from the main process
+        if (Config.ACTION_SET_KEYBOARD.equals(action)) {
+            setKeyboardLayout(intent.getStringExtra(Config.EXTRA_KEYBOARD));
+            return START_NOT_STICKY;
+        }
+
         if (qubeThread != null)
             return START_NOT_STICKY;
 
@@ -156,6 +163,19 @@ public class MachineService extends Service {
 
         // Don't restart if killed
         return START_NOT_STICKY;
+    }
+
+    private void setKeyboardLayout(String layout) {
+        if (qubeThread == null || layout == null)
+            return;
+        MachineController controller = MachineController.getInstance();
+        Machine machine = controller.getMachine();
+        // keep this process copy in sync for the layout dialog
+        machine.setKeyboard(layout);
+        // vnc and nographic don't use qge input, so the saved layout applies on the next vm boot
+        if (controller.isVNCEnabled() || Machine.isNoGraphic(machine.getVga()))
+            return;
+        KeyboardUtils.setRunningLayout(this, layout);
     }
 
     private void startVM() {

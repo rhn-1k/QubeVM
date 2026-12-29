@@ -6,6 +6,7 @@ package com.max2idea.android.qube.keyboard;
 
 import android.app.Activity;
 import android.content.Context;
+import android.content.Intent;
 import android.view.View;
 import android.view.inputmethod.InputMethodManager;
 
@@ -13,8 +14,10 @@ import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
 
 import com.max2idea.android.qube.jni.QubeInput;
+import com.max2idea.android.qube.machine.MachineService;
 import com.max2idea.android.qube.main.Config;
 import com.max2idea.android.qube.main.QubeActivity;
+import com.max2idea.android.qube.main.QubeApplication;
 import com.max2idea.android.qube.toast.ToastUtils;
 import com.qube.emu.lib.R;
 
@@ -58,10 +61,17 @@ public class KeyboardUtils {
     }
 
     // takes the BQL so it stays off the UI thread
-    public static void setRunningLayout(final Activity activity, final String layout) {
+    public static void setRunningLayout(final Context context, final String layout) {
+        // qemu only lives in the vm process, so forward the change from the main ui
+        if (!QubeApplication.isVmProcess()) {
+            Intent intent = new Intent(Config.ACTION_SET_KEYBOARD, null, context, MachineService.class);
+            intent.putExtra(Config.EXTRA_KEYBOARD, layout);
+            context.startService(intent);
+            return;
+        }
         new Thread(() -> {
             if (!QubeInput.nativeSetKeyboardLayout(layout))
-                activity.runOnUiThread(() -> ToastUtils.toastLong(activity, activity.getString(R.string.Error) + ": " + layout));
+                ToastUtils.toastLong(context, context.getString(R.string.Error) + ": " + layout);
         }).start();
     }
 }

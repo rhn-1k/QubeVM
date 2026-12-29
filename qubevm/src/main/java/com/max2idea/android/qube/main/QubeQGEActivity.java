@@ -538,6 +538,11 @@ public class QubeQGEActivity extends AppCompatActivity
         new KeyboardLayoutDialog(this, MachineController.getInstance().getMachine().getKeyboard(), layout -> {
             notifyFieldChange(MachineProperty.KEYBOARD, layout);
             KeyboardUtils.setRunningLayout(this, layout);
+            // notify the main process so its spinner stays in sync
+            Intent intent = new Intent(Config.ACTION_KEYBOARD_CHANGED);
+            intent.setPackage(getPackageName());
+            intent.putExtra(Config.EXTRA_KEYBOARD, layout);
+            sendBroadcast(intent);
         }).show();
     }
 
@@ -1001,21 +1006,14 @@ public class QubeQGEActivity extends AppCompatActivity
         ViewCompat.setOnApplyWindowInsetsListener(root, (v, insets) -> {
             Insets navBars = insets.getInsets(WindowInsetsCompat.Type.navigationBars());
             Insets navBarsIgnored = insets.getInsetsIgnoringVisibility(WindowInsetsCompat.Type.navigationBars());
-            Insets statusBars = insets.getInsets(WindowInsetsCompat.Type.statusBars());
-            Insets statusBarsIgnored = insets.getInsetsIgnoringVisibility(WindowInsetsCompat.Type.statusBars());
             Insets cutout = insets.getInsets(WindowInsetsCompat.Type.displayCutout());
             Insets imeInsets = insets.getInsets(WindowInsetsCompat.Type.ime());
 
             // Pad MaterialToolbar so hiding the ActionBar collapses the cutout strip to 0px
-            int topPad = cutout.top;
-            if (currentOrientation == Configuration.ORIENTATION_LANDSCAPE) {
-                topPad = Math.max(cutout.top, statusBarsIgnored.top - statusBars.top);
-            }
-
             if (toolbar != null) {
                 toolbar.setPadding(
                         Math.max(cutout.left, navBarsIgnored.left - navBars.left),
-                        topPad,
+                        cutout.top,
                         Math.max(cutout.right, navBarsIgnored.right - navBars.right),
                         0);
             }

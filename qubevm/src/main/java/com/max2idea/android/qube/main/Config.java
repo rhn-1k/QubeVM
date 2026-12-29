@@ -42,11 +42,14 @@ public class Config {
     // actions and extras for the vm process
     public static final String ACTION_STOP = "com.max2idea.android.qube.action.STOPVM";
     public static final String ACTION_RESET = "com.max2idea.android.qube.action.RESETVM";
+    public static final String ACTION_SET_KEYBOARD = "com.max2idea.android.qube.action.SET_KEYBOARD";
     public static final String ACTION_VM_STARTED = "com.max2idea.android.qube.action.VM_STARTED";
     public static final String ACTION_VM_STOPPED = "com.max2idea.android.qube.action.VM_STOPPED";
     public static final String ACTION_QUERY_STATUS = "com.max2idea.android.qube.action.QUERY_STATUS";
+    public static final String ACTION_KEYBOARD_CHANGED = "com.max2idea.android.qube.action.KEYBOARD_CHANGED";
     public static final String EXTRA_MACHINE_NAME = "com.max2idea.android.qube.extra.MACHINE_NAME";
     public static final String EXTRA_ARCH = "com.max2idea.android.qube.extra.ARCH";
+    public static final String EXTRA_KEYBOARD = "com.max2idea.android.qube.extra.KEYBOARD";
     public static final String EXTRA_EXIT_CODE = "com.max2idea.android.qube.extra.EXIT_CODE";
 
     // GUI Options

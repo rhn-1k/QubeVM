@@ -246,6 +246,11 @@ https://github.com/rhn-1k/QubeVM
             ./gradlew :qubevm:assembleRelease --no-daemon --stacktrace -PuseVenus=true -PqemuVersion=11.2.0
 
         Important:
+        ======================================================================
+        The Venus feature has been disabled in official releases due to Snapdragon issues
+        it is recommended to disable it at the moment until we fix it.
+        ======================================================================
+
         -PuseVenus only toggles the Venus option in the app's UI. It doesn't
         compile Venus itself, so it does nothing unless the native libs were
         also built with USE_VENUS=true.

@@ -88,7 +88,9 @@ import com.max2idea.android.qube.machine.Machine.FileType;
 import com.max2idea.android.qube.machine.MachineAction;
 import com.max2idea.android.qube.machine.MachineController;
 import com.max2idea.android.qube.machine.MachineController.MachineStatus;
+import com.max2idea.android.qube.machine.MachineExporter;
 import com.max2idea.android.qube.machine.MachineFilePaths;
+import com.max2idea.android.qube.machine.MachineImporter;
 import com.max2idea.android.qube.machine.MachineOpenHelper;
 import com.google.android.material.button.MaterialButton;
 import com.google.android.material.textfield.TextInputLayout;
@@ -133,6 +135,37 @@ public class QubeActivity extends AppCompatActivity
     private static final int TOOLS = 14;
     private static final int ABOUT = 15;
     private static final int POST_NOTIFICATIONS_REQUEST = 16;
+    private static final int EXPORT = 17;
+    private static final int IMPORT = 18;
+
+    // holds the machines checked in the export dialog until saf returns
+    private ArrayList<String> pendingExportMachines = new ArrayList<>();
+
+    private final ActivityResultLauncher<Intent> exportMachinesLauncher =
+            registerForActivityResult(new ActivityResultContracts.StartActivityForResult(), result -> {
+                ArrayList<String> selected = new ArrayList<>(pendingExportMachines);
+                pendingExportMachines.clear();
+                if (result.getResultCode() != Activity.RESULT_OK || result.getData() == null)
+                    return;
+                Uri uri = result.getData().getData();
+                if (uri == null)
+                    return;
+                if (MachineExporter.exportMachines(this, uri, selected)) {
+                    ToastUtils.toastShort(this, getString(R.string.MachinesExported));
+                } else {
+                    ToastUtils.toastShort(this, getString(R.string.FailedToExportFile));
+                }
+            });
+
+    private final ActivityResultLauncher<Intent> importMachinesLauncher =
+            registerForActivityResult(new ActivityResultContracts.StartActivityForResult(), result -> {
+                if (result.getResultCode() != Activity.RESULT_OK || result.getData() == null)
+                    return;
+                Uri uri = result.getData().getData();
+                if (uri == null)
+                    return;
+                importMachines(uri);
+            });
 
     // sync running and stopped state from the vm process
     private final BroadcastReceiver vmStateReceiver = new BroadcastReceiver() {
@@ -4090,6 +4123,80 @@ public class QubeActivity extends AppCompatActivity
         }
     }
 
+    // lets the user tick saved machines to export, pre-checking the open one if there's any
+    private void showExportMachinesDialog() {
+        final ArrayList<String> machineNames = MachineController.getInstance().getStoredMachines();
+        if (machineNames == null || machineNames.isEmpty()) {
+            ToastUtils.toastShort(this, getString(R.string.NoMachinesToExport));
+            return;
+        }
+        final String[] names = machineNames.toArray(new String[0]);
+        final boolean[] checked = new boolean[names.length];
+        Machine current = getMachine();
+        if (current != null && current.getName() != null) {
+            for (int i = 0; i < names.length; i++) {
+                if (names[i].equals(current.getName())) {
+                    checked[i] = true;
+                    break;
+                }
+            }
+        }
+        AlertDialog dialog = new MaterialAlertDialogBuilder(this)
+                .setTitle(R.string.ExportMachines)
+                .setMultiChoiceItems(names, checked, (d, which, isChecked) -> checked[which] = isChecked)
+                .setPositiveButton(R.string.Export, (d, which) -> {
+                    ArrayList<String> selected = new ArrayList<>();
+                    for (int i = 0; i < checked.length; i++) {
+                        if (checked[i]) {
+                            selected.add(names[i]);
+                        }
+                    }
+                    if (selected.isEmpty()) {
+                        ToastUtils.toastShort(this, getString(R.string.NoMachinesSelectedForExport));
+                        return;
+                    }
+                    launchExportMachines(selected);
+                })
+                .setNeutralButton(R.string.SelectAllDrivers, null)
+                .setNegativeButton(R.string.Cancel, null)
+                .show();
+        // set after show so select all keeps the dialog open
+        dialog.getButton(AlertDialog.BUTTON_NEUTRAL).setOnClickListener(v -> {
+            for (int i = 0; i < checked.length; i++) {
+                checked[i] = true;
+                dialog.getListView().setItemChecked(i, true);
+            }
+        });
+    }
+
+    // use the machine's name when exporting just one, otherwise a generic file name
+    private void launchExportMachines(ArrayList<String> selected) {
+        pendingExportMachines = new ArrayList<>(selected);
+        Intent intent = new Intent(Intent.ACTION_CREATE_DOCUMENT);
+        intent.addCategory(Intent.CATEGORY_OPENABLE);
+        intent.setType("application/json");
+        String defaultName = "qube_machines.json";
+        if (selected.size() == 1) {
+            defaultName = MachineExporter.makeSafeFileName(selected.get(0));
+        }
+        intent.putExtra(Intent.EXTRA_TITLE, defaultName);
+        exportMachinesLauncher.launch(intent);
+    }
+
+    private void launchImportMachines() {
+        Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+        intent.addCategory(Intent.CATEGORY_OPENABLE);
+        intent.setType("application/json");
+        intent.putExtra(Intent.EXTRA_MIME_TYPES, new String[]{"application/json", "text/plain", "*/*"});
+        importMachinesLauncher.launch(intent);
+    }
+
+    public void importMachines(Uri importUri) {
+        disableListeners();
+        mMachine.setSelection(0);
+        notifyAction(MachineAction.IMPORT_VMS, importUri);
+    }
+
     private void updateDrive(FileType fileType, String diskValue) {
         // Route file picker / create-image result back to the active storage device dialog
         if (pendingStorageFileCallback != null && diskValue != null && !diskValue.trim().isEmpty()) {
@@ -4459,6 +4566,8 @@ public class QubeActivity extends AppCompatActivity
             menu.add(0, CREATE, 0, R.string.CreateMachine).setIcon(R.drawable.developer_board_24px);
             menu.add(0, RENAME, 0, R.string.renameMachine).setIcon(R.drawable.edit_note_24px);
             menu.add(0, DELETE, 0, R.string.DeleteMachine).setIcon(R.drawable.delete_24px);
+            menu.add(0, EXPORT, 0, R.string.ExportMachines).setIcon(R.drawable.save_24px);
+            menu.add(0, IMPORT, 0, R.string.ImportMachines).setIcon(R.drawable.folder_24px);
         }
         menu.add(0, SETTINGS, 0, R.string.Settings).setIcon(R.drawable.settings_24px);
         menu.add(0, TOOLS, 0, R.string.advancedTools).setIcon(R.drawable.build_24px);
@@ -4517,6 +4626,10 @@ public class QubeActivity extends AppCompatActivity
             promptMachineName(this);
         } else if (item.getItemId() == RENAME) {
             promptRenameMachine();
+        } else if (item.getItemId() == EXPORT) {
+            showExportMachinesDialog();
+        } else if (item.getItemId() == IMPORT) {
+            MachineImporter.promptImportMachines(this, this::launchImportMachines);
         } else if (item.getItemId() == SETTINGS) {
             showSettings();
         } else if (item.getItemId() == TOOLS) {
@@ -4665,6 +4778,27 @@ public class QubeActivity extends AppCompatActivity
                 break;
             case MachineLoaded:
                 loadMachine();
+                break;
+            case MachinesImported:
+                if (o instanceof ArrayList) {
+                    @SuppressWarnings("unchecked")
+                    ArrayList<Machine> imported = (ArrayList<Machine>) o;
+                    if (imported.isEmpty()) {
+                        populateMachines(null);
+                        ToastUtils.toastShort(this, getString(R.string.NoMachinesImported));
+                    // auto-load a single imported machine, stay on none when importing a bunch
+                    } else if (imported.size() == 1) {
+                        String firstName = imported.get(0).getName();
+                        populateMachines(firstName);
+                        MachineController.getInstance().setStoredMachine(firstName);
+                        QubeActivityCommon.promptMachinesImported(this, imported);
+                    } else {
+                        populateMachines(null);
+                        QubeActivityCommon.promptMachinesImported(this, imported);
+                    }
+                } else {
+                    populateMachines(null);
+                }
                 break;
         }
         runOnUiThread(new Runnable() {

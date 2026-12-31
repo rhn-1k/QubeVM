@@ -94,6 +94,17 @@
     <string name="CreateMachine">Create Machine</string>
     <string name="renameMachine">Rename Machine</string>
     <string name="DeleteMachine">Delete Machine</string>
+    <string name="Export">Export</string>
+    <string name="ExportMachines">Export Machines</string>
+    <string name="ImportMachines">Import Machines</string>
+    <string name="machinesImported">Machines Imported</string>
+    <string name="NoMachinesImported">Invalid or unreadable machines file</string>
+    <string name="NoMachinesToExport">No machines to export</string>
+    <string name="NoMachinesSelectedForExport">Select at least one machine to export</string>
+    <string name="FailedToExportFile">Failed to export machines</string>
+    <string name="MachinesExported">Machines exported</string>
+    <string name="importInstructions">Choose the machines JSON file you want to import.\nWARNING: Any machine with the same name will be replaced</string>
+    <string name="reassignDiskFilesInstructions">File paths aren\'t included in exports, so you\'ll need to select your disk, boot, and driver files again</string>
     <string name="Settings">Settings</string>
     <string name="ViewLog">View Log</string>
     <string name="Changelog">Changelog</string>

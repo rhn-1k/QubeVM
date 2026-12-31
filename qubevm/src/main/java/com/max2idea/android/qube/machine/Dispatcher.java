@@ -4,11 +4,17 @@ Copyright (C) Rhn 2026
  */
 package com.max2idea.android.qube.machine;
 
+import android.net.Uri;
+
 import com.max2idea.android.qube.main.ViewListener;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
-/** Routes UI changes through the backend controller without allowing direct model writes. */
+/**
+ * Dispatcher is responsible for routing user actions and field changes to the backend machine
+ * controller preventing direct write access to the model. The Activities can be notified directly by
+ * the model and update their views directly.
+ */
 public final class Dispatcher implements ViewListener {
     private static final Dispatcher INSTANCE = new Dispatcher();
     private final ExecutorService dispatcher = Executors.newFixedThreadPool(1);
@@ -104,10 +110,7 @@ public final class Dispatcher implements ViewListener {
                 machine.setVga(convertString(property, value));
                 break;
             case DISABLE_ACPI:
-                machine.setDisableACPI(convertBoolean(property, value) ? 1 : 0);
-                break;
-            case DISABLE_FD_BOOT_CHK:
-                machine.setDisableFdBootChk(convertBoolean(property, value) ? 1 : 0);
+                machine.setDisableACPI(convertBoolean(property, value) ? 1 : 0);;
                 break;
             case ENABLE_KVM:
                 machine.setEnableKVM(convertBoolean(property, value) ? 1 : 0);
@@ -196,6 +199,9 @@ public final class Dispatcher implements ViewListener {
                 break;
             case LOAD_VM:
                 MachineController.getInstance().setStoredMachine((String) value);
+                break;
+            case IMPORT_VMS:
+                MachineController.getInstance().importMachines((Uri) value);
                 break;
             case INSERT_FAV:
                 addDriveToList(value);

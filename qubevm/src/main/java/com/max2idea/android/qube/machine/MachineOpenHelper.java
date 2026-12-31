@@ -13,6 +13,11 @@ import android.database.sqlite.SQLiteOpenHelper;
 import android.util.Log;
 
 import com.max2idea.android.qube.main.Config;
+
+import org.json.JSONArray;
+import org.json.JSONException;
+import org.json.JSONObject;
+
 import java.text.SimpleDateFormat;
 
 import java.util.ArrayList;
@@ -67,7 +72,6 @@ public class MachineOpenHelper extends SQLiteOpenHelper implements IMachineDatab
             new ColumnDef(MachineProperty.DISABLE_ACPI, "INTEGER"),
             new ColumnDef(MachineProperty.DISABLE_HPET, "INTEGER"),
             new ColumnDef(MachineProperty.DISABLE_TSC, "INTEGER"),
-            new ColumnDef(MachineProperty.DISABLE_FD_BOOT_CHK, "INTEGER"),
             new ColumnDef(MachineProperty.ENABLE_MTTCG, "INTEGER"),
             new ColumnDef(MachineProperty.ENABLE_KVM, "INTEGER"),
             new ColumnDef(MachineProperty.PRIO, "INTEGER"),
@@ -246,7 +250,6 @@ public class MachineOpenHelper extends SQLiteOpenHelper implements IMachineDatab
         stateValues.put(MachineProperty.DISABLE_ACPI.name(), machine.getDisableAcpi());
         stateValues.put(MachineProperty.DISABLE_HPET.name(), machine.getDisableHPET());
         stateValues.put(MachineProperty.DISABLE_TSC.name(), machine.getDisableTSC());
-        stateValues.put(MachineProperty.DISABLE_FD_BOOT_CHK.name(), machine.getDisableFdBootChk());
         stateValues.put(MachineProperty.SOUNDCARD.name(), machine.getSoundCard());
         stateValues.put(MachineProperty.KERNEL.name(), machine.getKernel());
         stateValues.put(MachineProperty.INITRD.name(), machine.getInitRd());
@@ -378,7 +381,6 @@ public class MachineOpenHelper extends SQLiteOpenHelper implements IMachineDatab
             myMachine.setAppend(getStringCol(cur, MachineProperty.APPEND));
             myMachine.setCpuNum(getIntCol(cur, MachineProperty.CPUNUM));
             myMachine.setMachineType(getStringCol(cur, MachineProperty.MACHINETYPE));
-            myMachine.setDisableFdBootChk(getIntCol(cur, MachineProperty.DISABLE_FD_BOOT_CHK));
             myMachine.setArch(getStringCol(cur, MachineProperty.ARCH));
 
             myMachine.setExtraParams(getStringCol(cur, MachineProperty.EXTRA_PARAMS));
@@ -446,6 +448,93 @@ public class MachineOpenHelper extends SQLiteOpenHelper implements IMachineDatab
 
         boolean deleted = rowsAffected > 0;
         return deleted;
+    }
+
+    // dump selected machines as pretty json, or all of them if none are passed
+    String exportMachines(ArrayList<String> machineNames) throws JSONException {
+        StringBuilder qry = new StringBuilder("select ");
+        boolean firstCol = true;
+        for (int i = 0; i < COLUMNS.length; i++) {
+            MachineProperty prop = COLUMNS[i].property;
+            // skip internal columns and local file paths so exports stay safe to share
+            if (prop == MachineProperty.STATUS || prop == MachineProperty.LAST_UPDATED
+                    || prop == MachineProperty.KERNEL || prop == MachineProperty.INITRD
+                    || prop == MachineProperty.DTB || prop == MachineProperty.BIOS
+                    || prop == MachineProperty.BIOS_CODE || prop == MachineProperty.BIOS_VARS
+                    || prop == MachineProperty.VK_DRIVER) {
+                continue;
+            }
+            if (!firstCol) {
+                qry.append(" , ");
+            }
+            qry.append(prop.name());
+            firstCol = false;
+        }
+        // Table
+        qry.append(" from ").append(MACHINE_TABLE_NAME);
+
+        String[] selectionArgs = null;
+        if (machineNames != null && !machineNames.isEmpty()) {
+            qry.append(" where ").append(MachineProperty.MACHINE_NAME.name()).append(" in (");
+            selectionArgs = new String[machineNames.size()];
+            for (int i = 0; i < machineNames.size(); i++) {
+                if (i > 0) {
+                    qry.append(", ");
+                }
+                qry.append("?");
+                selectionArgs[i] = machineNames.get(i);
+            }
+            qry.append(")");
+        }
+        qry.append(" order by 1; ");
+
+        JSONArray machinesArr = new JSONArray();
+        Cursor cur = db.rawQuery(qry.toString(), selectionArgs);
+        cur.moveToFirst();
+        while (!cur.isAfterLast()) {
+            JSONObject obj = new JSONObject();
+            for (int i = 0; i < cur.getColumnCount(); i++) {
+                String colName = cur.getColumnName(i);
+                if (cur.isNull(i)) {
+                    obj.put(colName, JSONObject.NULL);
+                    continue;
+                }
+                // keep storage and serial lists as real json arrays instead of escaped strings
+                if (colName.equals(MachineProperty.STORAGE_DEVICES.name())
+                        || colName.equals(MachineProperty.SERIAL_PORTS.name())) {
+                    String jsonStr = cur.getString(i);
+                    try {
+                        JSONArray arr = new JSONArray(jsonStr);
+                        // strip local drive paths before saving
+                        if (colName.equals(MachineProperty.STORAGE_DEVICES.name())) {
+                            for (int j = 0; j < arr.length(); j++) {
+                                JSONObject dev = arr.optJSONObject(j);
+                                if (dev != null) {
+                                    dev.remove("path");
+                                }
+                            }
+                        }
+                        obj.put(colName, arr);
+                    } catch (JSONException e) {
+                        obj.put(colName, jsonStr);
+                    }
+                } else {
+                    int type = cur.getType(i);
+                    if (type == Cursor.FIELD_TYPE_INTEGER) {
+                        obj.put(colName, cur.getInt(i));
+                    } else {
+                        obj.put(colName, cur.getString(i));
+                    }
+                }
+            }
+            machinesArr.put(obj);
+            cur.moveToNext();
+        }
+        cur.close();
+
+        JSONObject root = new JSONObject();
+        root.put("machines", machinesArr);
+        return root.toString(2);
     }
 
     public synchronized boolean renameMachine(Machine machine, String newName) {

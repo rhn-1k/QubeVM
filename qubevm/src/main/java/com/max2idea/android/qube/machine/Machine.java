@@ -34,7 +34,6 @@ public class Machine {
     private int prio;
     private int disableACPI = 0;
     private int disableHPET = 0;
-    private int disableFdBootChk = 0;
     private int disableTSC = 0; //TSC left enabled by default (not recommended to disable on modern guests)
     // Input
     private String keyboard = Config.defaultKeyboardLayout;
@@ -237,18 +236,6 @@ public class Machine {
         if (this.disableACPI != disableACPI) {
             this.disableACPI = disableACPI;
             notifyChanged(MachineProperty.DISABLE_ACPI, disableACPI);
-        }
-
-    }
-
-    public int getDisableFdBootChk() {
-        return disableFdBootChk;
-    }
-
-    void setDisableFdBootChk(int disableFdBootChk) {
-        if (this.disableFdBootChk != disableFdBootChk) {
-            this.disableFdBootChk = disableFdBootChk;
-            notifyChanged(MachineProperty.DISABLE_FD_BOOT_CHK, disableFdBootChk);
         }
 
     }

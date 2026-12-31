@@ -4,6 +4,7 @@ Copyright (C) Rhn 2026
  */
 package com.max2idea.android.qube.machine;
 
+import android.net.Uri;
 import android.util.Log;
 
 import com.qube.emu.lib.R;
@@ -204,6 +205,12 @@ public class MachineController {
         return true;
     }
 
+    protected void importMachines(Uri importUri) {
+        setMachine(null);
+        ArrayList<Machine> machines = MachineImporter.importMachines(QubeApplication.getInstance(), importUri);
+        notifyEventListeners(Event.MachinesImported, machines);
+    }
+
     public ArrayList<String> getStoredMachines() {
         return machineDatabase.getMachineNames();
     }
@@ -237,7 +244,7 @@ public class MachineController {
     }
 
     public enum Event {
-        MachineCreated, MachineCreateFailed, MachineLoaded, MachineFullscreen
+        MachineCreated, MachineCreateFailed, MachineLoaded, MachineFullscreen, MachinesImported
     }
 
     public interface OnMachineStatusChangeListener {

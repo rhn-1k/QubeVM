@@ -18,10 +18,12 @@ import androidx.appcompat.app.AlertDialog;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.qube.emu.lib.R;
 import com.max2idea.android.qube.files.FileUtils;
+import com.max2idea.android.qube.machine.Machine;
 import com.max2idea.android.qube.machine.MachineAction;
 import com.max2idea.android.qube.network.NetworkUtils;
 
 import java.io.IOException;
+import java.util.ArrayList;
 
 public final class QubeActivityCommon {
     private QubeActivityCommon() {
@@ -84,6 +86,16 @@ public final class QubeActivityCommon {
         Intent intent = new Intent(Intent.ACTION_VIEW);
         intent.setData(Uri.parse(url));
         context.startActivity(intent);
+    }
+
+    public static void promptMachinesImported(final Activity activity, final ArrayList<Machine> machines) {
+        activity.runOnUiThread(() -> new MaterialAlertDialogBuilder(activity)
+                .setTitle(R.string.ImportMachines)
+                .setIcon(R.drawable.folder_24px)
+                .setMessage(activity.getString(R.string.machinesImported)
+                        + ": " + machines.size() + "\n" + activity.getString(R.string.reassignDiskFilesInstructions))
+                .setPositiveButton(android.R.string.ok, null)
+                .show());
     }
 
     public static void showChangelog(final Activity activity) {

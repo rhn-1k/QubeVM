@@ -94,6 +94,17 @@
     <string name="CreateMachine">Создать машину</string>
     <string name="renameMachine">Переименовать машину</string>
     <string name="DeleteMachine">Удалить машину</string>
+    <string name="Export">Экспорт</string>
+    <string name="ExportMachines">Экспортировать машины</string>
+    <string name="ImportMachines">Импортировать машины</string>
+    <string name="machinesImported">Импортировано машин</string>
+    <string name="NoMachinesImported">Неверный или нечитаемый файл машин</string>
+    <string name="NoMachinesToExport">Нет машин для экспорта</string>
+    <string name="NoMachinesSelectedForExport">Выберите хотя бы одну машину для экспорта</string>
+    <string name="FailedToExportFile">Не удалось экспортировать машины</string>
+    <string name="MachinesExported">Машины экспортированы</string>
+    <string name="importInstructions">Выберите JSON-файл с машинами для импорта.\nВНИМАНИЕ: любая машина с таким же именем будет заменена</string>
+    <string name="reassignDiskFilesInstructions">Пути к файлам не сохраняются при экспорте, поэтому вам нужно заново выбрать файлы дисков, загрузки и драйверов</string>
     <string name="Settings">Настройки</string>
     <string name="ViewLog">Просмотреть журнал</string>
     <string name="Changelog">Список изменений</string>

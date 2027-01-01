@@ -305,6 +305,7 @@ public class MachineImporter {
                 alertDialog.dismiss();
             }
         });
+        alertDialog.setCanceledOnTouchOutside(false);
         alertDialog.show();
     }
 

@@ -88,16 +88,6 @@ public final class QubeActivityCommon {
         context.startActivity(intent);
     }
 
-    public static void promptMachinesImported(final Activity activity, final ArrayList<Machine> machines) {
-        activity.runOnUiThread(() -> new MaterialAlertDialogBuilder(activity)
-                .setTitle(R.string.ImportMachines)
-                .setIcon(R.drawable.folder_24px)
-                .setMessage(activity.getString(R.string.machinesImported)
-                        + ": " + machines.size() + "\n" + activity.getString(R.string.reassignDiskFilesInstructions))
-                .setPositiveButton(android.R.string.ok, null)
-                .show());
-    }
-
     public static void showChangelog(final Activity activity) {
         try {
             TextView textView = new TextView(activity);

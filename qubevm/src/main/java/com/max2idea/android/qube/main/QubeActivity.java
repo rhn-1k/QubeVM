@@ -4115,22 +4115,26 @@ public class QubeActivity extends AppCompatActivity
         AlertDialog dialog = new MaterialAlertDialogBuilder(this)
                 .setTitle(R.string.ExportMachines)
                 .setMultiChoiceItems(names, checked, (d, which, isChecked) -> checked[which] = isChecked)
-                .setPositiveButton(R.string.Export, (d, which) -> {
-                    ArrayList<String> selected = new ArrayList<>();
-                    for (int i = 0; i < checked.length; i++) {
-                        if (checked[i]) {
-                            selected.add(names[i]);
-                        }
-                    }
-                    if (selected.isEmpty()) {
-                        ToastUtils.toastShort(this, getString(R.string.NoMachinesSelectedForExport));
-                        return;
-                    }
-                    launchExportMachines(selected);
-                })
+                .setPositiveButton(R.string.Export, null)
                 .setNeutralButton(R.string.SelectAllDrivers, null)
                 .setNegativeButton(R.string.Cancel, null)
                 .show();
+        dialog.setCanceledOnTouchOutside(false);
+        // set after show so empty selection keeps the dialog open
+        dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
+            ArrayList<String> selected = new ArrayList<>();
+            for (int i = 0; i < checked.length; i++) {
+                if (checked[i]) {
+                    selected.add(names[i]);
+                }
+            }
+            if (selected.isEmpty()) {
+                ToastUtils.toastShort(this, getString(R.string.NoMachinesSelectedForExport));
+                return;
+            }
+            dialog.dismiss();
+            launchExportMachines(selected);
+        });
         // set after show so select all keeps the dialog open
         dialog.getButton(AlertDialog.BUTTON_NEUTRAL).setOnClickListener(v -> {
             for (int i = 0; i < checked.length; i++) {
@@ -4751,24 +4755,15 @@ public class QubeActivity extends AppCompatActivity
                 loadMachine();
                 break;
             case MachinesImported:
+                populateMachines(null);
                 if (o instanceof ArrayList) {
                     @SuppressWarnings("unchecked")
                     ArrayList<Machine> imported = (ArrayList<Machine>) o;
                     if (imported.isEmpty()) {
-                        populateMachines(null);
                         ToastUtils.toastShort(this, getString(R.string.NoMachinesImported));
-                    // auto-load a single imported machine, stay on none when importing a bunch
-                    } else if (imported.size() == 1) {
-                        String firstName = imported.get(0).getName();
-                        populateMachines(firstName);
-                        MachineController.getInstance().setStoredMachine(firstName);
-                        QubeActivityCommon.promptMachinesImported(this, imported);
                     } else {
-                        populateMachines(null);
-                        QubeActivityCommon.promptMachinesImported(this, imported);
+                        ToastUtils.toastShort(this, getString(R.string.machinesImported) + ": " + imported.size());
                     }
-                } else {
-                    populateMachines(null);
                 }
                 break;
         }

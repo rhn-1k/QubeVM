@@ -2385,7 +2385,6 @@ public class QubeActivity extends AppCompatActivity
         mVGAConfigInfo = findViewById(R.id.vgacfgInfo);
         mBtnChangeScreenResolution = findViewById(R.id.btnChangeScreenResolution);
         if (mBtnChangeScreenResolution != null) {
-            mBtnChangeScreenResolution.setVisibility(QubeApplication.isX86Arch() ? View.VISIBLE : View.GONE);
             mBtnChangeScreenResolution.setOnClickListener(new OnClickListener() {
                 @Override
                 public void onClick(View v) {
@@ -2548,11 +2547,13 @@ public class QubeActivity extends AppCompatActivity
             setRowVisibility(R.id.tscl, View.VISIBLE);
             setRowVisibility(R.id.acpil, View.VISIBLE);
             setRowVisibility(R.id.hpetl, View.VISIBLE);
+            setRowVisibility(R.id.btnChangeScreenResolution, View.VISIBLE);
         } else {
             setRowVisibility(R.id.bootmenul, View.GONE);
             setRowVisibility(R.id.tscl, View.GONE);
             setRowVisibility(R.id.acpil, View.GONE);
             setRowVisibility(R.id.hpetl, View.GONE);
+            setRowVisibility(R.id.btnChangeScreenResolution, View.GONE);
             // clear unsupported options
             if (mBootMenu.isChecked()) {
                 mBootMenu.setChecked(false);

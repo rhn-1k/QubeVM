@@ -78,6 +78,7 @@
                 android:id="@+id/serialPortsEmptyStr"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
+                android:gravity="center_horizontal"
                 android:paddingBottom="8dp"
                 android:text="@string/no_serial_ports_configured"
                 android:textSize="14sp"

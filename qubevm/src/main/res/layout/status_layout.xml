@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
     android:id="@+id/statusm"
     android:layout_width="fill_parent"
@@ -9,30 +10,22 @@
     android:orientation="vertical"
     tools:showIn="@layout/qube_main">
 
-    <LinearLayout
+    <com.google.android.material.chip.Chip
         android:id="@+id/m3_status_chip"
+        style="@style/Widget.Material3.Chip.Assist"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:gravity="center_vertical"
-        android:orientation="horizontal"
-        android:paddingStart="10dp"
-        android:paddingTop="7dp"
-        android:paddingEnd="14dp"
-        android:paddingBottom="7dp">
-
-        <ImageView
-            android:id="@+id/statusVal"
-            android:layout_width="16dp"
-            android:layout_height="16dp"
-            android:src="@drawable/power_settings_new_24px" />
-
-        <TextView
-            android:id="@+id/statusStr"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginStart="8dp"
-            android:text=""
-            android:textSize="13sp"
-            android:textStyle="bold" />
-    </LinearLayout>
+        android:checkable="false"
+        android:clickable="false"
+        android:focusable="false"
+        android:textColor="@color/status_chip_fg"
+        android:textSize="13sp"
+        app:chipBackgroundColor="@color/status_chip_bg"
+        app:chipCornerRadius="999dp"
+        app:chipIcon="@drawable/power_settings_new_24px"
+        app:chipIconSize="16dp"
+        app:chipIconTint="@color/status_chip_fg"
+        app:chipStrokeColor="@color/status_chip_stroke"
+        app:chipStrokeWidth="1dp"
+        app:ensureMinTouchTargetSize="false" />
 </LinearLayout>

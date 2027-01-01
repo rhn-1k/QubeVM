@@ -3,10 +3,10 @@
     android:id="@android:id/title"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:paddingStart="16dp"
-    android:paddingEnd="16dp"
+    android:paddingStart="20dp"
     android:paddingTop="16dp"
-    android:paddingBottom="8dp"
+    android:paddingEnd="16dp"
+    android:paddingBottom="6dp"
     android:textAppearance="@style/TextAppearance.Material3.TitleSmall"
     android:textColor="?attr/colorPrimary"
     android:textStyle="bold" />

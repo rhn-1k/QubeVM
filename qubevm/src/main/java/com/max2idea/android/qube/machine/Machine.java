@@ -693,8 +693,8 @@ public class Machine {
     }
 
     public enum FileType {
-        CDROM, FDA, FDB, USB,
-        HDA, HDB, HDC, HDD, SHARED_DIR,
+        CDROM, FLOPPY, USB,
+        HARD_DISK, SHARED_DIR,
         KERNEL, INITRD, DTB, BIOS, BIOS_CODE, BIOS_VARS, VK_DRIVER,
         IMAGE_DIR, LOG_DIR
     }

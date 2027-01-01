@@ -100,7 +100,7 @@ public class DrivesDialogBox {
         if (StorageDeviceConfig.TYPE_USB.equals(deviceType))
             return FileType.USB;
         if (StorageDeviceConfig.TYPE_FLOPPY.equals(deviceType))
-            return FileType.FDA;
+            return FileType.FLOPPY;
         return FileType.CDROM;
     }
 

@@ -1,6 +1,7 @@
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools"
     android:id="@+id/biosSectionl"
+    style="@style/Widget.App.SectionCard"
     android:layout_width="fill_parent"
     android:layout_height="wrap_content"
     android:layout_marginBottom="4dp"
@@ -19,7 +20,7 @@
             android:layout_height="40dp"
             android:layout_gravity="center_vertical"
             android:padding="8dp"
-            android:src="@drawable/terminal_24px" />
+            android:src="@drawable/ic_bios_chip" />
 
         <TextView
             android:id="@+id/biossectionsStr"
@@ -74,7 +75,7 @@
                 android:layout_height="48dp"
                 android:layout_gravity="center_vertical"
                 android:paddingRight="5dp"
-                android:src="@drawable/terminal_24px" />
+                android:src="@drawable/ic_bios_chip" />
 
             <TextView
                 android:id="@+id/biostypestr"
@@ -105,7 +106,7 @@
                 android:layout_height="48dp"
                 android:layout_gravity="center_vertical"
                 android:paddingRight="5dp"
-                android:src="@drawable/terminal_24px" />
+                android:src="@drawable/ic_bios_chip" />
 
             <TextView
                 android:id="@+id/biosStr"

@@ -11,9 +11,9 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 /**
- * Dispatcher is responsible for routing user actions and field changes to the backend machine
- * controller preventing direct write access to the model. The Activities can be notified directly by
- * the model and update their views directly.
+Dispatcher is responsible for routing user actions and field changes to the backend machine
+* controller preventing direct write access to the model. The Activities can be notified directly by
+* the model and update their views directly.
  */
 public final class Dispatcher implements ViewListener {
     private static final Dispatcher INSTANCE = new Dispatcher();
@@ -110,7 +110,7 @@ public final class Dispatcher implements ViewListener {
                 machine.setVga(convertString(property, value));
                 break;
             case DISABLE_ACPI:
-                machine.setDisableACPI(convertBoolean(property, value) ? 1 : 0);;
+                machine.setDisableACPI(convertBoolean(property, value) ? 1 : 0);
                 break;
             case ENABLE_KVM:
                 machine.setEnableKVM(convertBoolean(property, value) ? 1 : 0);

@@ -260,8 +260,6 @@
 
     <!-- Removable Storage section -->
     <string name="cdrom_label">CDROM</string>
-    <string name="floppy_a_label">Floppy A</string>
-    <string name="floppy_b_label">Floppy B</string>
     <string name="usb_label">USB Drive</string>
     <string name="empty">Empty</string>
 

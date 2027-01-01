@@ -165,9 +165,6 @@ public class Config {
     //Keyboard Layout
     public static String defaultKeyboardLayout = "en-us";
 
-    //a little nicer ui
-    public static boolean collapseSections = true;
-
     public static boolean enableToggleKeyboard = false;
 
     //override this at the app level it dependes on the host arch

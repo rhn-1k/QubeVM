@@ -3,9 +3,10 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
     android:id="@+id/graphicssectionl"
+    style="@style/Widget.App.SectionCard"
     android:layout_width="fill_parent"
     android:layout_height="wrap_content"
-    android:layout_marginBottom="4dp"
+    android:layout_marginBottom="2dp"
     android:gravity="center|center_vertical"
     android:orientation="vertical"
     tools:showIn="@layout/qube_main">
@@ -289,6 +290,7 @@
             style="@style/Widget.Material3Expressive.Button.TonalButton"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
+            android:layout_gravity="center_horizontal"
             android:layout_marginTop="8dp"
             android:text="@string/change_screen_resolution"
             app:icon="@drawable/ic_plus" />

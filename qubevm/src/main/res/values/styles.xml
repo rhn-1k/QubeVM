@@ -1,11 +1,19 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources xmlns:android="http://schemas.android.com/apk/res/android">
+<resources xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
 
     <!-- Base application theme, used by all qube-android-* modules -->
 
     <style name="AppTheme" parent="Theme.Material3Expressive.DayNight">
+        <item name="android:windowBackground">?attr/colorSurfaceContainerLow</item>
+        <item name="android:windowContentOverlay">@null</item>
+        <item name="android:windowDrawsSystemBarBackgrounds">true</item>
+        <item name="android:enforceNavigationBarContrast" tools:ignore="NewApi">false</item>
         <item name="android:statusBarColor">@android:color/transparent</item>
         <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:windowLightNavigationBar" tools:targetApi="o_mr1">true</item>
+        <item name="colorCard">?attr/colorSurfaceContainerLowest</item>
         <item name="preferenceTheme">@style/AppPreferenceTheme</item>
         <item name="alertDialogTheme">@style/AppMaterialAlertDialogTheme</item>
         <item name="materialAlertDialogTheme">@style/AppMaterialAlertDialogTheme</item>
@@ -118,6 +126,19 @@
         <item name="android:paddingStart">12dp</item>
         <item name="android:textOff" />
         <item name="android:textOn" />
+    </style>
+
+    <style name="Widget.App.SectionCard" parent="">
+        <item name="android:background">@drawable/bg_section_card_middle</item>
+        <item name="android:backgroundTint">?attr/colorSurfaceContainer</item>
+    </style>
+
+    <style name="Widget.App.SectionCard.First" parent="Widget.App.SectionCard">
+        <item name="android:background">@drawable/bg_section_card_first</item>
+    </style>
+
+    <style name="Widget.App.SectionCard.Last" parent="Widget.App.SectionCard">
+        <item name="android:background">@drawable/bg_section_card_last</item>
     </style>
 
 </resources>

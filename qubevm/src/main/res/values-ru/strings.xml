@@ -259,8 +259,6 @@
 
     <!-- Removable Storage section -->
     <string name="cdrom_label">CDROM</string>
-    <string name="floppy_a_label">Дискета A</string>
-    <string name="floppy_b_label">Дискета B</string>
     <string name="usb_label">USB-накопитель</string>
     <string name="empty">Пусто</string>
 

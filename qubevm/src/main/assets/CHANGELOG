@@ -1,10 +1,15 @@
-* QubeVM v7.2.0 pre-release
+* QubeVM v7.2.0
 - Re-added Key Mapper with a major upgrade
+- Re-added machine import and export
 - Added custom Vulkan driver support (vmvga only)
 - Upgraded DXVK (2.6.1 -> 3.2.1)
 - Updated QGE toolbar icons
-- Improved QGE toolbar alignment for navigation bar in landscape orientation
-- Fixed file paths showing a slash in file name path
+- Polished the main screen and settings UI
+- ARM64 machines now default to the Cortex-A76 CPU
+- Removed the Default CPU option for ARM64 due to boot issues
+- Improved QGE toolbar alignment in landscape orientation
+- Fixed keyboard layout changes not applying or syncing between the main screen and QGE
+- Fixed file names showing a slash at the start
 - Fixed volume button still showing in QGE toolbar when sound card is set to None
 
 

@@ -221,13 +221,11 @@ public class QubeActivity extends AppCompatActivity
     private FileType browseFileType = null;
 
     //Widgets
-    private ImageView mStatus;
     private EditText mDNS;
     private EditText mHOSTFWD;
     private EditText mAppend;
     private EditText mExtraParams;
-    private TextView mStatusText;
-    private View mStatusChip;
+    private com.google.android.material.chip.Chip mStatusChip;
     private Spinner mMachine;
     private MaterialButton mMachinePill;
     private Spinner mArchitecture;
@@ -356,8 +354,7 @@ public class QubeActivity extends AppCompatActivity
             @Override
             public void run() {
                 if (MachineController.getInstance().isRunning() || status_changed == MachineStatus.Running) {
-                    mStatus.setImageResource(R.drawable.power_settings_new_24px);
-                    mStatusText.setText(R.string.Running);
+                    if (mStatusChip != null) mStatusChip.setText(R.string.Running);
                     //XXX: we block the user from changing the drives from this activity
                     // while running, since the VM thread will block on it
                     enableNonRemovableDeviceOptions(false);
@@ -369,8 +366,7 @@ public class QubeActivity extends AppCompatActivity
                     }
                     updateSerialConsoleButton();
                     } else if (status_changed == MachineStatus.Ready || status_changed == MachineStatus.Stopped) {
-                        mStatus.setImageResource(R.drawable.power_settings_new_24px);
-                        mStatusText.setText(R.string.Stopped);
+                        if (mStatusChip != null) mStatusChip.setText(R.string.Stopped);
                         updateStatusLayout(false);
                         serialConsoleDialog.stop();
                         updateSerialConsoleButton();
@@ -2102,9 +2098,6 @@ public class QubeActivity extends AppCompatActivity
         final MaterialShapeDrawable cardBg = (card.getBackground() instanceof MaterialShapeDrawable)
                 ? (MaterialShapeDrawable) card.getBackground()
                 : null;
-        final int fromSurface = MaterialColors.getColor(card, com.google.android.material.R.attr.colorSurfaceContainer);
-        final int toSurface = MaterialColors.getColor(card, com.google.android.material.R.attr.colorSurfaceContainerHigh);
-        final ArgbEvaluator argb = new ArgbEvaluator();
         final int rCollapsed = dp(6);
         final int rExpanded = dp(24);
         final int stackOffset = dp(24);
@@ -2132,7 +2125,6 @@ public class QubeActivity extends AppCompatActivity
             view.setClipBounds(clipRect);
 
             if (cardBg != null) {
-                cardBg.setFillColor(ColorStateList.valueOf((int) argb.evaluate(p, fromSurface, toSurface)));
                 float innerR = rCollapsed + (rExpanded - rCollapsed) * p;
                 float top = state.isFirst ? rExpanded : innerR;
                 float bot = state.isLast ? rExpanded : innerR;
@@ -2199,9 +2191,10 @@ public class QubeActivity extends AppCompatActivity
         card.setClipToPadding(true);
         card.setClipToOutline(true);
 
-        int surface = MaterialColors.getColor(card, com.google.android.material.R.attr.colorSurfaceContainer);
+        ColorStateList fillColor = card.getBackgroundTintList();
+        card.setBackgroundTintList(null);
         MaterialShapeDrawable cardBg = new MaterialShapeDrawable(buildSegmentedShape(isFirst, isLast, false));
-        cardBg.setFillColor(ColorStateList.valueOf(surface));
+        cardBg.setFillColor(fillColor);
         card.setBackground(cardBg);
 
         setCardExpandedMargins(card, isLast, false);
@@ -2300,26 +2293,7 @@ public class QubeActivity extends AppCompatActivity
 
     private void updateStatusLayout(boolean running) {
         if (mStatusChip == null) return;
-        MaterialShapeDrawable chipBg = new MaterialShapeDrawable(
-                ShapeAppearanceModel.builder().setAllCornerSizes(dp(999)).build());
-        int fgColor;
-        if (running) {
-            chipBg.setFillColor(ColorStateList.valueOf(
-                    MaterialColors.getColor(mStatusChip, com.google.android.material.R.attr.colorPrimaryContainer)));
-            chipBg.setStrokeWidth(0f);
-            fgColor = MaterialColors.getColor(mStatusChip, com.google.android.material.R.attr.colorOnPrimaryContainer);
-        } else {
-            chipBg.setFillColor(ColorStateList.valueOf(Color.TRANSPARENT));
-            chipBg.setStroke(dp(1), MaterialColors.getColor(mStatusChip, com.google.android.material.R.attr.colorOutlineVariant));
-            fgColor = MaterialColors.getColor(mStatusChip, com.google.android.material.R.attr.colorOnSurfaceVariant);
-        }
-        mStatusChip.setBackground(chipBg);
-        if (mStatus != null) {
-            mStatus.setImageTintList(ColorStateList.valueOf(fgColor));
-        }
-        if (mStatusText != null) {
-            mStatusText.setTextColor(fgColor);
-        }
+        mStatusChip.setActivated(running);
     }
 
     private void setCardExpandedMargins(ViewGroup card, boolean isLast, boolean expanded) {
@@ -2354,9 +2328,6 @@ public class QubeActivity extends AppCompatActivity
         setupSections();
         mScrollView = findViewById(R.id.scroll_view);
         mFormContent = findViewById(R.id.form_content);
-        mStatus = findViewById(R.id.statusVal);
-        mStatus.setImageResource(R.drawable.power_settings_new_24px);
-        mStatusText = findViewById(R.id.statusStr);
         mStatusChip = findViewById(R.id.m3_status_chip);
         updateStatusLayout(MachineController.getInstance().isRunning());
 
@@ -2414,6 +2385,7 @@ public class QubeActivity extends AppCompatActivity
         mVGAConfigInfo = findViewById(R.id.vgacfgInfo);
         mBtnChangeScreenResolution = findViewById(R.id.btnChangeScreenResolution);
         if (mBtnChangeScreenResolution != null) {
+            mBtnChangeScreenResolution.setVisibility(QubeApplication.isX86Arch() ? View.VISIBLE : View.GONE);
             mBtnChangeScreenResolution.setOnClickListener(new OnClickListener() {
                 @Override
                 public void onClick(View v) {
@@ -2638,161 +2610,159 @@ public class QubeActivity extends AppCompatActivity
 
     private void setupSections() {
 
-        if (Config.collapseSections) {
-            mCPUSectionDetails = findViewById(R.id.cpusectionDetails);
-            mCPUSectionDetails.setVisibility(View.GONE);
-            mCPUSectionSummary = findViewById(R.id.cpusectionsummaryStr);
-            LinearLayout mCPUSectionHeader = findViewById(R.id.cpusectionheaderl);
-            initSection(mCPUSectionHeader, mCPUSectionDetails, false, false);
-            mCPUSectionHeader.setOnClickListener(new OnClickListener() {
-                public void onClick(View view) {
-                    disableListeners();
-                            toggleSectionVisibility(mCPUSectionDetails);
-                    enableListenersDelayed();
-                }
-            });
-
-            mStorageSectionDetails = findViewById(R.id.storagesectionDetails);
-            mStorageSectionDetails.setVisibility(View.GONE);
-            mStorageSectionSummary = findViewById(R.id.storagesectionsummaryStr);
-            LinearLayout mStorageSectionHeader = findViewById(R.id.storageheaderl);
-            mStorageDevicesList = findViewById(R.id.storageDevicesList);
-            mStorageDevicesEmptyStr = findViewById(R.id.storageDevicesEmptyStr);
-            mBtnAddStorageDevice = findViewById(R.id.btnAddStorageDevice);
-            if (mBtnAddStorageDevice != null) {
-                mBtnAddStorageDevice.setOnClickListener(new OnClickListener() {
-                    @Override
-                    public void onClick(View v) {
-                        promptStorageDeviceDialog(null);
-                    }
-                });
+        mCPUSectionDetails = findViewById(R.id.cpusectionDetails);
+        mCPUSectionDetails.setVisibility(View.GONE);
+        mCPUSectionSummary = findViewById(R.id.cpusectionsummaryStr);
+        LinearLayout mCPUSectionHeader = findViewById(R.id.cpusectionheaderl);
+        initSection(mCPUSectionHeader, mCPUSectionDetails, false, false);
+        mCPUSectionHeader.setOnClickListener(new OnClickListener() {
+            public void onClick(View view) {
+                disableListeners();
+                        toggleSectionVisibility(mCPUSectionDetails);
+                enableListenersDelayed();
             }
-            initSection(mStorageSectionHeader, mStorageSectionDetails, false, false);
-            mStorageSectionHeader.setOnClickListener(new OnClickListener() {
-                public void onClick(View view) {
-                    disableListeners();
-                            toggleSectionVisibility(mStorageSectionDetails);
-                    enableListenersDelayed();
+        });
+
+        mStorageSectionDetails = findViewById(R.id.storagesectionDetails);
+        mStorageSectionDetails.setVisibility(View.GONE);
+        mStorageSectionSummary = findViewById(R.id.storagesectionsummaryStr);
+        LinearLayout mStorageSectionHeader = findViewById(R.id.storageheaderl);
+        mStorageDevicesList = findViewById(R.id.storageDevicesList);
+        mStorageDevicesEmptyStr = findViewById(R.id.storageDevicesEmptyStr);
+        mBtnAddStorageDevice = findViewById(R.id.btnAddStorageDevice);
+        if (mBtnAddStorageDevice != null) {
+            mBtnAddStorageDevice.setOnClickListener(new OnClickListener() {
+                @Override
+                public void onClick(View v) {
+                    promptStorageDeviceDialog(null);
                 }
             });
-
-            mUserInterfaceSectionDetails = findViewById(R.id.userInterfaceDetails);
-            mUserInterfaceSectionDetails.setVisibility(View.GONE);
-            mUISectionSummary = findViewById(R.id.uisectionsummaryStr);
-            LinearLayout mUserInterfaceSectionHeader = findViewById(R.id.userinterfaceheaderl);
-            initSection(mUserInterfaceSectionHeader, mUserInterfaceSectionDetails, true, false);
-            mUserInterfaceSectionHeader.setOnClickListener(new OnClickListener() {
-                public void onClick(View view) {
-                    disableListeners();
-                            toggleSectionVisibility(mUserInterfaceSectionDetails);
-                    enableListenersDelayed();
-                }
-            });
-
-
-            mSerialSectionDetails = findViewById(R.id.serialsectionDetails);
-            if (mSerialSectionDetails != null) mSerialSectionDetails.setVisibility(View.GONE);
-            mSerialSectionSummary = findViewById(R.id.serialsectionsummaryStr);
-            LinearLayout mSerialSectionHeader = findViewById(R.id.serialheaderl);
-            mSerialPortsList = findViewById(R.id.serialPortsList);
-            mSerialPortsEmptyStr = findViewById(R.id.serialPortsEmptyStr);
-            mBtnAddSerialPort = findViewById(R.id.btnAddSerialPort);
-            if (mBtnAddSerialPort != null) {
-                mBtnAddSerialPort.setOnClickListener(new OnClickListener() {
-                    @Override
-                    public void onClick(View v) {
-                        promptSerialPortDialog(null);
-                    }
-                });
+        }
+        initSection(mStorageSectionHeader, mStorageSectionDetails, false, false);
+        mStorageSectionHeader.setOnClickListener(new OnClickListener() {
+            public void onClick(View view) {
+                disableListeners();
+                        toggleSectionVisibility(mStorageSectionDetails);
+                enableListenersDelayed();
             }
-            if (mSerialSectionHeader != null && mSerialSectionDetails != null) {
-                initSection(mSerialSectionHeader, mSerialSectionDetails, false, false);
-                mSerialSectionHeader.setOnClickListener(new OnClickListener() {
-                    public void onClick(View view) {
-                        disableListeners();
-                        toggleSectionVisibility(mSerialSectionDetails);
-                        enableListenersDelayed();
-                    }
-                });
+        });
+
+        mUserInterfaceSectionDetails = findViewById(R.id.userInterfaceDetails);
+        mUserInterfaceSectionDetails.setVisibility(View.GONE);
+        mUISectionSummary = findViewById(R.id.uisectionsummaryStr);
+        LinearLayout mUserInterfaceSectionHeader = findViewById(R.id.userinterfaceheaderl);
+        initSection(mUserInterfaceSectionHeader, mUserInterfaceSectionDetails, true, false);
+        mUserInterfaceSectionHeader.setOnClickListener(new OnClickListener() {
+            public void onClick(View view) {
+                disableListeners();
+                        toggleSectionVisibility(mUserInterfaceSectionDetails);
+                enableListenersDelayed();
             }
+        });
 
-            mBiosSectionDetails = findViewById(R.id.biossectionDetails);
-            mBiosSectionDetails.setVisibility(View.GONE);
-            mBiosSectionSummary = findViewById(R.id.biossectionsummaryStr);
-            View mBiosSectionHeader = findViewById(R.id.biosheaderl);
-            initSection(mBiosSectionHeader, mBiosSectionDetails, false, false);
-            mBiosSectionHeader.setOnClickListener(new OnClickListener() {
-                public void onClick(View view) {
-                    disableListeners();
-                            toggleSectionVisibility(mBiosSectionDetails);
-                    enableListenersDelayed();
+
+        mSerialSectionDetails = findViewById(R.id.serialsectionDetails);
+        if (mSerialSectionDetails != null) mSerialSectionDetails.setVisibility(View.GONE);
+        mSerialSectionSummary = findViewById(R.id.serialsectionsummaryStr);
+        LinearLayout mSerialSectionHeader = findViewById(R.id.serialheaderl);
+        mSerialPortsList = findViewById(R.id.serialPortsList);
+        mSerialPortsEmptyStr = findViewById(R.id.serialPortsEmptyStr);
+        mBtnAddSerialPort = findViewById(R.id.btnAddSerialPort);
+        if (mBtnAddSerialPort != null) {
+            mBtnAddSerialPort.setOnClickListener(new OnClickListener() {
+                @Override
+                public void onClick(View v) {
+                    promptSerialPortDialog(null);
                 }
             });
-
-            mGraphicsSectionDetails = findViewById(R.id.graphicssectionDetails);
-            mGraphicsSectionDetails.setVisibility(View.GONE);
-            mGraphicsSectionSummary = findViewById(R.id.graphicssectionsummaryStr);
-            LinearLayout mGraphicsSectionHeader = findViewById(R.id.graphicsheaderl);
-            initSection(mGraphicsSectionHeader, mGraphicsSectionDetails, false, false);
-            mGraphicsSectionHeader.setOnClickListener(new OnClickListener() {
+        }
+        if (mSerialSectionHeader != null && mSerialSectionDetails != null) {
+            initSection(mSerialSectionHeader, mSerialSectionDetails, false, false);
+            mSerialSectionHeader.setOnClickListener(new OnClickListener() {
                 public void onClick(View view) {
                     disableListeners();
-                            toggleSectionVisibility(mGraphicsSectionDetails);
-                    enableListenersDelayed();
-                }
-            });
-            mAudioSectionDetails = findViewById(R.id.audiosectionDetails);
-            mAudioSectionDetails.setVisibility(View.GONE);
-            mAudioSectionSummary = findViewById(R.id.audiosectionsummaryStr);
-            LinearLayout mAudioSectionHeader = findViewById(R.id.audioheaderl);
-            initSection(mAudioSectionHeader, mAudioSectionDetails, false, false);
-            mAudioSectionHeader.setOnClickListener(new OnClickListener() {
-                public void onClick(View view) {
-                    disableListeners();
-                            toggleSectionVisibility(mAudioSectionDetails);
-                    enableListenersDelayed();
-                }
-            });
-
-            mNetworkSectionDetails = findViewById(R.id.networksectionDetails);
-            mNetworkSectionDetails.setVisibility(View.GONE);
-            mNetworkSectionSummary = findViewById(R.id.networksectionsummaryStr);
-            View mNetworkSectionHeader = findViewById(R.id.networkheaderl);
-            initSection(mNetworkSectionHeader, mNetworkSectionDetails, false, false);
-            mNetworkSectionHeader.setOnClickListener(new OnClickListener() {
-                public void onClick(View view) {
-                    disableListeners();
-                            toggleSectionVisibility(mNetworkSectionDetails);
-                    enableListenersDelayed();
-                }
-            });
-
-            mBootSectionDetails = findViewById(R.id.bootsectionDetails);
-            mBootSectionDetails.setVisibility(View.GONE);
-            mBootSectionSummary = findViewById(R.id.bootsectionsummaryStr);
-            View mBootSectionHeader = findViewById(R.id.bootheaderl);
-            initSection(mBootSectionHeader, mBootSectionDetails, false, false);
-            mBootSectionHeader.setOnClickListener(new OnClickListener() {
-                public void onClick(View view) {
-                    disableListeners();
-                            toggleSectionVisibility(mBootSectionDetails);
-                    enableListenersDelayed();
-                }
-            });
-
-            mAdvancedSectionDetails = findViewById(R.id.advancedSectionDetails);
-            mAdvancedSectionDetails.setVisibility(View.GONE);
-            mAdvancedSectionSummary = findViewById(R.id.advancedsectionsummaryStr);
-            LinearLayout mAdvancedSectionHeader = findViewById(R.id.advancedheaderl);
-            initSection(mAdvancedSectionHeader, mAdvancedSectionDetails, false, true);
-            mAdvancedSectionHeader.setOnClickListener(new OnClickListener() {
-                public void onClick(View view) {
-                    disableListeners();
-                            toggleSectionVisibility(mAdvancedSectionDetails);
+                    toggleSectionVisibility(mSerialSectionDetails);
                     enableListenersDelayed();
                 }
             });
         }
+
+        mBiosSectionDetails = findViewById(R.id.biossectionDetails);
+        mBiosSectionDetails.setVisibility(View.GONE);
+        mBiosSectionSummary = findViewById(R.id.biossectionsummaryStr);
+        View mBiosSectionHeader = findViewById(R.id.biosheaderl);
+        initSection(mBiosSectionHeader, mBiosSectionDetails, false, false);
+        mBiosSectionHeader.setOnClickListener(new OnClickListener() {
+            public void onClick(View view) {
+                disableListeners();
+                        toggleSectionVisibility(mBiosSectionDetails);
+                enableListenersDelayed();
+            }
+        });
+
+        mGraphicsSectionDetails = findViewById(R.id.graphicssectionDetails);
+        mGraphicsSectionDetails.setVisibility(View.GONE);
+        mGraphicsSectionSummary = findViewById(R.id.graphicssectionsummaryStr);
+        LinearLayout mGraphicsSectionHeader = findViewById(R.id.graphicsheaderl);
+        initSection(mGraphicsSectionHeader, mGraphicsSectionDetails, false, false);
+        mGraphicsSectionHeader.setOnClickListener(new OnClickListener() {
+            public void onClick(View view) {
+                disableListeners();
+                        toggleSectionVisibility(mGraphicsSectionDetails);
+                enableListenersDelayed();
+            }
+        });
+        mAudioSectionDetails = findViewById(R.id.audiosectionDetails);
+        mAudioSectionDetails.setVisibility(View.GONE);
+        mAudioSectionSummary = findViewById(R.id.audiosectionsummaryStr);
+        LinearLayout mAudioSectionHeader = findViewById(R.id.audioheaderl);
+        initSection(mAudioSectionHeader, mAudioSectionDetails, false, false);
+        mAudioSectionHeader.setOnClickListener(new OnClickListener() {
+            public void onClick(View view) {
+                disableListeners();
+                        toggleSectionVisibility(mAudioSectionDetails);
+                enableListenersDelayed();
+            }
+        });
+
+        mNetworkSectionDetails = findViewById(R.id.networksectionDetails);
+        mNetworkSectionDetails.setVisibility(View.GONE);
+        mNetworkSectionSummary = findViewById(R.id.networksectionsummaryStr);
+        View mNetworkSectionHeader = findViewById(R.id.networkheaderl);
+        initSection(mNetworkSectionHeader, mNetworkSectionDetails, false, false);
+        mNetworkSectionHeader.setOnClickListener(new OnClickListener() {
+            public void onClick(View view) {
+                disableListeners();
+                        toggleSectionVisibility(mNetworkSectionDetails);
+                enableListenersDelayed();
+            }
+        });
+
+        mBootSectionDetails = findViewById(R.id.bootsectionDetails);
+        mBootSectionDetails.setVisibility(View.GONE);
+        mBootSectionSummary = findViewById(R.id.bootsectionsummaryStr);
+        View mBootSectionHeader = findViewById(R.id.bootheaderl);
+        initSection(mBootSectionHeader, mBootSectionDetails, false, false);
+        mBootSectionHeader.setOnClickListener(new OnClickListener() {
+            public void onClick(View view) {
+                disableListeners();
+                        toggleSectionVisibility(mBootSectionDetails);
+                enableListenersDelayed();
+            }
+        });
+
+        mAdvancedSectionDetails = findViewById(R.id.advancedSectionDetails);
+        mAdvancedSectionDetails.setVisibility(View.GONE);
+        mAdvancedSectionSummary = findViewById(R.id.advancedsectionsummaryStr);
+        LinearLayout mAdvancedSectionHeader = findViewById(R.id.advancedheaderl);
+        initSection(mAdvancedSectionHeader, mAdvancedSectionDetails, false, true);
+        mAdvancedSectionHeader.setOnClickListener(new OnClickListener() {
+            public void onClick(View view) {
+                disableListeners();
+                        toggleSectionVisibility(mAdvancedSectionDetails);
+                enableListenersDelayed();
+            }
+        });
     }
 
     private void enableListenersDelayed() {
@@ -3231,14 +3201,14 @@ public class QubeActivity extends AppCompatActivity
             @Override
             public void onClick(View v) {
                 String selType = typeCodes[typeSpinner.getSelectedItemPosition()];
-                FileType ft = FileType.HDA;
+                FileType ft = FileType.HARD_DISK;
                 int reqCode = Config.OPEN_IMAGE_FILE_REQUEST_CODE;
                 if (StorageDeviceConfig.TYPE_CDROM.equals(selType)) {
                     ft = FileType.CDROM;
                 } else if (StorageDeviceConfig.TYPE_USB.equals(selType)) {
                     ft = FileType.USB;
                 } else if (StorageDeviceConfig.TYPE_FLOPPY.equals(selType)) {
-                    ft = FileType.FDA;
+                    ft = FileType.FLOPPY;
                 } else if (StorageDeviceConfig.TYPE_SHARED.equals(selType)) {
                     ft = FileType.SHARED_DIR;
                     reqCode = Config.OPEN_SHARED_DIR_REQUEST_CODE;
@@ -3271,7 +3241,7 @@ public class QubeActivity extends AppCompatActivity
                     }
                 };
                 storageDialogRef[0].dismiss();
-                promptImageName(QubeActivity.this, FileType.HDA, () -> storageDialogRef[0].show());
+                promptImageName(QubeActivity.this, FileType.HARD_DISK, () -> storageDialogRef[0].show());
             }
         });
         btnRow.addView(createBtn);
